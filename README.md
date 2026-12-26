@@ -12,7 +12,17 @@ pip install -r requirements.txt
 python -m django --version        # debe decir 6.0.x
 ```
 
+## Base de datos (PostgreSQL)
+```
+sudo systemctl start postgresql
+sudo -u postgres createuser --pwprompt cursosia     # te pide la contraseña de la base
+sudo -u postgres createdb --owner=cursosia cursosia
+cp .env.example .env                                  # y pon tu contraseña en .env
+python comprobar_bd.py                                # debe mostrar tu usuario, la base y la versión
+```
+
 ## Estado
+- `video-13`: PostgreSQL 17 activo, usuario y base `cursosia`, `psycopg` instalado, `comprobar_bd.py` y plantilla de `.env` con los datos de la base.
 - `video-12`: entorno virtual, dependencias fijadas (`requirements.txt`), `.gitignore` y plantilla de `.env`. Aún no hay proyecto Django (se crea en el video 18).
 
 ## Reglas

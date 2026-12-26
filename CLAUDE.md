@@ -8,4 +8,5 @@
   - Textos para el público en español de Latinoamérica.
   - Antes de dar algo por terminado: ejecutar las pruebas y revisar lo que se cambió.
   - Cada video del curso deja un commit y una etiqueta `video-NN`.
+- **Base de datos:** PostgreSQL local (usuario y base `cursosia`); los datos de conexión están en `.env` (nunca en Git). `python comprobar_bd.py` comprueba la conexión.
 - **Cómo se ejecuta:** (se completa desde el video 18, cuando exista `manage.py`).
