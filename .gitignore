@@ -1,0 +1,12 @@
+# entorno virtual (cada quien crea el suyo)
+.venv/
+# secretos: nunca se suben
+.env
+# Python
+__pycache__/
+*.pyc
+# base de datos local y archivos subidos
+db.sqlite3
+media/
+# editor
+.vscode/
