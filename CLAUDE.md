@@ -5,6 +5,7 @@
 - **Entorno:** `python3 -m venv .venv` y `source .venv/bin/activate`; dependencias en `requirements.txt` (versiones fijas).
 - **Base de datos:** PostgreSQL local (usuario y base `cursosia`); los datos de conexión están en `.env` (nunca en Git). `python comprobar_bd.py` comprueba la conexión.
 - **Cómo se ejecuta:** (se completa desde el video 18, cuando exista `manage.py`).
+- **Plan:** requisitos y etapas en `docs/PLAN.md` (video 17).
 
 ## Reglas
 - Los secretos van solo en `.env` (nunca en Git). `.env.example` es el molde: si agregas una variable, agrégala ahí también (sin el valor real).
@@ -22,4 +23,4 @@
 - Los videos de las lecciones: YouTube público (cursos gratis) o no listado (cursos de pago).
 
 ## Estado
-- Video 16: regla del plan mode. Todavía no hay proyecto Django ni pruebas (llegan en los videos 18 y siguientes).
+- Video 17: requisitos y plan en `docs/PLAN.md`. Todavía no hay proyecto Django ni pruebas (llegan en los videos 18 y siguientes).
