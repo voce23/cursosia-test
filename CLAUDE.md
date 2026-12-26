@@ -11,6 +11,7 @@
 - Textos para el público en español de Latinoamérica.
 - Antes de dar algo por terminado: ejecutar las pruebas y revisar lo que se cambió.
 - Cada video del curso deja un commit y una etiqueta `video-NN`.
+- Cambios que toquen varios archivos o la base de datos: primero en plan mode (Shift+Tab hasta ver «plan mode on»), leer el plan y solo entonces aprobar.
 - Todo lo que ve el público se administra desde el panel del dueño, sin tocar código. Cada función nueva se registra en el panel.
 - El proyecto es independiente: nada de rutas ni importaciones hacia otros proyectos; su propio `.venv`, su `requirements.txt`, su base y su `.env`.
 - Listo para publicar desde el primer día: ajustes por entorno, dependencias fijadas, pruebas.
@@ -21,4 +22,4 @@
 - Los videos de las lecciones: YouTube público (cursos gratis) o no listado (cursos de pago).
 
 ## Estado
-- Video 15: esta memoria. Todavía no hay proyecto Django ni pruebas (llegan en los videos 18 y siguientes).
+- Video 16: regla del plan mode. Todavía no hay proyecto Django ni pruebas (llegan en los videos 18 y siguientes).

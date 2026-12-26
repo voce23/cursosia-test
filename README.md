@@ -22,6 +22,7 @@ python comprobar_bd.py                                # debe mostrar tu usuario,
 ```
 
 ## Estado
+- `video-16`: `CLAUDE.md` con la regla del plan mode (cambios grandes: primero el plan, luego aprobar). Sin cambios de código.
 - `video-15`: `CLAUDE.md` reescrito como memoria del proyecto (qué es, stack, reglas, decisiones y estado). Sin cambios de código. El video 14 (sesiones, `/clear` y `/compact`) es solo teoría y no deja cambios en el repositorio.
 - `video-13`: PostgreSQL 17 activo, usuario y base `cursosia`, `psycopg` instalado, `comprobar_bd.py` y plantilla de `.env` con los datos de la base.
 - `video-12`: entorno virtual, dependencias fijadas (`requirements.txt`), `.gitignore` y plantilla de `.env`. Aún no hay proyecto Django (se crea en el video 18).
