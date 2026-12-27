@@ -1,4 +1,5 @@
 from django.db import models
+from django.urls import reverse
 
 
 class AjustesSitio(models.Model):
@@ -13,11 +14,14 @@ class AjustesSitio(models.Model):
     )
 
     class Meta:
-        verbose_name = "ajustes del sitio"
+        verbose_name = "ajuste del sitio"
         verbose_name_plural = "ajustes del sitio"
 
     def __str__(self):
         return self.nombre_sitio
+
+    def get_absolute_url(self):
+        return reverse("paginas:inicio")  # el panel muestra el botón «Ver en el sitio»
 
     def save(self, *args, **kwargs):
         # Una sola fila: guardar siempre escribe en la fila 1. Ojo: un objeto NUEVO reemplaza la fila entera

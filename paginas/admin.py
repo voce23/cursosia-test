@@ -1,3 +1,30 @@
 from django.contrib import admin
+from django.shortcuts import redirect
+from django.urls import reverse
 
-# Register your models here.
+from .models import AjustesSitio
+
+admin.site.site_header = "Cursosia · panel del dueño"
+admin.site.site_title = "Panel de Cursosia"
+admin.site.index_title = "Qué quieres administrar"
+
+
+@admin.register(AjustesSitio)
+class AjustesSitioAdmin(admin.ModelAdmin):
+    """Los ajustes del sitio tienen una sola fila: no se agregan ni se borran, solo se editan."""
+
+    fieldsets = (
+        ("Textos principales", {"fields": ("nombre_sitio", "lema")}),
+        ("Página de inicio", {"fields": ("texto_inicio",)}),
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        # con una sola fila, la lista no sirve de nada: vamos directo a la ficha para editarla
+        ajustes = AjustesSitio.cargar()
+        return redirect(reverse("admin:paginas_ajustessitio_change", args=[ajustes.pk]))

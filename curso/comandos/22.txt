@@ -1,0 +1,324 @@
+COMANDOS DEL VIDEO 22: MODELOS Y MIGRACIONES (la base de datos con PostgreSQL: tu primera tabla)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 27 de diciembre de 2026 con Python 3.13.5, Django 6.0.11 y PostgreSQL 17.11 en Debian 13. Los textos de los mensajes cambian con la version y el idioma de tu sistema (PostgreSQL puede responder en espanol o en ingles). Este curso es independiente y no es material oficial de Anthropic ni de Django.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones o el CONTENIDO de un archivo: no las copies a la terminal. Para los archivos, copia el texto (sin el "#   " del principio) dentro del archivo, con tu editor.
+- Las lineas que siguen a "python manage.py shell" o a "python manage.py dbshell" se escriben DENTRO de ese programa, no en la terminal normal.
+- Todo se hace dentro de la carpeta lms, con el entorno virtual activo (source .venv/bin/activate).
+
+==================================================
+0. ANTES DE EMPEZAR
+==================================================
+# PostgreSQL encendido (si te reiniciaste, puede estar apagado):
+sudo systemctl start postgresql
+python comprobar_bd.py
+python -m pytest
+# Deberias ver: 15 passed (el proyecto del video 21, sano).
+git status
+# Deberias ver: nothing to commit, working tree clean (todo guardado). Si no, guarda primero con git add . y git commit.
+
+==================================================
+1. PRIMER PASO: EL MODELO (el plano de la tabla)
+==================================================
+# Abre el archivo paginas/models.py (hoy solo tiene un comentario). Borra todo y escribe este contenido:
+#   from django.db import models
+#
+#
+#   class AjustesSitio(models.Model):
+#       """Los textos principales del sitio. Hay una sola fila: la tabla guarda los ajustes de todo el sitio."""
+#
+#       nombre_sitio = models.CharField("nombre del sitio", max_length=60, default="Cursosia")
+#       lema = models.CharField("lema", max_length=120, default="Cursos en línea, a tu ritmo")
+#       texto_inicio = models.TextField(
+#           "texto de la página de inicio",
+#           blank=True,
+#           default="Muy pronto vas a ver aquí el catálogo de cursos.",
+#       )
+#
+#       class Meta:
+#           verbose_name = "ajustes del sitio"
+#           verbose_name_plural = "ajustes del sitio"
+#
+#       def __str__(self):
+#           return self.nombre_sitio
+#
+#       def save(self, *args, **kwargs):
+#           # Una sola fila: guardar siempre escribe en la fila 1. Ojo: un objeto NUEVO reemplaza la fila entera
+#           # (vuelve a los valores por defecto lo que no le pases); para cambiar un dato usa cargar() y guarda ese.
+#           self.pk = 1
+#           super().save(*args, **kwargs)
+#
+#       @classmethod
+#       def cargar(cls):
+#           """Devuelve los ajustes; si la tabla está vacía, crea la fila con los valores por defecto."""
+#           ajustes, _ = cls.objects.get_or_create(pk=1)
+#           return ajustes
+# Todavia NO existe la tabla en la base: solo escribiste el plano.
+
+==================================================
+2. SEGUNDO PASO: LA MIGRACION (las instrucciones para construir la tabla)
+==================================================
+./verificar.sh
+# Se detiene en el paso 3 y dice: FALLO: hay cambios en los modelos sin migracion. Es lo correcto: cambiaste un modelo y falta la migracion.
+python manage.py showmigrations paginas
+# Deberias ver: paginas y debajo (no migrations)
+python manage.py makemigrations paginas
+# Deberias ver: Migrations for 'paginas': paginas/migrations/0001_initial.py y + Create model AjustesSitio
+python manage.py sqlmigrate paginas 0001
+# Muestra el SQL que se va a ejecutar, SIN ejecutarlo: un CREATE TABLE "paginas_ajustessitio" con sus cuatro columnas.
+python manage.py showmigrations paginas
+# Ahora: [ ] 0001_initial (existe pero todavia no se aplico).
+python manage.py migrate
+# Deberias ver: Applying paginas.0001_initial... OK
+python manage.py showmigrations paginas
+# Ahora: [X] 0001_initial (aplicada: la tabla existe).
+
+==================================================
+3. TERCER PASO: MIRAR LA TABLA EN POSTGRESQL
+==================================================
+python manage.py dbshell
+# Se abre psql, el programa de PostgreSQL. Dentro escribe:
+\d paginas_ajustessitio
+# Deberias ver las columnas id, nombre_sitio, lema y texto_inicio, y la clave primaria (PRIMARY KEY) en id.
+SELECT * FROM paginas_ajustessitio;
+# Deberias ver: (0 filas) o (0 rows). La tabla existe, pero esta vacia.
+\q
+# \q cierra psql y vuelves a la terminal normal.
+
+==================================================
+4. CUARTO PASO: CREAR, LEER Y CAMBIAR DATOS DESDE PYTHON (el shell de Django)
+==================================================
+python manage.py shell
+# Dentro del shell (el signo >>> lo pone el programa, no lo escribas):
+from paginas.models import AjustesSitio
+AjustesSitio.objects.count()
+# Deberias ver: 0
+ajustes = AjustesSitio.cargar()
+ajustes
+# Deberias ver: <AjustesSitio: Cursosia>   (gracias al metodo __str__)
+AjustesSitio.objects.count()
+# Deberias ver: 1 (cargar() creo la fila con los valores por defecto).
+ajustes.lema
+# Deberias ver: 'Cursos en línea, a tu ritmo'
+ajustes.lema = "Aprende a tu ritmo"
+AjustesSitio.objects.get().lema
+# Todavia dice el lema viejo: sin save() no se guarda nada en la base.
+ajustes.save()
+AjustesSitio.objects.get().lema
+# Ahora dice: 'Aprende a tu ritmo'
+# El tropiezo: guardar un objeto NUEVO reemplaza la fila entera.
+AjustesSitio(nombre_sitio="Otro nombre").save()
+AjustesSitio.objects.count()
+# Sigue siendo 1 (la tabla solo admite una fila)...
+AjustesSitio.cargar().lema
+# ...pero el lema volvio a: 'Cursos en línea, a tu ritmo'. Por eso los cambios se hacen sobre cargar().
+AjustesSitio.cargar().nombre_sitio
+# Dice: 'Otro nombre'. Dejalo asi por ahora.
+exit()
+
+==================================================
+5. QUINTO PASO: LA PAGINA USA LA TABLA
+==================================================
+# Reemplaza el contenido de paginas/views.py con:
+#   from django.shortcuts import render
+#
+#   from .models import AjustesSitio
+#
+#
+#   def textos_del_sitio():
+#       """Los textos de la tabla de ajustes, listos para las plantillas."""
+#       ajustes = AjustesSitio.cargar()
+#       return {
+#           "nombre_sitio": ajustes.nombre_sitio,
+#           "lema": ajustes.lema,
+#           "texto_inicio": ajustes.texto_inicio,
+#       }
+#
+#
+#   def inicio(request):
+#       return render(request, "paginas/inicio.html", textos_del_sitio())
+#
+#
+#   def acerca(request):
+#       return render(request, "paginas/acerca.html", textos_del_sitio())
+# Reemplaza el contenido de paginas/templates/paginas/inicio.html con:
+#   {% extends "base.html" %}
+#
+#   {% block contenido %}
+#     <h1>{{ nombre_sitio }}</h1>
+#     <p class="lema">{{ lema }}</p>
+#     <p>{{ texto_inicio }}</p>
+#     <p><a href="{% url 'paginas:acerca' %}">¿Qué es {{ nombre_sitio }}?</a></p>
+#   {% endblock %}
+# En templates/base.html cambia SOLO esta linea del pie de pagina (casi al final):
+#   antes:    <p>{{ nombre_sitio }} · Cursos en línea, a tu ritmo.</p>
+#   despues:  <p>{{ nombre_sitio }} · {{ lema }}</p>
+python manage.py runserver
+# Abre http://127.0.0.1:8000/ en el navegador: dice "Otro nombre" en el titulo y en el pie, y el lema original. Los textos vienen de la base.
+# Para detener el servidor: Control + C.
+python manage.py shell
+# Dentro del shell, arregla el nombre y cambia el texto del inicio (siempre sobre cargar()):
+from paginas.models import AjustesSitio
+ajustes = AjustesSitio.cargar()
+ajustes.nombre_sitio = "Cursosia"
+ajustes.texto_inicio = "Pronto abrimos las inscripciones."
+ajustes.save()
+exit()
+python manage.py runserver
+# Recarga http://127.0.0.1:8000/ : ya dice "Cursosia" y "Pronto abrimos las inscripciones." sin tocar ningun archivo. Control + C para detener.
+
+==================================================
+6. SEXTO PASO: LAS PRUEBAS
+==================================================
+python -m pytest
+# Deberias ver FALLOS (7 failed): "Database access not allowed, use the django_db mark". Ahora las paginas consultan la base y pytest lo bloquea hasta que la prueba lo pida.
+# Abre tests/test_paginas.py: arriba, junto a los otros import, agrega  import pytest  y, DESPUES de los import (con una linea en blanco antes), esta linea:
+#   pytestmark = pytest.mark.django_db
+# Haz lo mismo en tests/test_estaticos.py (import pytest arriba y la linea pytestmark despues de los import).
+# Crea el archivo tests/test_ajustes.py con este contenido:
+#   import pytest
+#
+#   from paginas.models import AjustesSitio
+#
+#   pytestmark = pytest.mark.django_db
+#
+#
+#   def test_la_tabla_empieza_vacia_y_cargar_crea_la_fila_con_los_valores_por_defecto():
+#       assert AjustesSitio.objects.count() == 0
+#       ajustes = AjustesSitio.cargar()
+#       assert AjustesSitio.objects.count() == 1
+#       assert ajustes.nombre_sitio == "Cursosia"
+#       assert ajustes.lema == "Cursos en línea, a tu ritmo"
+#       assert "catálogo de cursos" in ajustes.texto_inicio
+#
+#
+#   def test_cargar_dos_veces_no_crea_otra_fila():
+#       AjustesSitio.cargar()
+#       AjustesSitio.cargar()
+#       assert AjustesSitio.objects.count() == 1
+#
+#
+#   def test_un_cambio_guardado_queda_en_la_base():
+#       ajustes = AjustesSitio.cargar()
+#       ajustes.lema = "Aprende a tu ritmo"
+#       ajustes.save()
+#       assert AjustesSitio.cargar().lema == "Aprende a tu ritmo"
+#
+#
+#   def test_la_tabla_solo_puede_tener_una_fila():
+#       AjustesSitio(nombre_sitio="Uno").save()
+#       AjustesSitio(nombre_sitio="Dos").save()
+#       assert AjustesSitio.objects.count() == 1
+#       assert AjustesSitio.objects.get().nombre_sitio == "Dos"
+#
+#
+#   def test_guardar_un_objeto_nuevo_reemplaza_la_fila_entera():
+#       ajustes = AjustesSitio.cargar()
+#       ajustes.lema = "Un lema propio"
+#       ajustes.save()
+#       AjustesSitio(nombre_sitio="Otro nombre").save()
+#       # el lema volvió al valor por defecto: por eso los cambios se hacen sobre cargar()
+#       assert AjustesSitio.cargar().lema == "Cursos en línea, a tu ritmo"
+#
+#
+#   def test_el_nombre_de_la_tabla_y_el_texto_del_objeto():
+#       assert AjustesSitio._meta.db_table == "paginas_ajustessitio"
+#       assert str(AjustesSitio(nombre_sitio="Mi sitio")) == "Mi sitio"
+#
+#
+#   def test_el_inicio_muestra_los_textos_guardados_en_la_base(client):
+#       ajustes = AjustesSitio.cargar()
+#       ajustes.nombre_sitio = "Academia Andina"
+#       ajustes.lema = "Aprende a tu ritmo"
+#       ajustes.texto_inicio = "Pronto abrimos las inscripciones."
+#       ajustes.save()
+#       html = client.get("/").content.decode()
+#       assert "<title>Academia Andina</title>" in html
+#       assert "<h1>Academia Andina</h1>" in html
+#       assert '<p class="lema">Aprende a tu ritmo</p>' in html
+#       assert "Pronto abrimos las inscripciones." in html
+#
+#
+#   def test_el_nombre_y_el_lema_cambian_en_todas_las_paginas_y_en_el_pie(client):
+#       ajustes = AjustesSitio.cargar()
+#       ajustes.nombre_sitio = "Academia Andina"
+#       ajustes.lema = "Aprende a tu ritmo"
+#       ajustes.save()
+#       for direccion in ("/", "/acerca/"):
+#           html = client.get(direccion).content.decode()
+#           assert "Academia Andina · Aprende a tu ritmo" in html
+#       assert "Cursosia" not in client.get("/acerca/").content.decode()
+#
+#
+#   def test_las_paginas_funcionan_con_la_tabla_vacia(client):
+#       assert AjustesSitio.objects.count() == 0
+#       assert client.get("/").status_code == 200
+#       assert AjustesSitio.objects.count() == 1
+python -m pytest
+# Deberias ver: 24 passed (15 de antes y 9 nuevas). Las pruebas usan una base APARTE (test_cursosia): no tocan tus datos.
+./verificar.sh
+# Los cuatro pasos y al final: TODO EN ORDEN.
+
+==================================================
+7. SEPTIMO PASO: GUARDAR
+==================================================
+git status
+# Deberias ver archivos modificados (M): models.py, views.py, inicio.html, base.html, test_paginas.py, test_estaticos.py; y nuevos (??): paginas/migrations/ y tests/test_ajustes.py
+git add .
+git commit -m "Video 22: modelo AjustesSitio y su migracion"
+git tag video-22
+
+==================================================
+8. OCTAVO PASO: CAMBIAR UN MODELO = UNA MIGRACION NUEVA (en una rama de prueba)
+==================================================
+git switch -c prueba-campo
+# Abre paginas/models.py y, justo debajo del campo texto_inicio (antes de class Meta), agrega:
+#       correo_contacto = models.EmailField("correo de contacto", blank=True)
+./verificar.sh
+# Se detiene en el paso 3: hay un cambio sin migracion.
+python manage.py makemigrations paginas
+# Deberias ver: paginas/migrations/0002_ajustessitio_correo_contacto.py y + Add field correo_contacto to ajustessitio
+python manage.py sqlmigrate paginas 0002
+# El SQL: un ALTER TABLE ... ADD COLUMN "correo_contacto" ... (solo agrega la columna; no toca tus datos).
+python manage.py migrate
+# Deberias ver: Applying paginas.0002_ajustessitio_correo_contacto... OK
+# Era solo una prueba: deshacemos TODO, en este orden.
+python manage.py migrate paginas 0001
+# Deberias ver: Unapplying paginas.0002_ajustessitio_correo_contacto... OK  (la columna se quito de la base)
+git restore paginas/models.py
+rm paginas/migrations/0002_ajustessitio_correo_contacto.py
+git switch main
+git branch -d prueba-campo
+git status
+# Deberias ver: nothing to commit, working tree clean.
+./verificar.sh
+# TODO EN ORDEN.
+
+==================================================
+9. SI ALGO SALE MAL (errores reales de mis pruebas)
+==================================================
+# Error: ProgrammingError: no existe la relacion "paginas_ajustessitio" (en ingles: relation "paginas_ajustessitio" does not exist)
+#   Escribiste el modelo y la vista, pero falta crear la tabla: ejecuta python manage.py migrate (y antes makemigrations si no hay archivo de migracion).
+# Error: Database access not allowed, use the "django_db" mark
+#   Una prueba toca la base sin pedir permiso: agrega  pytestmark = pytest.mark.django_db  despues de los import del archivo de pruebas.
+# Error: connection refused (la conexion al servidor fue rechazada)
+#   PostgreSQL esta apagado: sudo systemctl start postgresql
+# Error: No changes detected al ejecutar makemigrations
+#   Django no ve cambios: revisa que la app este en INSTALLED_APPS y que guardaste models.py. Si ya habias creado la migracion, no hay nada nuevo que migrar.
+# Despues de editar una migracion que YA aplicaste, algo falla: no edites migraciones aplicadas. Crea una nueva con makemigrations.
+
+==================================================
+TU PRACTICA
+==================================================
+# 1. Crea el modelo, la migracion y aplicala; anota lo que dice showmigrations antes y despues.
+# 2. Mira la tabla con dbshell (\d paginas_ajustessitio) y anota las columnas.
+# 3. En el shell, usa cargar(), cambia el lema, guarda y recarga la pagina.
+# 4. Corre ./verificar.sh y anota el numero de pruebas.
+# 5. Pide a Claude (dentro de Claude): "Agrega el campo correo_contacto a AjustesSitio. Dime que archivos creaste y corre ./verificar.sh y pegame la salida tal cual." Revisa que haya creado una migracion NUEVA (0002) y que no haya editado la 0001.
+
+==================================================
+SIGUIENTE VIDEO
+==================================================
+# Video 23: el panel de administracion de Django. Los ajustes de este video se podran cambiar desde el panel, sin shell.
