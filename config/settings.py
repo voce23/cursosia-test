@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'cuentas',
     'paginas',
+    'cursos',
 ]
 
 # Usuario propio: se define antes de la primera migración (así se puede ampliar después).

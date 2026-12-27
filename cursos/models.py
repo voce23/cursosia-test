@@ -1,0 +1,62 @@
+from django.core.validators import MinValueValidator
+from django.db import models
+
+
+class Curso(models.Model):
+    """Un curso del catálogo. Se arma con módulos, y cada módulo con lecciones."""
+
+    titulo = models.CharField("título", max_length=120)
+    slug = models.SlugField("dirección corta", max_length=140, unique=True, help_text="Va en la dirección web: solo letras, números y guiones.")
+    resumen = models.CharField("resumen", max_length=200, help_text="Una frase para el catálogo.")
+    descripcion = models.TextField("descripción", blank=True)
+    precio = models.DecimalField("precio", max_digits=8, decimal_places=2, default=0, validators=[MinValueValidator(0)], help_text="0 significa que el curso es gratis.")
+    publicado = models.BooleanField("publicado", default=False, help_text="Un curso sin publicar es un borrador: el público no lo ve.")
+    creado = models.DateTimeField("creado el", auto_now_add=True)
+    actualizado = models.DateTimeField("actualizado el", auto_now=True)
+
+    class Meta:
+        ordering = ["titulo"]
+        verbose_name = "curso"
+        verbose_name_plural = "cursos"
+
+    def __str__(self):
+        return self.titulo
+
+    @property
+    def es_gratis(self):
+        return self.precio == 0
+
+
+class Modulo(models.Model):
+    """Un bloque de un curso: agrupa lecciones del mismo tema (por ejemplo, «Primeros pasos»)."""
+
+    curso = models.ForeignKey(Curso, verbose_name="curso", related_name="modulos", on_delete=models.CASCADE)
+    titulo = models.CharField("título", max_length=120)
+    orden = models.PositiveSmallIntegerField("orden", default=1, help_text="El 1 sale primero.")
+
+    class Meta:
+        ordering = ["orden", "id"]
+        verbose_name = "módulo"
+        verbose_name_plural = "módulos"
+
+    def __str__(self):
+        return f"{self.curso}: {self.titulo}"
+
+
+class Leccion(models.Model):
+    """Una clase: su video de YouTube, su texto y sus minutos."""
+
+    modulo = models.ForeignKey(Modulo, verbose_name="módulo", related_name="lecciones", on_delete=models.CASCADE)
+    titulo = models.CharField("título", max_length=120)
+    orden = models.PositiveSmallIntegerField("orden", default=1, help_text="El 1 sale primero.")
+    url_video = models.URLField("enlace del video", blank=True, help_text="El enlace de YouTube (público o no listado).")
+    contenido = models.TextField("texto de la lección", blank=True)
+    minutos = models.PositiveSmallIntegerField("duración (minutos)", default=0)
+
+    class Meta:
+        ordering = ["orden", "id"]
+        verbose_name = "lección"
+        verbose_name_plural = "lecciones"
+
+    def __str__(self):
+        return self.titulo

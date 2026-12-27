@@ -1,0 +1,129 @@
+[
+  {
+    "model": "cursos.curso",
+    "pk": 1,
+    "fields": {
+      "titulo": "Curso de prueba: tu primer sitio con Django",
+      "slug": "curso-de-prueba",
+      "resumen": "Un curso pequeño para probar el catálogo, las lecciones y el panel.",
+      "descripcion": "Este curso existe solo para probar la plataforma. Tiene dos módulos y cinco lecciones, y es gratis.",
+      "precio": "0.00",
+      "publicado": true,
+      "creado": "2026-12-27T12:00:00Z",
+      "actualizado": "2026-12-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "cursos.curso",
+    "pk": 2,
+    "fields": {
+      "titulo": "Curso de pago (borrador)",
+      "slug": "curso-de-pago-borrador",
+      "resumen": "Un borrador de pago: sirve para comprobar que el público no ve lo que no está publicado.",
+      "descripcion": "",
+      "precio": "49.90",
+      "publicado": false,
+      "creado": "2026-12-27T12:00:00Z",
+      "actualizado": "2026-12-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "cursos.modulo",
+    "pk": 1,
+    "fields": {
+      "curso": 1,
+      "titulo": "Primeros pasos",
+      "orden": 1
+    }
+  },
+  {
+    "model": "cursos.modulo",
+    "pk": 2,
+    "fields": {
+      "curso": 1,
+      "titulo": "Tu primera página",
+      "orden": 2
+    }
+  },
+  {
+    "model": "cursos.modulo",
+    "pk": 3,
+    "fields": {
+      "curso": 2,
+      "titulo": "Módulo de ejemplo",
+      "orden": 1
+    }
+  },
+  {
+    "model": "cursos.leccion",
+    "pk": 1,
+    "fields": {
+      "modulo": 1,
+      "titulo": "Bienvenida",
+      "orden": 1,
+      "url_video": "",
+      "contenido": "Qué vas a aprender en este curso y cómo está organizado.",
+      "minutos": 3
+    }
+  },
+  {
+    "model": "cursos.leccion",
+    "pk": 2,
+    "fields": {
+      "modulo": 1,
+      "titulo": "Instalar Python",
+      "orden": 2,
+      "url_video": "",
+      "contenido": "Cómo comprobar que Python está instalado en tu computadora.",
+      "minutos": 8
+    }
+  },
+  {
+    "model": "cursos.leccion",
+    "pk": 3,
+    "fields": {
+      "modulo": 1,
+      "titulo": "Crear el proyecto",
+      "orden": 3,
+      "url_video": "",
+      "contenido": "El primer comando de Django y qué carpetas aparecen.",
+      "minutos": 10
+    }
+  },
+  {
+    "model": "cursos.leccion",
+    "pk": 4,
+    "fields": {
+      "modulo": 2,
+      "titulo": "Una vista y una dirección",
+      "orden": 1,
+      "url_video": "",
+      "contenido": "Qué hace una vista y cómo se conecta con una dirección.",
+      "minutos": 12
+    }
+  },
+  {
+    "model": "cursos.leccion",
+    "pk": 5,
+    "fields": {
+      "modulo": 2,
+      "titulo": "Una plantilla",
+      "orden": 2,
+      "url_video": "",
+      "contenido": "Cómo mostrar una página con HTML y datos.",
+      "minutos": 9
+    }
+  },
+  {
+    "model": "cursos.leccion",
+    "pk": 6,
+    "fields": {
+      "modulo": 3,
+      "titulo": "Lección de ejemplo",
+      "orden": 1,
+      "url_video": "",
+      "contenido": "",
+      "minutos": 5
+    }
+  }
+]
