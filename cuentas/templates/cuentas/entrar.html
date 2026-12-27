@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block titulo %}Entrar · {{ nombre_sitio }}{% endblock %}
+
+{% block contenido %}
+  <h1>Entrar</h1>
+
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
+    {% endif %}
+    {% for campo in form %}
+      <div class="campo{% if campo.errors %} con-error{% endif %}">
+        {{ campo.label_tag }}
+        {{ campo }}
+        {% for error in campo.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="boton">Entrar</button>
+  </form>
+  <p>¿No tienes cuenta? <a href="{% url 'cuentas:registro' %}">Créala aquí</a>.</p>
+{% endblock %}

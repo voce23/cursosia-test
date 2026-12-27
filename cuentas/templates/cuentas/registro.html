@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block titulo %}Crear cuenta · {{ nombre_sitio }}{% endblock %}
+
+{% block contenido %}
+  <h1>Crear cuenta</h1>
+  <p>Con tu cuenta podrás inscribirte en los cursos y seguir tu progreso.</p>
+
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {% for campo in formulario %}
+      <div class="campo{% if campo.errors %} con-error{% endif %}">
+        {{ campo.label_tag }}
+        {{ campo }}
+        {% if campo.help_text %}<p class="ayuda">{{ campo.help_text|safe }}</p>{% endif %}
+        {% for error in campo.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    <button type="submit" class="boton">Crear mi cuenta</button>
+  </form>
+  <p>¿Ya tienes cuenta? <a href="{% url 'cuentas:entrar' %}">Entra aquí</a>.</p>
+{% endblock %}

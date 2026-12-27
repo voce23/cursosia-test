@@ -86,3 +86,9 @@ h1 { font-size: 2.25rem; margin: 0 0 0.25rem; }
   font-weight: 700;
   cursor: pointer;
 }
+
+.ayuda { margin: 0.25rem 0 0; color: var(--color-suave); font-size: 0.85rem; }
+.ayuda ul { margin: 0.25rem 0 0; padding-left: 1.25rem; }
+.menu .salir { display: inline; margin: 0; }
+.menu .salir button { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--color-suave); cursor: pointer; }
+.menu .salir button:hover { color: var(--color-marca); }

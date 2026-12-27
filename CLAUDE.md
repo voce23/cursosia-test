@@ -5,7 +5,7 @@
 - **Entorno:** `python3 -m venv .venv` y `source .venv/bin/activate`; dependencias en `requirements.txt` (versiones fijas).
 - **Base de datos:** PostgreSQL local (usuario y base `cursosia`); los datos de conexión están en `.env` (nunca en Git). `python comprobar_bd.py` comprueba la conexión.
 - **Cómo se ejecuta:** con el entorno activo (`source .venv/bin/activate`): `python manage.py migrate`, `python manage.py runserver` (se ve en http://127.0.0.1:8000) y `python -m pytest` para las pruebas.
-- **Estructura:** `config/` (ajustes y URLs, leen `.env` con python-decouple), `cuentas/` (usuario propio `cuentas.Usuario`, `AUTH_USER_MODEL`), `paginas/` (páginas del sitio: URLs, vistas, plantillas en `paginas/templates/paginas/`, el modelo `AjustesSitio` —los textos del sitio guardados en la base— su panel en `admin.py`, y el formulario de contacto: `forms.py`, la vista `contacto` y el modelo `MensajeContacto`), `templates/base.html` (plantilla base: todas las páginas la extienden), `static/` (CSS e imágenes de todo el sitio; se usan con `{% load static %}` y `{% static %}`), `tests/` (pytest), `verificar.sh` (la rutina de verificación), `curso/` (material de cada video: guías, comandos y prácticas; no es código del proyecto).
+- **Estructura:** `config/` (ajustes y URLs, leen `.env` con python-decouple), `cuentas/` (usuario propio `cuentas.Usuario`, `AUTH_USER_MODEL`; registro, entrada y salida con sus plantillas en `cuentas/templates/cuentas/`), `paginas/` (páginas del sitio: URLs, vistas, plantillas en `paginas/templates/paginas/`, el modelo `AjustesSitio` —los textos del sitio guardados en la base— su panel en `admin.py`, y el formulario de contacto: `forms.py`, la vista `contacto` y el modelo `MensajeContacto`), `templates/base.html` (plantilla base: todas las páginas la extienden), `static/` (CSS e imágenes de todo el sitio; se usan con `{% load static %}` y `{% static %}`), `tests/` (pytest), `verificar.sh` (la rutina de verificación), `curso/` (material de cada video: guías, comandos y prácticas; no es código del proyecto).
 - **Plan:** requisitos y etapas en `docs/PLAN.md` (video 17).
 
 ## Reglas
@@ -25,4 +25,4 @@
 - Los videos de las lecciones: YouTube público (cursos gratis) o no listado (cursos de pago).
 
 ## Estado
-- Video 25: formulario de contacto con validación (`ContactoForm`, `/contacto/`): reglas en el servidor, token CSRF, aviso de «gracias» con redirección, mensajes guardados en `MensajeContacto` y administrables desde el panel; migración `0003`; 48 pruebas. Sigue registro e inicio de sesión (video 26).
+- Video 26: cuentas: registro (`/registro/`, con correo único y las reglas de contraseña de Django), entrar (`/entrar/`), salir (POST, `/salir/`) y una página protegida (`/cuenta/`) con `login_required`; la contraseña se guarda cifrada (hash) y el menú cambia según la sesión; sin migraciones nuevas; 66 pruebas. Sigue cursos, módulos y lecciones (video 27).

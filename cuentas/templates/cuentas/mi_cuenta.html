@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block titulo %}Mi cuenta · {{ nombre_sitio }}{% endblock %}
+
+{% block contenido %}
+  <h1>Mi cuenta</h1>
+  <p>Usuario: <strong>{{ user.username }}</strong></p>
+  <p>Correo: <strong>{{ user.email }}</strong></p>
+{% endblock %}

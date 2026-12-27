@@ -40,6 +40,7 @@ python -m pytest                # las pruebas deben pasar
 La carpeta [`curso/`](curso/README.md) reúne el material de cada video desde el video 1: la guía, los comandos y los archivos de práctica. El código del proyecto empieza en el video 12 y cada video de código tiene su etiqueta `video-NN`.
 
 ## Estado
+- `video-26`: cuentas: registro (`/registro/`), entrar (`/entrar/`), salir (POST) y `/cuenta/` protegida con `login_required`; contraseñas cifradas, correo único y reglas de contraseña de Django; el menú cambia según la sesión; 66 pruebas con pytest.
 - `video-25`: formulario de contacto (`/contacto/`) con validación en el servidor, token CSRF y aviso de «gracias»; los mensajes se guardan en `MensajeContacto` (migración `0003`) y se leen en el panel; 48 pruebas con pytest.
 - `video-24`: Git como red de seguridad (deshacer con `git restore`, `git revert`, `git reset` y `git reflog`, y `git stash`); regla nueva en `CLAUDE.md`. Sin cambios de código; 35 pruebas con pytest.
 - `video-23`: panel de administración: ajustes del sitio editables desde `/admin/` (una sola ficha), títulos en español, botón «Ver en el sitio», grupo «Editores» de ejemplo; migración `0002`; 35 pruebas con pytest.

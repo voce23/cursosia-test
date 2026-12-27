@@ -46,6 +46,10 @@ INSTALLED_APPS = [
 # Usuario propio: se define antes de la primera migración (así se puede ampliar después).
 AUTH_USER_MODEL = 'cuentas.Usuario'
 
+LOGIN_URL = 'cuentas:entrar'
+LOGIN_REDIRECT_URL = 'paginas:inicio'
+LOGOUT_REDIRECT_URL = 'paginas:inicio'
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',

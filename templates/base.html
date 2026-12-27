@@ -17,6 +17,13 @@
       <a href="{% url 'paginas:inicio' %}">Inicio</a>
       <a href="{% url 'paginas:acerca' %}">Acerca de</a>
       <a href="{% url 'paginas:contacto' %}">Contacto</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'cuentas:mi_cuenta' %}">{{ user.username }}</a>
+        <form method="post" action="{% url 'cuentas:salir' %}" class="salir">{% csrf_token %}<button type="submit">Salir</button></form>
+      {% else %}
+        <a href="{% url 'cuentas:entrar' %}">Entrar</a>
+        <a href="{% url 'cuentas:registro' %}">Crear cuenta</a>
+      {% endif %}
     </nav>
   </header>
 
