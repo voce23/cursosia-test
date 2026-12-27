@@ -40,6 +40,7 @@ python -m pytest                # las pruebas deben pasar
 La carpeta [`curso/`](curso/README.md) reúne el material de cada video desde el video 1: la guía, los comandos y los archivos de práctica. El código del proyecto empieza en el video 12 y cada video de código tiene su etiqueta `video-NN`.
 
 ## Estado
+- `video-22`: primer modelo (`paginas.AjustesSitio`: nombre, lema y texto del inicio) con su migración `0001_initial`; las páginas leen esos textos de la base; 24 pruebas con pytest.
 - `video-21`: rutina de verificación (`verificar.sh`) y la prueba `test_no_faltan_migraciones`; 15 pruebas con pytest.
 - `video-20`: plantilla base (`templates/base.html`, con `{% extends %}` y `{% block %}`) y archivos estáticos (`static/`, `STATICFILES_DIRS`, `{% static %}`); `STATIC_ROOT` y `collectstatic` listos para publicar. 14 pruebas con pytest.
 - `video-19`: app `paginas` con la página de inicio (`/`) y `acerca/`: URLs con nombre (`paginas:inicio`, `paginas:acerca`), vistas con `render` y plantillas. 8 pruebas con pytest.

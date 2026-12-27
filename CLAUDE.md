@@ -5,7 +5,7 @@
 - **Entorno:** `python3 -m venv .venv` y `source .venv/bin/activate`; dependencias en `requirements.txt` (versiones fijas).
 - **Base de datos:** PostgreSQL local (usuario y base `cursosia`); los datos de conexión están en `.env` (nunca en Git). `python comprobar_bd.py` comprueba la conexión.
 - **Cómo se ejecuta:** con el entorno activo (`source .venv/bin/activate`): `python manage.py migrate`, `python manage.py runserver` (se ve en http://127.0.0.1:8000) y `python -m pytest` para las pruebas.
-- **Estructura:** `config/` (ajustes y URLs, leen `.env` con python-decouple), `cuentas/` (usuario propio `cuentas.Usuario`, `AUTH_USER_MODEL`), `paginas/` (páginas del sitio: URLs, vistas y plantillas en `paginas/templates/paginas/`), `templates/base.html` (plantilla base: todas las páginas la extienden), `static/` (CSS e imágenes de todo el sitio; se usan con `{% load static %}` y `{% static %}`), `tests/` (pytest), `verificar.sh` (la rutina de verificación), `curso/` (material de cada video: guías, comandos y prácticas; no es código del proyecto).
+- **Estructura:** `config/` (ajustes y URLs, leen `.env` con python-decouple), `cuentas/` (usuario propio `cuentas.Usuario`, `AUTH_USER_MODEL`), `paginas/` (páginas del sitio: URLs, vistas, plantillas en `paginas/templates/paginas/` y el modelo `AjustesSitio`, los textos del sitio guardados en la base), `templates/base.html` (plantilla base: todas las páginas la extienden), `static/` (CSS e imágenes de todo el sitio; se usan con `{% load static %}` y `{% static %}`), `tests/` (pytest), `verificar.sh` (la rutina de verificación), `curso/` (material de cada video: guías, comandos y prácticas; no es código del proyecto).
 - **Plan:** requisitos y etapas en `docs/PLAN.md` (video 17).
 
 ## Reglas
@@ -24,4 +24,4 @@
 - Los videos de las lecciones: YouTube público (cursos gratis) o no listado (cursos de pago).
 
 ## Estado
-- Video 21: rutina de verificación (`verificar.sh`: git status, check, makemigrations --check y pytest) y una prueba que avisa si falta una migración; 15 pruebas. Sigue Modelos y migraciones (video 22).
+- Video 22: primer modelo, `paginas.AjustesSitio` (nombre, lema y texto del inicio en una sola fila de la base) con su migración `0001_initial`; las páginas leen esos textos de PostgreSQL; 24 pruebas. Sigue el panel de administración (video 23).

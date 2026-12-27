@@ -1,5 +1,8 @@
+import pytest
 from django.contrib.staticfiles import finders
 from django.templatetags.static import static
+
+pytestmark = pytest.mark.django_db
 
 
 def nombres_de_plantillas(respuesta):
