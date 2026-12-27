@@ -36,6 +36,7 @@ python -m pytest                # las pruebas deben pasar
 ```
 
 ## Estado
+- `video-19`: app `paginas` con la página de inicio (`/`) y `acerca/`: URLs con nombre (`paginas:inicio`, `paginas:acerca`), vistas con `render` y plantillas. 8 pruebas con pytest.
 - `video-18`: proyecto Django 6 (`config/`), app `cuentas` con usuario propio, ajustes desde `.env` (python-decouple), PostgreSQL, `pytest` con 3 pruebas. La app se ve en http://127.0.0.1:8000.
 - `video-17`: requisitos y plan por etapas en `docs/PLAN.md`, hecho con plan mode. Sin cambios de código.
 - `video-16`: `CLAUDE.md` con la regla del plan mode (cambios grandes: primero el plan, luego aprobar). Sin cambios de código.

@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'cuentas',
+    'paginas',
 ]
 
 # Usuario propio: se define antes de la primera migración (así se puede ampliar después).

@@ -5,7 +5,7 @@
 - **Entorno:** `python3 -m venv .venv` y `source .venv/bin/activate`; dependencias en `requirements.txt` (versiones fijas).
 - **Base de datos:** PostgreSQL local (usuario y base `cursosia`); los datos de conexión están en `.env` (nunca en Git). `python comprobar_bd.py` comprueba la conexión.
 - **Cómo se ejecuta:** con el entorno activo (`source .venv/bin/activate`): `python manage.py migrate`, `python manage.py runserver` (se ve en http://127.0.0.1:8000) y `python -m pytest` para las pruebas.
-- **Estructura:** `config/` (ajustes y URLs, leen `.env` con python-decouple), `cuentas/` (usuario propio `cuentas.Usuario`, `AUTH_USER_MODEL`), `tests/` (pytest).
+- **Estructura:** `config/` (ajustes y URLs, leen `.env` con python-decouple), `cuentas/` (usuario propio `cuentas.Usuario`, `AUTH_USER_MODEL`), `paginas/` (páginas del sitio: URLs, vistas y plantillas en `paginas/templates/paginas/`), `tests/` (pytest).
 - **Plan:** requisitos y etapas en `docs/PLAN.md` (video 17).
 
 ## Reglas
@@ -24,4 +24,4 @@
 - Los videos de las lecciones: YouTube público (cursos gratis) o no listado (cursos de pago).
 
 ## Estado
-- Video 18: proyecto Django 6 creado y corriendo, con `pytest`. Siguen las páginas propias (videos 19 y 20).
+- Video 19: primera página propia (inicio y acerca) con URLs, vistas y plantillas; 8 pruebas. Sigue la plantilla base y los archivos estáticos (video 20).
