@@ -35,6 +35,7 @@ Los videos 1 a 11 son de preparación y conceptos (qué es Claude Code, instalac
 | 20 | Archivos estáticos y plantilla base (todas las páginas con el mismo diseño) | [guía](guias/20.md) | [comandos](comandos/20.txt) | — | `video-20` |
 | 21 | Verificar siempre (correr, probar y revisar lo que hizo Claude) | [guía](guias/21.md) | [comandos](comandos/21.txt) | — | `video-21` |
 | 22 | Modelos y migraciones (la base de datos con PostgreSQL: tu primera tabla) | [guía](guias/22.md) | [comandos](comandos/22.txt) | — | `video-22` |
+| 23 | El panel de administración de Django (ya viene hecho) | [guía](guias/23.md) | [comandos](comandos/23.txt) | — | `video-23` |
 
 ## Cómo seguirlo
 1. Mira el video, y abre su guía y su archivo de comandos.

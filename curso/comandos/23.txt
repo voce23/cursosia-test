@@ -1,0 +1,284 @@
+COMANDOS DEL VIDEO 23: EL PANEL DE ADMINISTRACION DE DJANGO (ya viene hecho: tus textos, tus usuarios y tu equipo, desde el navegador)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 27 de diciembre de 2026 con Python 3.13.5, Django 6.0.11 y PostgreSQL 17.11 en Debian 13. Los textos de los mensajes cambian con la version y el idioma de tu sistema. Este curso es independiente y no es material oficial de Anthropic ni de Django.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones o el CONTENIDO de un archivo: no las copies a la terminal. Para los archivos, copia el texto (sin el "#   " del principio) dentro del archivo, con tu editor.
+- Todo se hace dentro de la carpeta lms, con el entorno virtual activo (source .venv/bin/activate).
+- Las partes del navegador (hacer clic, escribir en un formulario) se describen con # porque no son comandos.
+
+==================================================
+0. ANTES DE EMPEZAR
+==================================================
+# PostgreSQL encendido (si te reiniciaste, puede estar apagado):
+sudo systemctl start postgresql
+python comprobar_bd.py
+python -m pytest
+# Deberias ver: 24 passed (el proyecto del video 22, sano).
+git status
+# Deberias ver: nothing to commit, working tree clean (todo guardado). Si no, guarda primero con git add . y git commit.
+
+==================================================
+1. PRIMER PASO: TU USUARIO DUENO (el superusuario)
+==================================================
+python manage.py createsuperuser
+# Te hace tres preguntas, una por una:
+#   Nombre de usuario: el que quieras para entrar al panel (por ejemplo, tu nombre sin espacios).
+#   Direccion de correo electronico: tu correo (puede quedar vacio).
+#   Password: la contrasena NO se ve mientras la escribes, y te la pide dos veces. Usa una larga y unica; no la compartas con nadie.
+# Si es demasiado parecida a tu usuario, muy corta o muy comun, Django te lo dice: elige otra. Al final: Superuser created successfully.
+# Si despues la olvidas: python manage.py changepassword TU_USUARIO
+
+==================================================
+2. SEGUNDO PASO: ENTRAR AL PANEL
+==================================================
+python manage.py runserver
+# En el navegador abre http://127.0.0.1:8000/admin/
+# Veras una pantalla de acceso ("Administracion de Django"). Escribe tu usuario y tu contrasena y pulsa Iniciar sesion.
+# Dentro veras una lista con "Autenticacion y autorizacion" (Grupos) y "Cuentas" (Usuarios). Todavia NO aparecen los ajustes del sitio: falta registrarlos.
+# Control + C detiene el servidor cuando quieras.
+
+==================================================
+3. TERCER PASO: REGISTRAR LOS AJUSTES DEL SITIO (la version mas corta)
+==================================================
+# Abre el archivo paginas/admin.py (hoy solo tiene un comentario). Borra todo y escribe este contenido:
+#   from django.contrib import admin
+#
+#   from .models import AjustesSitio
+#
+#   admin.site.register(AjustesSitio)
+python manage.py runserver
+# Recarga http://127.0.0.1:8000/admin/ : ahora aparece "Paginas" (sin tilde, por ahora; lo arreglamos en el paso 5) con "Ajustes del sitio".
+# Entra a esa lista: veras una fila con el nombre de tu sitio (la que creaste en el video 22) y, arriba a la derecha, el boton "Añadir ajustes del sitio".
+# Si lo usas y guardas, NO se crea otra fila (la tabla solo admite una): se REEMPLAZA la que habia, con los valores por defecto. Por eso vamos a personalizar el panel.
+
+==================================================
+4. CUARTO PASO: UN PANEL A LA MEDIDA
+==================================================
+# Reemplaza el contenido de paginas/admin.py con:
+#   from django.contrib import admin
+#   from django.shortcuts import redirect
+#   from django.urls import reverse
+#
+#   from .models import AjustesSitio
+#
+#   admin.site.site_header = "Cursosia · panel del dueño"
+#   admin.site.site_title = "Panel de Cursosia"
+#   admin.site.index_title = "Qué quieres administrar"
+#
+#
+#   @admin.register(AjustesSitio)
+#   class AjustesSitioAdmin(admin.ModelAdmin):
+#       """Los ajustes del sitio tienen una sola fila: no se agregan ni se borran, solo se editan."""
+#
+#       fieldsets = (
+#           ("Textos principales", {"fields": ("nombre_sitio", "lema")}),
+#           ("Página de inicio", {"fields": ("texto_inicio",)}),
+#       )
+#
+#       def has_add_permission(self, request):
+#           return False
+#
+#       def has_delete_permission(self, request, obj=None):
+#           return False
+#
+#       def changelist_view(self, request, extra_context=None):
+#           # con una sola fila, la lista no sirve de nada: vamos directo a la ficha para editarla
+#           ajustes = AjustesSitio.cargar()
+#           return redirect(reverse("admin:paginas_ajustessitio_change", args=[ajustes.pk]))
+# Cambia solo el metodo get_absolute_url en paginas/models.py: agrega, justo debajo del metodo __str__ (antes de save), estas lineas, y arriba, junto al otro import, esta linea: from django.urls import reverse
+#       def get_absolute_url(self):
+#           return reverse("paginas:inicio")  # el panel muestra el boton «Ver en el sitio»
+python manage.py check
+# Deberias ver: System check identified no issues (0 silenced).
+python manage.py makemigrations --check --dry-run
+# Deberias ver: No changes detected (un metodo nuevo no cambia la tabla: no hace falta migracion).
+
+==================================================
+5. QUINTO PASO: LOS NOMBRES DEL PANEL EN ESPANOL (y una migracion nueva)
+==================================================
+# En paginas/apps.py, debajo de la linea name = 'paginas', agrega:
+#       verbose_name = "Páginas del sitio"
+# En cuentas/apps.py, debajo de la linea name = 'cuentas', agrega:
+#       verbose_name = "Cuentas y usuarios"
+# En paginas/models.py, dentro de class Meta, cambia la linea verbose_name para que quede en SINGULAR:
+#       verbose_name = "ajuste del sitio"
+# (el panel arma frases como «El ajuste del sitio “Cursosia” se cambió correctamente»; con «ajustes» saldría «El ajustes del sitio…».)
+python manage.py makemigrations --check --dry-run
+# Deberias ver: Migrations for 'paginas': paginas/migrations/0002_alter_ajustessitio_options.py y ~ Change Meta options on ajustessitio
+# Los nombres de las apps (apps.py) no piden migracion; los nombres de Meta del modelo SI (Django los guarda en el estado del modelo).
+python manage.py makemigrations paginas
+python manage.py migrate
+# Deberias ver: Applying paginas.0002_alter_ajustessitio_options... OK
+python manage.py runserver
+# Recarga el panel: ahora dice "Cursosia · panel del dueño" arriba, "Qué quieres administrar", "Páginas del sitio" y "Cuentas y usuarios".
+
+==================================================
+6. SEXTO PASO: CAMBIAR UN TEXTO DESDE EL PANEL
+==================================================
+# En el panel: Páginas del sitio > Ajustes del sitio. Te lleva directo a la ficha (sin lista, porque solo hay una fila).
+# Veras dos grupos de campos: "Textos principales" y "Página de inicio", y arriba a la derecha el boton "Ver en el sitio".
+# Cambia el lema (por ejemplo: Aprende a tu ritmo) y el texto del inicio, y pulsa GUARDAR.
+# Arriba aparece el aviso de que se cambio correctamente. Pulsa "Ver en el sitio" (o abre http://127.0.0.1:8000/): los textos nuevos ya estan.
+# No tocaste ningun archivo ni abriste el shell.
+
+==================================================
+7. SEPTIMO PASO: TU EQUIPO (grupos y permisos)
+==================================================
+# 1) Grupo: en el panel, Autenticacion y autorizacion > Grupos > Anadir grupo.
+#    Nombre: Editores. En la lista de la izquierda (permisos disponibles) busca "Páginas del sitio | ajuste del sitio | Can change ajustes del sitio"
+#    (la ultima parte puede decir "ajuste" o "ajustes" segun cuando se creo tu base: busca "Can change" y el nombre de los ajustes).
+#    Pasalo a la lista de la derecha (permisos elegidos) con el boton "Elegir permisos seleccionados" y pulsa GUARDAR.
+# 2) Usuaria: Cuentas y usuarios > Usuarios > Anadir usuario. Pon un nombre (por ejemplo editora) y una contrasena de practica; Guardar y continuar editando.
+#    En "Permisos": marca "Es staff" (sin esto no puede entrar al panel), y en "Grupos" pasa Editores a la lista de elegidos. GUARDAR.
+# 3) Abre una ventana privada del navegador (Control + Shift + N), entra a /admin/ como editora: solo ve "Páginas del sitio > Ajustes del sitio" y puede editarlos. No ve usuarios ni grupos.
+# 4) Prueba sacarla del grupo: vuelve a entrar como editora y veras "No cuenta con permiso para ver ni editar nada".
+
+==================================================
+8. OCTAVO PASO: LAS PRUEBAS
+==================================================
+python -m pytest
+# Deberias ver: 24 passed (nada se rompio).
+# Crea el archivo tests/test_admin.py con este contenido:
+#   import pytest
+#   from django.contrib.auth import get_user_model
+#   from django.contrib.auth.models import Group, Permission
+#
+#   from paginas.models import AjustesSitio
+#
+#   pytestmark = pytest.mark.django_db
+#
+#   FICHA = "/admin/paginas/ajustessitio/1/change/"
+#
+#
+#   def test_sin_iniciar_sesion_el_panel_manda_al_acceso(client):
+#       respuesta = client.get("/admin/")
+#       assert respuesta.status_code == 302
+#       assert respuesta["Location"].startswith("/admin/login/")
+#
+#
+#   def test_el_dueno_ve_el_panel_con_los_titulos_en_espanol(admin_client):
+#       html = admin_client.get("/admin/").content.decode()
+#       assert "Cursosia · panel del dueño" in html
+#       assert "Qué quieres administrar" in html
+#       assert "Páginas del sitio" in html
+#       assert "Ajustes del sitio" in html
+#       assert "Cuentas y usuarios" in html
+#       assert "Usuarios" in html
+#
+#
+#   def test_la_lista_de_ajustes_lleva_directo_a_la_ficha(admin_client):
+#       respuesta = admin_client.get("/admin/paginas/ajustessitio/")
+#       assert respuesta.status_code == 302
+#       assert respuesta["Location"] == FICHA
+#       assert AjustesSitio.objects.count() == 1
+#
+#
+#   def test_la_ficha_se_muestra_en_dos_grupos_y_con_el_boton_ver_en_el_sitio(admin_client):
+#       AjustesSitio.cargar()
+#       html = admin_client.get(FICHA).content.decode()
+#       assert "Textos principales" in html
+#       assert "Página de inicio" in html
+#       assert "Ver en el sitio" in html
+#
+#
+#   def test_un_cambio_hecho_en_el_panel_se_ve_en_el_sitio(admin_client, client):
+#       AjustesSitio.cargar()
+#       datos = {"nombre_sitio": "Academia Andina", "lema": "Aprende a tu ritmo", "texto_inicio": "Pronto abrimos las inscripciones."}
+#       respuesta = admin_client.post(FICHA, datos)
+#       assert respuesta.status_code == 302
+#       html = client.get("/").content.decode()
+#       assert "Academia Andina" in html
+#       assert "Aprende a tu ritmo" in html
+#       assert "Pronto abrimos las inscripciones." in html
+#       assert AjustesSitio.objects.count() == 1
+#
+#
+#   def test_el_aviso_al_guardar_esta_bien_escrito_en_espanol(admin_client):
+#       AjustesSitio.cargar()
+#       datos = {"nombre_sitio": "Academia Andina", "lema": "Aprende a tu ritmo", "texto_inicio": "Hola"}
+#       html = admin_client.post(FICHA, datos, follow=True).content.decode()
+#       assert "El ajuste del sitio" in html
+#       assert "se cambió correctamente" in html
+#
+#
+#   def test_los_ajustes_no_se_agregan_ni_se_borran(admin_client):
+#       AjustesSitio.cargar()
+#       assert admin_client.get("/admin/paginas/ajustessitio/add/").status_code == 403
+#       assert admin_client.get(FICHA.replace("change/", "delete/")).status_code == 403
+#
+#
+#   def test_el_panel_lista_a_los_usuarios(admin_client):
+#       get_user_model().objects.create_user(username="ana", password="clave-de-prueba-123")
+#       html = admin_client.get("/admin/cuentas/usuario/").content.decode()
+#       assert "ana" in html
+#
+#
+#   def test_un_miembro_del_equipo_sin_permisos_no_ve_los_ajustes(client):
+#       editora = get_user_model().objects.create_user(username="editora", password="clave-de-prueba-123", is_staff=True)
+#       client.force_login(editora)
+#       assert client.get("/admin/").status_code == 200
+#       assert "Ajustes del sitio" not in client.get("/admin/").content.decode()
+#       AjustesSitio.cargar()
+#       assert client.get(FICHA).status_code == 403
+#
+#
+#   def test_un_grupo_con_el_permiso_de_cambiar_ajustes_deja_editar_a_quien_pertenece(client):
+#       editores = Group.objects.create(name="Editores")
+#       editores.permissions.add(Permission.objects.get(codename="change_ajustessitio"))
+#       editora = get_user_model().objects.create_user(username="editora", password="clave-de-prueba-123", is_staff=True)
+#       editora.groups.add(editores)
+#       client.force_login(editora)
+#       AjustesSitio.cargar()
+#       assert client.get(FICHA).status_code == 200
+#       assert "Ajustes del sitio" in client.get("/admin/").content.decode()
+#       assert client.get("/admin/cuentas/usuario/").status_code == 403
+#       assert client.get("/admin/auth/group/").status_code == 403
+#
+#
+#   def test_un_usuario_normal_sin_ser_del_equipo_no_entra_al_panel(client):
+#       ana = get_user_model().objects.create_user(username="ana", password="clave-de-prueba-123")
+#       client.force_login(ana)
+#       respuesta = client.get("/admin/")
+#       assert respuesta.status_code == 302
+#       assert respuesta["Location"].startswith("/admin/login/")
+python -m pytest
+# Deberias ver: 35 passed (24 de antes y 11 nuevas). El panel se prueba con el cliente de prueba: pytest crea al dueno de mentira (admin_client) y a las demas usuarias en una base APARTE; tus usuarios reales no se tocan.
+./verificar.sh
+# Los cuatro pasos y al final: TODO EN ORDEN.
+
+==================================================
+9. NOVENO PASO: GUARDAR
+==================================================
+git status
+# Deberias ver (M): models.py, apps.py (dos), admin.py; y nuevo (??): tests/test_admin.py
+git add .
+git commit -m "Video 23: panel de administracion (ajustes del sitio, equipo y permisos)"
+git tag video-23
+
+==================================================
+10. SI ALGO SALE MAL
+==================================================
+# Pantalla de acceso: "Por favor introduzca el nombre de usuario y la clave correctos para una cuenta de personal. Observe que ambos campos pueden ser sensibles a mayusculas." -> usuario o contrasena mal, o ese usuario no es del equipo (falta la casilla "Es staff").
+# Olvidaste la contrasena -> python manage.py changepassword TU_USUARIO
+# El modelo no aparece en el panel -> falta registrarlo en admin.py (admin.site.register o @admin.register).
+# Error 403 (Forbidden) al abrir una ficha -> tu usuario no tiene ese permiso: se da desde un grupo.
+# "No cuenta con permiso para ver ni editar nada" -> eres del equipo pero sin ningun permiso: agregalo a un grupo con permisos.
+# connection refused -> PostgreSQL apagado: sudo systemctl start postgresql
+# El cambio de un texto no se ve en el sitio -> recarga con Control + F5 (el navegador guardaba la pagina vieja).
+
+==================================================
+TU PRACTICA
+==================================================
+# 1. Crea tu superusuario, entra al panel y anota que secciones ves.
+# 2. Registra los ajustes con la version corta y mira que pasa con el boton Anadir. Despues pon la version completa.
+# 3. Cambia el lema desde el panel y compruebalo en el sitio.
+# 4. Crea el grupo Editores y una usuaria del equipo; entra como ella y anota que ve y que no.
+# 5. Corre ./verificar.sh y anota cuantas pruebas pasan (35).
+# 6. Pide a Claude (dentro de Claude): "Registra el modelo Usuario en el panel con una busqueda por nombre de usuario. Dime que archivos cambiaste y corre ./verificar.sh y pegame la salida tal cual." Revisa su cambio con git diff.
+
+==================================================
+SIGUIENTE VIDEO
+==================================================
+# Video 24: Deshacer, git como red de seguridad. Vas a equivocarte a proposito y volver atras.
