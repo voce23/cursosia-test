@@ -1,5 +1,12 @@
 asgiref==3.14.0
 Django==6.0.11
+iniconfig==2.3.1
+packaging==26.4
+pluggy==1.7.0
 psycopg==3.3.11
 psycopg-binary==3.3.11
+Pygments==2.21.1
+pytest==9.2.0
+pytest-django==4.14.0
+python-decouple==3.8
 sqlparse==0.6.1

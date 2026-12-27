@@ -21,7 +21,22 @@ cp .env.example .env                                  # y pon tu contraseña en 
 python comprobar_bd.py                                # debe mostrar tu usuario, la base y la versión
 ```
 
+Para que `pytest` pueda crear su base de prueba, el usuario necesita este permiso (te pide tu clave de `sudo`):
+```
+sudo -u postgres psql -c "ALTER ROLE cursosia CREATEDB;"     # debe responder: ALTER ROLE
+```
+
+## Cómo se ejecuta
+```
+source .venv/bin/activate
+python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"   # copia el resultado a SECRET_KEY en .env
+python manage.py migrate        # crea las tablas en PostgreSQL
+python manage.py runserver      # abre http://127.0.0.1:8000 en el navegador
+python -m pytest                # las pruebas deben pasar
+```
+
 ## Estado
+- `video-18`: proyecto Django 6 (`config/`), app `cuentas` con usuario propio, ajustes desde `.env` (python-decouple), PostgreSQL, `pytest` con 3 pruebas. La app se ve en http://127.0.0.1:8000.
 - `video-17`: requisitos y plan por etapas en `docs/PLAN.md`, hecho con plan mode. Sin cambios de código.
 - `video-16`: `CLAUDE.md` con la regla del plan mode (cambios grandes: primero el plan, luego aprobar). Sin cambios de código.
 - `video-15`: `CLAUDE.md` reescrito como memoria del proyecto (qué es, stack, reglas, decisiones y estado). Sin cambios de código. El video 14 (sesiones, `/clear` y `/compact`) es solo teoría y no deja cambios en el repositorio.

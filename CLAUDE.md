@@ -4,7 +4,8 @@
 - **Stack:** Python 3.12 o más (se probó con 3.13), Django 6.0, PostgreSQL 17 (desde el video 13).
 - **Entorno:** `python3 -m venv .venv` y `source .venv/bin/activate`; dependencias en `requirements.txt` (versiones fijas).
 - **Base de datos:** PostgreSQL local (usuario y base `cursosia`); los datos de conexión están en `.env` (nunca en Git). `python comprobar_bd.py` comprueba la conexión.
-- **Cómo se ejecuta:** (se completa desde el video 18, cuando exista `manage.py`).
+- **Cómo se ejecuta:** con el entorno activo (`source .venv/bin/activate`): `python manage.py migrate`, `python manage.py runserver` (se ve en http://127.0.0.1:8000) y `python -m pytest` para las pruebas.
+- **Estructura:** `config/` (ajustes y URLs, leen `.env` con python-decouple), `cuentas/` (usuario propio `cuentas.Usuario`, `AUTH_USER_MODEL`), `tests/` (pytest).
 - **Plan:** requisitos y etapas en `docs/PLAN.md` (video 17).
 
 ## Reglas
@@ -23,4 +24,4 @@
 - Los videos de las lecciones: YouTube público (cursos gratis) o no listado (cursos de pago).
 
 ## Estado
-- Video 17: requisitos y plan en `docs/PLAN.md`. Todavía no hay proyecto Django ni pruebas (llegan en los videos 18 y siguientes).
+- Video 18: proyecto Django 6 creado y corriendo, con `pytest`. Siguen las páginas propias (videos 19 y 20).
