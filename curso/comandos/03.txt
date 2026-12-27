@@ -1,0 +1,122 @@
+COMANDOS DEL VIDEO 3: INSTALAR CLAUDE CODE EN DEBIAN DESDE CERO
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 26 de diciembre de 2026 en Debian 13. Las versiones pueden cambiar.
+Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Copia UNA linea a la vez (la linea completa, sin cambiar nada).
+- Pegala en la terminal con Control + Shift + V (o clic derecho > Pegar) y pulsa Enter.
+- Las lineas que empiezan con # son explicaciones: no las copies.
+- Si te piden la contrasena (sudo), mientras la escribes no se ve nada. Es normal.
+- Si algo falla, copia el mensaje de error exacto.
+
+==================================================
+PASO 0. PRIMEROS COMANDOS (para practicar)
+==================================================
+# Escribe "Hola" en la pantalla:
+echo Hola
+# Muestra la fecha y la hora:
+date
+
+==================================================
+PASO 1. GIT
+==================================================
+# Actualizar el catalogo de programas de Debian (pide contrasena):
+sudo apt update
+# Instalar Git (si pregunta si quieres continuar: S y Enter; en ingles: Y):
+sudo apt install git
+# Comprobar. Debe salir "git version" y un numero:
+git --version
+
+==================================================
+PASO 2. VISUAL STUDIO CODE (VS Code)
+==================================================
+# 1) Descarga el paquete .deb de 64 bits desde: https://code.visualstudio.com
+# 2) Ábrelo con doble clic y pulsa Instalar.
+# 3) Si NO se abre el instalador, usa estos comandos (cambia NOMBRE-DEL-ARCHIVO por el nombre real):
+cd ~/Descargas
+sudo apt install ./NOMBRE-DEL-ARCHIVO.deb
+# Si pregunta por el repositorio de Microsoft, responde que si (se actualizara solo).
+# Comprobar (en VS Code: menu Terminal > Nuevo terminal). Debe salir un numero de version:
+code --version
+
+==================================================
+PASO 3. CLAUDE CODE
+==================================================
+# Instalador oficial (NO uses sudo). No muestra progreso: espera hasta ver "Claude Code successfully installed":
+curl -fsSL https://claude.ai/install.sh | bash
+# Cierra esa terminal, abre una NUEVA y comprueba. Debe salir un numero y "(Claude Code)":
+claude --version
+
+==================================================
+SI SALE "claude: orden no encontrada" (command not found)
+==================================================
+# Pega estas dos lineas, una por una (Enter despues de cada una):
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
+# Cierra la terminal, abre una nueva y prueba otra vez:
+claude --version
+
+==================================================
+PRIMER ARRANQUE
+==================================================
+# Crear una carpeta de pruebas:
+mkdir pruebas
+# Entrar en ella:
+cd pruebas
+# Abrir Claude Code (la primera vez te pide iniciar sesion en el navegador):
+claude
+# Para salir de Claude Code (se escribe DENTRO de Claude Code):
+/exit
+
+==================================================
+SI USAS WINDOWS O MAC (Claude Code se instala parecido)
+==================================================
+# El resto del curso se muestra en Debian (Linux), pero Claude Code funciona tambien en Windows y Mac.
+# Requisitos oficiales: Windows 10 (version 1809) o mas nuevo; macOS 13 o mas nuevo.
+#
+# --- MAC o LINUX (el mismo comando del Paso 3) ---
+# Abrir la terminal en Mac: Cmd + Espacio, escribe Terminal y Enter.
+curl -fsSL https://claude.ai/install.sh | bash
+# Otra forma en Mac (si usas Homebrew):
+brew install --cask claude-code
+#
+# --- WINDOWS: PowerShell (el prompt empieza con PS C:\) ---
+# Abrir PowerShell: Win + X y elige "Windows PowerShell" (o "Terminal"). NO hace falta ser administrador.
+irm https://claude.ai/install.ps1 | iex
+# --- WINDOWS: CMD (el prompt NO empieza con PS) ---
+curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del install.cmd
+# --- WINDOWS: otra forma, con WinGet ---
+winget install Anthropic.ClaudeCode
+#
+# Despues, en cualquiera de ellos: cierra la terminal, abre una NUEVA y comprueba:
+claude --version
+# Git for Windows es opcional (Claude Code funciona sin el).
+# Si usas WSL (Linux dentro de Windows): abre WSL y usa el comando de Linux de arriba.
+# Fuente oficial: https://code.claude.com/docs/en/setup
+
+==================================================
+REVISION DE LA INSTALACION
+==================================================
+# Solo revisa, no cambia nada:
+claude doctor
+
+==================================================
+LA TRAMPA: LA VARIABLE ANTHROPIC_API_KEY
+==================================================
+# Pregunta si existe, SIN mostrar su valor. Responde "SÍ existe" o "no existe":
+printenv ANTHROPIC_API_KEY > /dev/null && echo "SÍ existe" || echo "no existe"
+# SOLO si respondio "SÍ existe" y no la pusiste tu: borrarla para ESTA ventana de terminal:
+unset ANTHROPIC_API_KEY
+# Para quitarla para siempre, busca la linea que la define (por ejemplo en ~/.bashrc) y borrala.
+# Cuando Claude Code pregunte si usa esa clave, responde que no.
+# NUNCA muestres ni pegues tu clave en videos, chats o comentarios.
+
+==================================================
+FUENTES OFICIALES (consultadas el 26 de diciembre de 2026)
+==================================================
+Instalar Claude Code: https://code.claude.com/docs/en/setup
+Guia para quien nunca uso una terminal: https://code.claude.com/docs/en/terminal-guide
+Inicio rapido: https://code.claude.com/docs/en/quickstart
+Autenticacion (variable ANTHROPIC_API_KEY): https://code.claude.com/docs/en/authentication
+Instalar VS Code en Linux: https://code.visualstudio.com/docs/setup/linux

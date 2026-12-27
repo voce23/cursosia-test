@@ -1,0 +1,94 @@
+COMANDOS DEL VIDEO 15: CLAUDE.md, LA MEMORIA DEL PROYECTO
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 26 de diciembre de 2026 con Claude Code 2.1.358 en Debian 13. Los menus y los textos cambian con las versiones. Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos que empiezan con "/" se escriben DENTRO de Claude (no en la terminal normal) y se confirman con Enter.
+- Los demas se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones: no las copies.
+
+==================================================
+1. PRIMER PASO: CLAUDE SIN LA HOJA
+==================================================
+mkdir mi-proyecto
+cd mi-proyecto
+claude --permission-mode manual
+# Ya dentro de Claude, escribe:
+¿Cómo se llama este proyecto y qué base de datos usa? Responde en una línea.
+# Deberias ver: que NO puede saberlo (la carpeta esta vacia).
+/exit
+
+==================================================
+2. SEGUNDO PASO: ESCRIBIR TU PRIMERA HOJA
+==================================================
+# En Visual Studio Code: abre la carpeta mi-proyecto y crea un archivo llamado CLAUDE.md (CLAUDE en mayusculas, md en minusculas).
+# Escribe dentro estas lineas y guarda con Control + S:
+# Mi proyecto
+- Qué es: una tienda de prueba para practicar.
+- Nombre: Cursosia Demo.
+- Base de datos: PostgreSQL.
+- Regla: responde siempre en español y termina cada respuesta con la palabra «Listo».
+# Para comprobarlo, en la terminal:
+ls
+cat CLAUDE.md
+# Deberias ver el archivo CLAUDE.md en la lista y, con cat, lo que escribiste.
+
+==================================================
+3. TERCER PASO: UNA SESION NUEVA
+==================================================
+# Claude lee la hoja SOLO AL EMPEZAR. Si ya tenias una sesion abierta, sal y entra de nuevo.
+claude --permission-mode manual
+¿Cómo se llama este proyecto y qué base de datos usa? Responde en una línea.
+# Deberias ver: Cursosia Demo y PostgreSQL (muchas veces dice que lo saco de CLAUDE.md).
+/exit
+
+==================================================
+4. CUARTO PASO: QUE CLAUDE ESCRIBA UNA POR TI (/init)
+==================================================
+# Si no tienes una carpeta con trabajo, crea una con dos archivitos de ejemplo:
+mkdir otro-proyecto
+cd otro-proyecto
+printf 'def sumar(a, b):\n    return a + b\n' > calculadora.py
+printf 'from calculadora import sumar\n\ndef test_sumar():\n    assert sumar(2, 3) == 5\n' > test_calculadora.py
+claude --permission-mode manual
+/init
+# Deberias ver: Claude mira los archivos y crea un CLAUDE.md (puede pedirte permiso: lee lo que te pregunta antes de aceptar).
+# REVISA lo que escribio: es un borrador y puede traer cosas que no son ciertas o que sobran (en mi prueba, parte salio en ingles).
+# Si ya existe un CLAUDE.md, /init NO lo pisa: te sugiere mejoras y tu decides.
+/exit
+cat CLAUDE.md
+
+==================================================
+5. QUINTO PASO: VER TUS MEMORIAS (/memory)
+==================================================
+claude --permission-mode manual
+/memory
+# Segun la documentacion oficial (no probado de forma interactiva): lista los archivos de memoria (el del proyecto y el personal) y te deja abrir el que quieras. Tambien muestra el interruptor de la memoria automatica.
+
+==================================================
+LA TRAMPA: NO ES UNA ORDEN
+==================================================
+# En mi prueba, la regla "termina cada respuesta con la palabra Listo" NO se cumplio (2 de 2); al repetirla con otra pregunta SI se cumplio: es intermitente, no se puede confiar en que siempre ocurra.
+# CLAUDE.md es contexto que Claude lee, no una ley. Por eso: pocas reglas, claras y concretas; menos de 200 lineas.
+# La prueba de cada linea: "si la borro, Claude se equivocaria?" Si no, borrala.
+# Lo que debe cumplirse SIEMPRE se hace con un hook (se vera mas adelante en el curso).
+
+==================================================
+QUE PONER Y QUE NO
+==================================================
+# SI: que es el proyecto (una frase), como se prepara y se ejecuta, reglas que no se negocian, decisiones ya tomadas.
+# NO: NUNCA contraseñas, claves ni el contenido de tu .env (CLAUDE.md se sube a Git, videos 7 y 8). Tampoco lo que Claude ve solo mirando el codigo.
+
+==================================================
+SI ALGO SALE MAL
+==================================================
+# Claude no sabe lo que escribiste: (1) el nombre debe ser exactamente CLAUDE.md (en Linux las mayusculas importan); (2) el archivo debe estar en la carpeta donde abriste Claude; (3) si la sesion ya estaba abierta, sal (/exit) y vuelve a entrar.
+# Claude no cumple una regla: hazla mas corta y concreta; revisa que otra linea no la contradiga.
+# /init escribio algo que no es cierto: borralo o corrigelo.
+# Si no se arregla: copia el mensaje EXACTO y compartelo en los comentarios del video.
+
+==================================================
+FUENTES OFICIALES (consultadas el 26 de diciembre de 2026)
+==================================================
+Memoria de Claude Code: https://code.claude.com/docs/en/memory
+Comandos: https://code.claude.com/docs/en/commands

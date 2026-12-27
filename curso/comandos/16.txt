@@ -1,0 +1,94 @@
+COMANDOS DEL VIDEO 16: PLAN MODE, PRIMERO PENSAR Y DESPUES TOCAR
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 26 de diciembre de 2026 con Claude Code 2.1.358 en Debian 13. Los menus y los textos cambian con las versiones. Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos que empiezan con "/" se escriben DENTRO de Claude (no en la terminal normal) y se confirman con Enter.
+- Los demas se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones: no las copies.
+
+==================================================
+1. PRIMER PASO: PREPARAR LA CARPETA
+==================================================
+mkdir calculadora
+cd calculadora
+# Crea los dos archivos de ejemplo (copia y pega estas dos lineas):
+printf 'def sumar(a, b):\n    return a + b\n' > calculadora.py
+printf 'from calculadora import sumar\n\ndef test_sumar():\n    assert sumar(2, 3) == 5\n' > test_calculadora.py
+ls
+# Deberias ver: calculadora.py  test_calculadora.py
+claude --permission-mode manual
+# Si Claude pregunta "Trust this folder?" (confias en esta carpeta?), lee el mensaje: es tu carpeta y la creaste tu.
+
+==================================================
+2. SEGUNDO PASO: ENTRAR AL MODO PLAN
+==================================================
+# Mira la parte de abajo de la pantalla: debe decir "manual mode on".
+# Pulsa Shift + Tab (la tecla con dos flechas, arriba del bloqueo de mayusculas):
+#   1 vez  -> "accept edits on"  (aceptar ediciones: NO es el modo plan; Claude cambia archivos sin preguntar cada vez)
+#   2 veces -> "plan mode on"    (el modo plan: aqui quieres estar)
+#   3 veces -> "auto mode on"
+#   4 veces -> "manual mode on"  (el ciclo vuelve al inicio)
+# Otras formas de entrar (segun la documentacion oficial; no probadas todas):
+#   claude --permission-mode plan
+#   /plan <tu tarea>        (dentro de Claude)
+# En Visual Studio Code: el indicador de modo, abajo de la caja de texto.
+
+==================================================
+3. TERCER PASO: PEDIR LA TAREA
+==================================================
+Agrega a la calculadora las funciones restar y multiplicar, con sus pruebas.
+# Deberias ver: Claude lee tus archivos y escribe un plan. Todavia NO cambia nada.
+# Para comprobarlo, en OTRA terminal, en la misma carpeta:
+md5sum calculadora.py test_calculadora.py
+# Anota las "huellas". Despues de leer el plan, repite el comando: deben ser iguales.
+
+==================================================
+4. CUARTO PASO: LEER EL PLAN (tres preguntas)
+==================================================
+# 1) Que archivos va a tocar?   2) Que va a hacer en cada uno?   3) Como va a comprobar que funciono?
+# Si algo es raro o mas grande de lo que pediste: es el momento de parar. Todavia no paso nada.
+
+==================================================
+5. QUINTO PASO: APROBAR
+==================================================
+# Claude pregunta: "Would you like to proceed?" (quieres continuar?). En mi prueba salieron tres opciones:
+#   1. Yes, and use auto mode        (si, y sigue en modo auto, sin preguntar)
+#   2. Yes, manually approve edits   (si, pero yo apruebo cada cambio)   <- mi consejo si empiezas
+#   3. Tell Claude what to change    (dile a Claude que cambiar)
+# Control + G abre el plan en tu editor para cambiarlo tu mismo (segun la documentacion).
+# Las opciones pueden verse distintas en tu version.
+# Cuando termine, en la terminal:
+cat calculadora.py
+# Deberias ver tres funciones: sumar, restar y multiplicar.
+python3 -c "from calculadora import sumar, restar, multiplicar; print(sumar(2,3), restar(5,3), multiplicar(4,3))"
+# Deberias ver:  5 2 12
+# (Si tienes pytest instalado:  python3 -m pytest -q)
+
+==================================================
+CUANDO USARLO
+==================================================
+# SI: no sabes que va a tocar Claude; el cambio afecta a varios archivos; algo delicado (por ejemplo una base de datos).
+# NO hace falta (mi consejo, no regla oficial): un cambio de una linea o una pregunta.
+# En el proyecto Cursosia, CLAUDE.md ya dice: "Cambios que toquen varios archivos o la base de datos: primero en plan mode".
+
+==================================================
+UN CUIDADO IMPORTANTE
+==================================================
+# El modo plan NO es una caja fuerte. Segun la documentacion oficial, las ediciones con las herramientas de archivos de Claude se bloquean hasta que apruebes, pero un comando de terminal que Claude ejecute mientras planea podria cambiar archivos segun tu configuracion.
+# Lee SIEMPRE lo que Claude te pide permiso para ejecutar antes de aceptar. El plan es una promesa que tu revisas, no una garantia.
+
+==================================================
+SI ALGO SALE MAL
+==================================================
+# No ves "plan mode on" con Shift + Tab: estas en otro modo o tu version es muy vieja. Sigue pulsando hasta verlo; actualiza Claude Code (video 3).
+# Entraste al plan por error: Shift + Tab otra vez. PERO si ya aparecio el cuadro de opciones, pulsa Esc primero: ahi Shift + Tab APRUEBA el plan.
+# Claude cambio algo que no querias: en el video 24 aprenderas a deshacer con Git.
+# Si no se arregla: copia el mensaje EXACTO y compartelo en los comentarios del video.
+
+==================================================
+FUENTES OFICIALES (consultadas el 26 de diciembre de 2026)
+==================================================
+Modos de permiso: https://code.claude.com/docs/en/permission-modes
+Flujos de trabajo comunes: https://code.claude.com/docs/en/common-workflows
+Comandos: https://code.claude.com/docs/en/commands

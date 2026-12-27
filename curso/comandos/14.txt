@@ -1,0 +1,82 @@
+COMANDOS DEL VIDEO 14: COMO FUNCIONA UNA SESION (CONTEXTO, /clear Y /compact)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 26 de diciembre de 2026 con Claude Code 2.1.316 y 2.1.358 en Debian 13. Los menus y los numeros cambian con las versiones. Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos que empiezan con "/" se escriben DENTRO de Claude (no en la terminal normal) y se confirman con Enter.
+- Los demas se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones: no las copies.
+
+==================================================
+1. PRIMER PASO: ABRIR UNA SESION
+==================================================
+# En la terminal, dentro de tu carpeta de practica (la de tu proyecto o una nueva):
+claude --permission-mode manual
+# Ya dentro de Claude, escribe:
+Estoy pensando en el numero 5519. Responde solo: Entendido.
+# Deberias ver:  Entendido.
+
+==================================================
+2. SEGUNDO PASO: MIRAR LA MESA (el contexto)
+==================================================
+/context
+# Veras un cuadro de colores y una lista de lo que ocupa espacio (instrucciones, herramientas, mensajes, espacio libre) con tokens y porcentajes.
+# Tus numeros seran distintos a los del video: dependen de tu cuenta y de tu version. Mira el porcentaje.
+
+==================================================
+3. TERCER PASO: COMPROBAR QUE RECUERDA
+==================================================
+En que numero estoy pensando? Responde en una linea.
+# Deberias ver:  5519  (dentro de una misma sesion, si recuerda).
+
+==================================================
+4. CUARTO PASO: ORDENAR LA MESA CON /compact
+==================================================
+/compact
+# Deberias ver un aviso:  Compacted  (compactado). Claude resumio la conversacion.
+En que numero estoy pensando?
+# Todavia lo sabe (5519).
+# Tambien puedes decirle que conservar:  /compact conserva las decisiones sobre el proyecto
+# OJO: un resumen siempre pierde detalles. Antes de compactar, anota las decisiones importantes en un archivo.
+
+==================================================
+5. QUINTO PASO: LIMPIAR LA MESA CON /clear
+==================================================
+/clear
+# La pantalla se limpia y empieza una conversacion nueva.
+En que numero estoy pensando?
+# Ahora NO lo sabe: te dira que no puede adivinarlo y se inventara un numero (las palabras exactas cambian).
+# La conversacion anterior se guarda: para volver a ella escribe  /resume  y elige.
+
+==================================================
+6. SEXTO PASO: VOLVER OTRO DIA
+==================================================
+/exit
+# En la terminal, dentro de la misma carpeta:
+claude --continue
+# Recupera la ULTIMA conversacion de esa carpeta, tal como la dejaste. Sin --continue empiezas una sesion nueva (que no recuerda nada).
+# Para elegir entre varias conversaciones:
+claude --resume
+
+==================================================
+LO QUE LA SESION NO ES
+==================================================
+# La sesion no es la memoria permanente. Lo que Claude debe recordar SIEMPRE va en un archivo del proyecto (video 15).
+# Todo lo que escribes se guarda en tu computadora (sin cifrar, unos dias): NUNCA pegues contraseñas ni claves, ni el contenido de tu .env.
+
+==================================================
+SI ALGO SALE MAL
+==================================================
+# No aparece /context o /compact: tu version es muy vieja. Actualiza Claude Code (video 3).
+# Limpiaste una conversacion por error: usa /resume y buscala en la lista.
+# Claude se vuelve lento o se olvida de cosas: mira /context; si esta muy alto, usa /compact o /clear.
+# Al abrir Claude puede aparecer un aviso nuevo de la version (por ejemplo sobre /autocompact): lee las opciones antes de aceptar.
+# Si no se arregla: copia el mensaje EXACTO y compartelo en los comentarios del video.
+
+==================================================
+FUENTES OFICIALES (consultadas el 26 de diciembre de 2026)
+==================================================
+Administrar sesiones: https://code.claude.com/docs/en/sessions
+Comandos: https://code.claude.com/docs/en/commands
+La ventana de contexto: https://code.claude.com/docs/en/context-window
+Buenas practicas: https://code.claude.com/docs/en/best-practices

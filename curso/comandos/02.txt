@@ -1,0 +1,28 @@
+COMANDOS DEL VIDEO 2: PLANES, COSTOS Y LIMITES DE CLAUDE CODE
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos al 26 de diciembre de 2026. Los precios y los limites cambian: revisa siempre la pagina oficial.
+Este curso es independiente y no es material oficial de Anthropic.
+
+Estos comandos se escriben DENTRO de Claude Code (empiezan con una barra), cuando ya lo tengas
+instalado (video 3):
+
+# Ver tu uso (y, con plan de pago, las barras de tu plan):
+/usage
+# Empezar una conversacion nueva (cuando cambias de tarea; ahorra uso):
+/clear
+# Resumir la conversacion para que pese menos:
+/compact
+# Cambiar de modelo (uno mas ligero para tareas sencillas):
+/model
+# Ver que metodo de acceso esta activo (suscripcion o clave de API):
+/status
+# Activar o ver los creditos de uso (con plan Pro, Max o Ultra):
+/usage-credits
+
+La variable ANTHROPIC_API_KEY (la trampa del cobro por uso) se comprueba en el video 3, con un
+comando que NO muestra tu clave.
+
+Fuentes oficiales (consultadas el 26 de diciembre de 2026):
+Precios: https://claude.com/pricing
+Costos de Claude Code: https://code.claude.com/docs/en/costs
+Usar Claude Code con Pro, Max o Ultra: https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-max-or-ultra-plan

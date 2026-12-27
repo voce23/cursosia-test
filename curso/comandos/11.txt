@@ -1,0 +1,102 @@
+COMANDOS DEL VIDEO 11: PYTHON SIN MIEDO (VARIABLES, FUNCIONES Y ARCHIVOS)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 26 de diciembre de 2026 en Debian 13 con Python 3.13.5 y Claude Code 2.1.316. Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Copia UNA linea a la vez, pegala en la terminal con Control + Shift + V y pulsa Enter.
+- Las lineas que empiezan con # son explicaciones: no las copies.
+- Los bloques "CODIGO PARA PEGAR" se pegan dentro del editor (VS Code), no en la terminal. Los espacios del comienzo de una linea SON IMPORTANTES: no los quites.
+
+==================================================
+1. PRIMER PASO: COMPROBAR PYTHON
+==================================================
+python3 --version
+# Deberias ver "Python 3.12" o un numero mayor (por ejemplo Python 3.13.5).
+# En Windows (PowerShell) se escribe:  py --version
+# Si escribes solo "python" en Debian dice "orden no encontrada": es normal, usa python3.
+
+==================================================
+2. SEGUNDO PASO: TU PRIMER PROGRAMA
+==================================================
+mkdir mi-python
+cd mi-python
+code .
+# En el editor crea el archivo  hola.py  con esta sola linea y guarda con Control + S:
+--- CODIGO PARA PEGAR EN hola.py ---
+print("Hola, mundo")
+--- FIN DEL CODIGO ---
+# Ejecutalo (en Windows:  py hola.py ):
+python3 hola.py
+# Deberias ver:  Hola, mundo
+
+==================================================
+3 Y 4. VARIABLES Y FUNCION
+==================================================
+# Crea el archivo  cursos.py  con este codigo (los 4 espacios antes de "return" son la sangria):
+--- CODIGO PARA PEGAR EN cursos.py ---
+nombre = "Ana"
+cursos = 3
+
+def saludar(persona, cantidad):
+    return f"Hola, {persona}. Tienes {cantidad} cursos."
+
+print(saludar(nombre, cursos))
+--- FIN DEL CODIGO ---
+python3 cursos.py
+# Deberias ver:  Hola, Ana. Tienes 3 cursos.
+# Cambia "Ana" por tu nombre, guarda y ejecutalo otra vez.
+# Un comentario es una linea que empieza con #: Python la ignora. Sirve para dejarte notas.
+
+==================================================
+5. QUINTO PASO: LEER UN ARCHIVO
+==================================================
+# Crea un archivo de texto  lista.txt  con tres lineas (tres nombres de cursos), en la MISMA carpeta:
+--- CONTENIDO DE lista.txt ---
+Python sin miedo
+HTML y CSS
+Django 6
+--- FIN ---
+# Y el programa  leer.py :
+--- CODIGO PARA PEGAR EN leer.py ---
+archivo = open("lista.txt")
+print(archivo.read())
+archivo.close()
+--- FIN DEL CODIGO ---
+python3 leer.py
+# Deberias ver las tres lineas de tu lista.
+
+==================================================
+6. SEXTO PASO: LEERLO CON CLAUDE
+==================================================
+claude --permission-mode manual
+# Dentro de Claude escribe:
+Explicame el archivo cursos.py linea por linea, con palabras muy sencillas. No cambies nada.
+# Si ves un error que no entiendes, pegaselo a Claude y preguntale que significa.
+
+==================================================
+LOS ERRORES MAS COMUNES (se leen por la ULTIMA linea)
+==================================================
+# IndentationError: expected an indented block ... -> te falta la sangria (4 espacios) debajo de "def".
+# NameError: name 'x' is not defined -> escribiste un nombre que no existe: revisa como lo escribiste.
+# SyntaxError: unterminated string literal -> falta cerrar unas comillas.
+# FileNotFoundError: No such file or directory -> el archivo no existe o esta en otra carpeta.
+# "orden no encontrada" al escribir python -> usa python3 (en Windows, py).
+
+==================================================
+SI ALGO SALE MAL
+==================================================
+# Si cambiaste algo y ya no funciona: borra el archivo y vuelve a pegar el codigo de arriba.
+# Si no se arregla: copia el mensaje EXACTO del error y compartelo en los comentarios del video.
+
+==================================================
+MAC Y WINDOWS
+==================================================
+# MAC (Terminal): los mismos comandos con python3.
+# WINDOWS (PowerShell): py hola.py, py cursos.py, py leer.py
+
+==================================================
+FUENTES OFICIALES (consultadas el 26 de diciembre de 2026)
+==================================================
+Introduccion informal a Python: https://docs.python.org/3/tutorial/introduction.html
+Mas herramientas de control de flujo (def, return): https://docs.python.org/3/tutorial/controlflow.html
+Django 6.0 y versiones de Python: https://docs.djangoproject.com/en/6.0/faq/install/

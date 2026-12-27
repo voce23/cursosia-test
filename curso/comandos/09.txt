@@ -1,0 +1,62 @@
+COMANDOS DEL VIDEO 9: COMO FUNCIONA UNA PAGINA WEB (navegador, servidor y base de datos)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 26 de diciembre de 2026 en Debian 13. Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Copia UNA linea a la vez, pegala en la terminal con Control + Shift + V y pulsa Enter.
+- Las lineas que empiezan con # son explicaciones: no las copies.
+- Hoy solo MIRAS y PREGUNTAS: ninguno de estos comandos cambia nada de tu computadora.
+
+==================================================
+1. SEGUNDO PASO: ENCONTRAR DONDE VIVE EL SERVIDOR (DNS)
+==================================================
+# Pregunta la direccion IP de un sitio (-c 1 = un solo intento). Entre parentesis veras el numero (puede cambiar):
+ping -c 1 example.com
+# Si el ping no responde, no pasa nada: algunos servidores no contestan al ping.
+
+==================================================
+2. TERCER PASO: EL PEDIDO Y LA RESPUESTA
+==================================================
+# Pide SOLO los datos de la respuesta (la i es MAYUSCULA). Veras "HTTP/2 200" y los encabezados:
+curl -I https://example.com
+# Pide algo que no existe. Veras "404":
+curl -I https://example.com/no-existe
+# Los numeros: 2xx exito, 3xx redireccion, 4xx error tuyo (cliente), 5xx error del servidor.
+
+==================================================
+3. CUARTO PASO: EL CUERPO DE LA RESPUESTA (el HTML)
+==================================================
+# Sin la -I aparece la pagina completa, en HTML (para ver solo el principio, agrega | head -20):
+curl https://example.com
+curl https://example.com | head -20
+
+==================================================
+EN EL NAVEGADOR
+==================================================
+# F12 abre las herramientas de desarrollador. Busca la pestana "Red" (Network), recarga con F5 y veras todos los pedidos de la pagina.
+
+==================================================
+SI ALGO SALE MAL
+==================================================
+# "orden no encontrada": revisa como escribiste ping o curl (en Debian: sudo apt install curl).
+# "Could not resolve host": no encontro el servidor. Revisa tu internet y la direccion.
+# Si el ping no responde: no te preocupes, prueba con curl.
+# Si no se arregla: copia el mensaje EXACTO del error y compartelo en los comentarios del video.
+
+==================================================
+MAC Y WINDOWS
+==================================================
+# MAC (Terminal): los mismos comandos funcionan igual.
+# WINDOWS (PowerShell): el ping lleva -n en vez de -c:   ping -n 1 example.com
+# WINDOWS: en PowerShell "curl" es otra cosa; escribe curl.exe:   curl.exe -I https://example.com
+# Otra forma de ver la direccion IP (Mac y Windows):   nslookup example.com
+
+==================================================
+FUENTES OFICIALES (consultadas el 26 de diciembre de 2026)
+==================================================
+Como funciona la web (MDN): https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_Web_works
+HTTP, una guia (MDN): https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview
+Codigos de estado HTTP (MDN): https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status
+Django, vision general: https://docs.djangoproject.com/en/6.0/intro/overview/
+
+NOTA: example.com es un sitio de ejemplo y su contenido puede cambiar con el tiempo (la direccion IP, las fechas y hasta el texto de la pagina). Si ves algo un poco distinto, es normal.

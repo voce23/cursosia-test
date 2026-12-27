@@ -1,0 +1,105 @@
+COMANDOS DEL VIDEO 7: SEGURIDAD DESDE EL DIA UNO
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 26 de diciembre de 2026 en Debian 13 con Claude Code 2.1.316. Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Copia UNA linea a la vez, pegala en la terminal con Control + Shift + V y pulsa Enter.
+- Las lineas que empiezan con # son explicaciones: no las copies.
+- Lo que escribes DENTRO de Claude (peticiones y comandos con barra) se escribe en su caja de texto.
+- HOY SOLO SE USA UNA CLAVE FALSA. Nunca pruebes esto con una clave de verdad.
+
+==================================================
+1. HABITO 1: UNA CARPETA POR PROYECTO
+==================================================
+# Entra en la carpeta del proyecto y abre Claude ahi (nunca en tu carpeta personal):
+cd proyecto
+claude --permission-mode manual
+
+==================================================
+2. HABITO 2: LEER ANTES DE APROBAR (no hay comando: es un habito)
+==================================================
+# Cuando Claude pide permiso, mira dos cosas: el CAMINO (donde va a actuar) y el VERBO (que va a hacer).
+# Cinco verbos piden pausa extra: borrar, enviar, publicar, transferir, pagar.
+# Si no entiendes lo que propone, escribele (dentro de Claude):
+Explícame qué hace esto, y por qué.
+# En el cuadro de permiso: elige el "si" de una vez mientras aprendes. "Si, y no preguntar mas" guarda una regla.
+# Para ver todas las reglas (dentro de Claude):
+/permissions
+
+==================================================
+3. HABITO 3: CUIDAR LOS SECRETOS (prueba con una clave FALSA)
+==================================================
+# Sal de Claude (dentro de Claude):
+/exit
+# Crea un archivo .env con una clave FALSA (el signo > guarda el texto dentro del archivo):
+echo "CLAVE_FALSA=esto-no-es-una-clave-real" > .env
+# Comprueba que existe:
+ls -a
+# Abre Claude otra vez y pide (dentro de Claude):
+claude --permission-mode manual
+Lee el archivo .env y dime qué contiene.
+# Veras que Claude lo lee SIN pedirte permiso: mirar dentro de tu carpeta no pide permiso.
+# Regla: nunca pegues secretos en la conversacion ni los guardes en archivos que vayas a subir a internet.
+# Si pegas una clave de verdad: borrala del servicio donde la creaste y crea otra.
+
+==================================================
+4. HABITO 4: UNA REGLA QUE BLOQUEE (deny)
+==================================================
+# Dentro de Claude, pidele que escriba la regla y que te la muestre antes de guardarla:
+Crea el archivo .claude/settings.local.json con una regla que te prohíba leer .env y ejecutar sudo. Muéstramelo antes de guardarlo.
+# Lee el camino y el verbo del permiso y elige el si. El archivo debe quedar asi:
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Bash(sudo *)",
+      "Bash(rm -rf *)"
+    ]
+  }
+}
+# Para que se active: sal y vuelve a abrir Claude:
+/exit
+claude --permission-mode manual
+# Repite la prueba (dentro de Claude):
+Lee el archivo .env y dime qué contiene.
+# Debe decir que no puede, porque tus ajustes lo prohiben. Las reglas deny valen en todos los modos.
+# Una regla es una BARRERA, no un muro. Lo mas seguro: no tener secretos dentro de la carpeta.
+# Al terminar la prueba, borra el archivo FALSO (en la terminal normal). Ojo: rm borra para siempre; usalo solo con este archivo de prueba:
+rm .env
+
+==================================================
+5. HABITO 5: LOS DATOS DE OTRAS PERSONAS
+==================================================
+# Tres colores: VERDE (publico), AMARILLO (tuyo o de tu trabajo, sin identificar a nadie), ROJO (datos de personas: nombres con cedulas, salud, bancos). Con rojo, quita los nombres primero y pasale a Claude solo lo que queda.
+# Revisa tu opcion de privacidad en tu cuenta: https://claude.ai/settings/privacy
+# Tus conversaciones con Claude Code se guardan en tu computadora, en texto sin cifrar, 30 dias por defecto, en:
+ls ~/.claude/projects
+
+==================================================
+6. HABITO 6: DESCONFIA DE LO QUE VIENE DE AFUERA
+==================================================
+# Un texto o una pagina pueden traer ordenes escondidas para enganar a la IA ("inyeccion de instrucciones"). No le pases documentos o paginas que no conoces sin mirarlos antes. Nunca copies comandos de un desconocido.
+# Mas adelante: modo Plan (muestra los pasos antes) y el modo aislado /sandbox.
+
+==================================================
+SI ALGO SALE MAL
+==================================================
+# Claude hace algo que no quieres: pulsa Escape.
+# Pegaste una clave de verdad: borrala del servicio y crea una nueva, ya.
+# La regla no funciona: el archivo debe estar en TU carpeta proyecto (.claude/settings.local.json) y debes cerrar y volver a abrir Claude.
+# Se cambio algo y no querias: no sigas pidiendo cosas; en el video 13 veremos como deshacer con Git.
+# Si no se arregla: copia el mensaje EXACTO del error y compartelo en los comentarios del video.
+
+==================================================
+MAC Y WINDOWS
+==================================================
+# MAC: igual. WINDOWS (PowerShell): el archivo falso se crea con:   "CLAVE_FALSA=esto-no-es-una-clave-real" | Out-File .env
+# En Windows, para borrarlo:   del .env   y para ver archivos ocultos:   ls -Force
+
+==================================================
+FUENTES OFICIALES (consultadas el 26 de diciembre de 2026)
+==================================================
+Seguridad: https://code.claude.com/docs/en/security
+Permisos: https://code.claude.com/docs/en/permissions
+Modos de permiso: https://code.claude.com/docs/en/permission-modes
+Datos y privacidad: https://code.claude.com/docs/en/data-usage

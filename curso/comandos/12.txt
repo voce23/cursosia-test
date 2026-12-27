@@ -1,0 +1,114 @@
+COMANDOS DEL VIDEO 12: PREPARAR TU COMPUTADORA (PYTHON, ENTORNOS VIRTUALES Y PIP)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 26 de diciembre de 2026 en Debian 13 con Python 3.13.5, pip 25.1.1 y Django 6.0.11. Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Copia UNA linea a la vez, pegala en la terminal con Control + Shift + V y pulsa Enter.
+- Las lineas que empiezan con # son explicaciones: no las copies.
+- Los numeros de version (por ejemplo 6.0.11) pueden ser un poco distintos en tu caso: es normal.
+
+==================================================
+1. PRIMER PASO: LA CARPETA DEL PROYECTO
+==================================================
+mkdir cursosia
+cd cursosia
+
+==================================================
+2. SEGUNDO PASO: POR QUE UN ENTORNO VIRTUAL (opcional: solo para ver el error)
+==================================================
+pip3 install requests
+# En Debian veras "error: externally-managed-environment". Es normal: Debian protege los programas de tu sistema.
+# NO uses la opcion --break-system-packages: puede romper tu computadora.
+
+==================================================
+3. TERCER PASO: CREAR Y ACTIVAR EL ENTORNO
+==================================================
+python3 -m venv .venv
+# No muestra nada. Para ver la carpeta escondida:
+ls -a
+# Activar (Linux y Mac):
+source .venv/bin/activate
+# Activar (Windows, PowerShell):  .venv\Scripts\activate
+# Si PowerShell dice que los scripts estan deshabilitados, escribe una vez:  Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+# Deberias ver  (.venv)  al comienzo de la linea de la terminal.
+which python
+# La ruta debe terminar en  cursosia/.venv/bin/python   (en Windows:  where python )
+python --version
+
+==================================================
+4. CUARTO PASO: INSTALAR DJANGO
+==================================================
+pip install "django>=6.0,<6.1"
+# Veras "Successfully installed ..." con los nombres de las piezas.
+python -m django --version
+# Deberias ver 6.0 y un numero mas (por ejemplo 6.0.11).
+
+==================================================
+5. QUINTO PASO: LA LISTA DE COMPRAS (requirements.txt)
+==================================================
+pip freeze > requirements.txt
+cat requirements.txt
+# Deberias ver tres lineas: asgiref, Django y sqlparse, con "==" y su version.
+# En Windows (PowerShell) cat tambien funciona.
+
+==================================================
+6. SEXTO PASO: GUARDAR CON GIT
+==================================================
+# Crea el archivo  .gitignore  (en el editor, o con este comando en Linux y Mac) con DOS renglones:
+printf '.venv/\n.env\n' > .gitignore
+git init -b main
+git add .
+git status
+# Deberias ver .gitignore y requirements.txt, pero NO la carpeta .venv (el entorno no se sube; cada computadora crea el suyo).
+git commit -m "Preparo mi entorno"
+# Si es tu primera vez con Git, configura tu nombre y correo como en el video 8.
+# Windows (PowerShell): crea .gitignore desde VS Code, o usa  Add-Content .gitignore ".venv/"  y  Add-Content .gitignore ".env"
+
+==================================================
+7. SEPTIMO PASO: ARMAR EL ENTORNO OTRA VEZ SOLO CON LA LISTA
+==================================================
+deactivate
+rm -rf .venv
+# (rm -rf borra para siempre: usalo SOLO con la carpeta .venv de este ejercicio.  Windows: Remove-Item -Recurse -Force .venv)
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m django --version
+
+==================================================
+8. OCTAVO PASO: QUE CLAUDE TE LO EXPLIQUE
+==================================================
+# Con el entorno activado, dentro de la carpeta cursosia:
+claude --permission-mode manual
+# Dentro de Claude escribe:
+Explicame el archivo requirements.txt con palabras muy sencillas. No cambies nada.
+
+==================================================
+LA TRAMPA MAS COMUN
+==================================================
+# El entorno se desactiva cuando cierras la terminal. En una terminal nueva, entra a la carpeta y activalo otra vez:
+cd cursosia
+source .venv/bin/activate
+# Si no lo activas: "ModuleNotFoundError: No module named 'django'" o "pip: orden no encontrada".
+
+==================================================
+SI ALGO SALE MAL
+==================================================
+# "externally-managed-environment": te falta activar el entorno (source .venv/bin/activate).
+# "orden no encontrada" con python o pip: tambien, activa el entorno primero.
+# El comando "python3 -m venv" se queja (Debian): instala el paquete con  sudo apt install python3-venv  y repite.
+# Si no se arregla: copia el mensaje EXACTO del error y compartelo en los comentarios del video.
+
+==================================================
+MAC Y WINDOWS
+==================================================
+# MAC (Terminal): los mismos comandos con python3.
+# WINDOWS (PowerShell): py -m venv .venv ;  .venv\Scripts\activate ;  pip install "django>=6.0,<6.1" ;  python -m django --version
+
+==================================================
+FUENTES OFICIALES (consultadas el 26 de diciembre de 2026)
+==================================================
+Entornos virtuales y paquetes (tutorial de Python): https://docs.python.org/3/tutorial/venv.html
+El modulo venv: https://docs.python.org/3/library/venv.html
+PEP 668 (entornos administrados externamente): https://peps.python.org/pep-0668/
+Como instalar Django: https://docs.djangoproject.com/en/6.0/topics/install/

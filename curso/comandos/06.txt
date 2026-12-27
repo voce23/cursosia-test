@@ -1,0 +1,95 @@
+COMANDOS DEL VIDEO 6: CLAUDE CODE DENTRO DE VS CODE
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 26 de diciembre de 2026 en Debian 13 con VS Code 1.145.2, la extension de Claude Code 2.1.310 y Claude Code 2.1.316. Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Copia UNA linea a la vez, pegala en la terminal con Control + Shift + V y pulsa Enter.
+- Las lineas que empiezan con # son explicaciones: no las copies.
+- Lo que escribes DENTRO de Claude (peticiones y comandos con barra) se escribe en su caja de texto, no en la terminal normal.
+
+==================================================
+1. ANTES DE EMPEZAR
+==================================================
+# Version de VS Code (debe ser 1.94.0 o mas nueva):
+code --version
+# Claude Code instalado en la terminal (video 3):
+claude --version
+# Entrar en la carpeta y abrirla en VS Code (el punto significa "esta carpeta"):
+cd proyecto
+code .
+# Si VS Code pregunta si confias en los autores: para TUS carpetas, "Si, confio". La extension NO funciona en Modo restringido.
+
+==================================================
+2. INSTALAR LA EXTENSION (el camino del raton, el que se ve en el video)
+==================================================
+# En VS Code: icono de Extensiones (los cuadritos, a la izquierda) o Control + Shift + X.
+# Escribe en la busqueda: Claude Code
+# Elige la que dice Anthropic debajo del nombre y pulsa Instalar.
+# OTRA MANERA, por comando (escribela en la terminal; instala o actualiza la extension):
+code --install-extension anthropic.claude-code
+# Para comprobar que esta instalada:
+code --list-extensions | grep -i claude
+
+==================================================
+3. ABRIR EL PANEL DE CLAUDE
+==================================================
+# Abre cualquier archivo y pulsa el icono naranja (una estrella) arriba a la derecha del editor.
+# Tambien: "Claude Code" abajo, en la barra de estado; o Control + Shift + P y escribe: Claude Code: Open in New Tab
+# La primera vez: elige la opcion de la suscripcion de Claude y termina en el navegador. Tu contrasena se escribe solo ahi.
+
+==================================================
+4. TUS PETICIONES EN EL PANEL (se escriben en la caja de texto del panel)
+==================================================
+# Peticion 1 (solo mirar, no pide permiso):
+¿Qué hay en esta carpeta?
+# Peticion 2: selecciona una frase de tu archivo en el editor y escribe:
+Explícame esto
+# Cambiar el modo: haz clic en el nombre del modo (debajo de la caja) y elige Manual.
+# Peticion 3 (en modo Manual pide permiso; elige Yes):
+Crea un archivo llamado vscode.txt con una frase corta sobre VS Code.
+# Si se abre una comparacion de cambios en el editor: no la cierres ni la guardes hasta responder en el panel.
+# Peticion 4: practica decir que NO: pide otro archivo y elige la opcion No.
+
+==================================================
+5. LA SEGUNDA FORMA: LA TERMINAL DE VS CODE
+==================================================
+# Abrirla: menu Terminal > Nuevo terminal, o Control + la tecla de la comilla invertida.
+# Ya esta parada en tu carpeta. Escribe:
+claude
+# O, para modo manual (video 5):
+claude --permission-mode manual
+# Con la extension instalada, Claude se conecta solo con VS Code: los cambios se abren en el editor.
+# Pregunta lo mismo que en el panel:
+¿Qué hay en esta carpeta?
+# Salir (dentro de Claude):
+/exit
+
+==================================================
+6. SEGUIR UNA CONVERSACION EN LA OTRA FORMA
+==================================================
+# Extension y terminal comparten historial. Para retomar en la terminal una conversacion del panel (en la carpeta donde la empezaste), y elegirla:
+claude --resume
+
+==================================================
+SI ALGO SALE MAL
+==================================================
+# No veo el icono naranja: abre un archivo primero (el icono aparece con un archivo abierto); revisa que la carpeta sea de confianza (Modo restringido no sirve); revisa la version de VS Code (1.94.0 o mas nueva); apaga un momento otras extensiones de IA.
+# El panel pide iniciar sesion otra vez: hazlo desde el navegador, como la primera vez.
+# La terminal de VS Code dice "claude: orden no encontrada": la extension trae su propia copia de Claude solo para el panel y NO agrega el comando claude. Vuelve al video 3 (instalar Claude Code en la terminal).
+# Nunca le escribas a Claude contrasenas ni claves. Lee antes de aprobar un permiso.
+# Si no se arregla: copia el mensaje EXACTO del error y compartelo en los comentarios del video.
+
+==================================================
+MAC Y WINDOWS
+==================================================
+# MAC: en lugar de Control usa Command (Cmd): Cmd + Shift + X (Extensiones), Cmd + Shift + P (paleta de comandos). La terminal integrada se abre con Control + la tecla de la comilla invertida.
+# WINDOWS y LINUX: Control como en el video.
+# Mac: si "code ." no funciona, instala primero el comando "code" desde VS Code (video 4).
+
+==================================================
+FUENTES OFICIALES (consultadas el 26 de diciembre de 2026)
+==================================================
+La extension de VS Code: https://code.claude.com/docs/en/vs-code
+Guia de la extension: https://code.claude.com/docs/en/vs-code-guide
+Ajustes, atajos y la terminal: https://code.claude.com/docs/en/vs-code-settings
+Problemas con la extension: https://code.claude.com/docs/en/vs-code-troubleshooting

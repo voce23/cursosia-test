@@ -1,0 +1,86 @@
+COMANDOS DEL VIDEO 17: EL PROYECTO, UNA PLATAFORMA DE CURSOS (REQUISITOS Y PLAN)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 26 de diciembre de 2026 con Claude Code 2.1.358 en Debian 13. Los menus y los textos cambian con las versiones. Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos que empiezan con "/" se escriben DENTRO de Claude (no en la terminal normal) y se confirman con Enter.
+- Los demas se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones: no las copies.
+
+==================================================
+1. PRIMER PASO: ESCRIBIR TUS REQUISITOS (seis preguntas)
+==================================================
+mkdir mi-plataforma
+cd mi-plataforma
+# En tu editor (Visual Studio Code) crea un archivo llamado requisitos.md y escribe una linea por pregunta.
+# Mi ejemplo (cambialo por tu idea):
+# Mi proyecto: una pagina web para mi panaderia
+- Por qué: quiero que mis clientes vean mi menú y hagan pedidos sin llamarme.
+- Quién: mis clientes del barrio (usan el celular) y yo, que administro todo.
+- Qué: menú con fotos y precios, formulario de pedido, y un panel para que yo cambie el menú sin tocar código.
+- Cuándo: una primera versión en un mes, de a poco.
+- Dónde: primero en mi computadora; al final, en internet.
+- Cómo: Python con Django 6 y una base de datos PostgreSQL.
+# (Escribe "Django 6" para que Claude no elija una version vieja.)
+ls
+# Deberias ver: requisitos.md
+
+==================================================
+2. SEGUNDO PASO: PEDIR EL PLAN (en plan mode)
+==================================================
+claude --permission-mode manual
+# Pulsa Shift + Tab DOS veces hasta ver "plan mode on" (video 16). Luego escribe:
+Lee requisitos.md y haz un plan por etapas pequeñas, cada una con su forma de probarla, empezando por crear el proyecto. No cambies nada todavía.
+# Deberias ver: una tabla de etapas (en mi prueba, 10 etapas en 4 semanas), cada una con "qué se hace" y "cómo la pruebas".
+# Los archivos NO cambian. Para comprobarlo, en otra terminal:
+ls
+# Deberias ver solo: requisitos.md  (y nada mas)
+
+==================================================
+3. TERCER PASO: LEER EL PLAN (tres preguntas)
+==================================================
+# 1) Cada etapa es pequeña?  (si no: "Parte esta etapa en etapas más pequeñas")
+# 2) Cada etapa dice cómo probarla?  (si no: "Agrega a cada etapa cómo se prueba")
+# 3) Qué supuso Claude? Mira "Supuse esto" y sus preguntas; corrige lo que no sea cierto.
+
+==================================================
+4. CUARTO PASO: REVISAR LAS VERSIONES
+==================================================
+# En mi prueba, Claude propuso Django 5.2 aunque hoy usamos Django 6. Los planes salen de lo que Claude aprendió y las versiones cambian.
+# Revisa siempre las versiones. Si no es la que quieres, dile:
+Corrige el plan para usar Django 6.
+
+==================================================
+5. QUINTO PASO: GUARDAR EL PLAN EN UN ARCHIVO
+==================================================
+Corrige el plan para usar Django 6, y guárdalo en docs/PLAN.md. No hagas nada más.
+# Al aprobar, elige la opción 2 ("Yes, manually approve edits") para ver cada cambio.
+# Cuando termine, en la terminal:
+ls
+cat docs/PLAN.md
+# Deberias ver: la carpeta docs con PLAN.md, y adentro el plan con Django 6.
+
+==================================================
+EL PLAN REAL DE CURSOSIA
+==================================================
+# Esta en el proyecto de este curso: docs/PLAN.md (etiqueta video-17). Tres bloques: Base (videos 18 a 29), Plataforma (30 a 44) y Cobro y publicacion (45 en adelante).
+# Cada etapa termina con: pruebas en verde, un commit y una etiqueta de Git.
+# Claude avisó de algo real: el usuario de la base (cursosia) no puede crear bases de datos y pytest lo necesita. Se arregla en el video 18 (requiere tu clave de sudo):
+#   sudo -u postgres psql -c "ALTER ROLE cursosia CREATEDB;"
+# Tambien señaló: un video de YouTube "no listado" lo puede ver cualquiera que tenga el enlace.
+
+==================================================
+SI ALGO SALE MAL
+==================================================
+# El plan es muy grande o muy vago: "Etapas más pequeñas, y cada una con su prueba."
+# Propone cosas que no pediste: "Quita ..."
+# Usa una version vieja: dile cual quieres (por ejemplo, Django 6).
+# El plan no se guardo en el archivo: pidelo otra vez con la ruta exacta (docs/PLAN.md) y revisa que aprobaste el cambio.
+# En plan mode no se cambia nada hasta que apruebes.
+# Si no se arregla: copia el mensaje EXACTO y compartelo en los comentarios del video.
+
+==================================================
+FUENTES OFICIALES (consultadas el 26 de diciembre de 2026)
+==================================================
+Modos de permiso: https://code.claude.com/docs/en/permission-modes
+Flujos de trabajo comunes: https://code.claude.com/docs/en/common-workflows

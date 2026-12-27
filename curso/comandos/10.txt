@@ -1,0 +1,91 @@
+COMANDOS DEL VIDEO 10: HTML Y CSS LEIDOS CON CLAUDE
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 26 de diciembre de 2026 en Debian 13 con Claude Code 2.1.316. Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Copia UNA linea a la vez, pegala en la terminal con Control + Shift + V y pulsa Enter.
+- Las lineas que empiezan con # son explicaciones: no las copies.
+- Las frases entre comillas que empiezan con "Explicame..." o "Cambia..." se escriben DENTRO de Claude, no en la terminal normal.
+
+==================================================
+1. PRIMER PASO: TU CARPETA Y TU PRIMERA PAGINA
+==================================================
+# Crea una carpeta nueva y entra en ella:
+mkdir mi-pagina
+cd mi-pagina
+# Abre el editor (VS Code) en esa carpeta (hay un espacio y un punto al final):
+code .
+# En el editor: crea un archivo nuevo llamado  index.html , pega TODO el codigo de abajo y guarda con Control + S.
+
+--- CODIGO PARA PEGAR EN index.html (desde la linea de abajo hasta </html>) ---
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Mi primera página</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; background: #fff7e6; }
+    h1 { color: darkorange; }
+  </style>
+</head>
+<body>
+  <h1>Hola, mundo</h1>
+  <p>Esta es mi primera página web.</p>
+</body>
+</html>
+--- FIN DEL CODIGO ---
+
+==================================================
+2. SEGUNDO PASO: VERLA EN EL NAVEGADOR
+==================================================
+# Abre la carpeta mi-pagina en tu gestor de archivos y haz doble clic en index.html (se abre con tu navegador).
+# Tambien se puede desde la terminal: en Linux  xdg-open index.html  / en Mac  open index.html  / en Windows (PowerShell)  start index.html
+# Deberias ver: fondo crema, el titulo "Hola, mundo" en naranja y un parrafo. Arriba NO hay una direccion de internet: es un archivo de tu computadora.
+
+==================================================
+3. QUINTO PASO: QUE CLAUDE TE LO EXPLIQUE
+==================================================
+# En la terminal, dentro de la carpeta mi-pagina (modo manual: te pide permiso antes de cambiar algo):
+claude --permission-mode manual
+# Ahora escribe esta peticion DENTRO de Claude:
+Explicame este archivo index.html linea por linea, con palabras muy sencillas, como si no supiera programar. No cambies nada.
+# Si algo no se entiende, pregunta de nuevo. Por ejemplo:
+Que hace la linea 7?
+
+==================================================
+4. SEXTO PASO: PEDIRLE UN CAMBIO
+==================================================
+# Dentro de Claude:
+Cambia el color del titulo a azul y agrega un boton que diga Ver cursos debajo del parrafo. Despues dime que cambiaste.
+# Claude pedira permiso para modificar index.html. Lee el camino y el verbo (video 7) y elige "Si" solo si estas de acuerdo.
+# Vuelve al navegador y pulsa F5 para recargar. Deberias ver el titulo azul y un boton "Ver cursos" (todavia no hace nada).
+# Lo que responde Claude y el codigo que escribe pueden ser un poco distintos en tu caso: es normal. Lo que cuenta es que el titulo cambie de color y aparezca el boton.
+
+==================================================
+5. SEPTIMO PASO: CAMBIA ALGO TU
+==================================================
+# En el editor, en la regla del titulo (h1), cambia la palabra  blue  por  green , guarda con Control + S, vuelve al navegador y pulsa F5. El titulo se ve verde.
+# Colores con nombre en ingles: red (rojo), blue (azul), green (verde), orange (naranja), purple (morado).
+
+==================================================
+SI ALGO SALE MAL
+==================================================
+# No ves el cambio: guardaste con Control + S? Recargaste con F5?
+# La pagina se ve rara o sin colores: puede faltar cerrar una etiqueta (por ejemplo </style>) o una llave }. Pidele a Claude: Revisa este archivo y dime que esta mal.
+# No entiendes lo que Claude pide permiso para hacer: no lo apruebes. Pidele que te lo explique.
+# Si todo se rompe: borra el contenido de index.html y vuelve a pegar el codigo de arriba.
+# Si no se arregla: copia el mensaje EXACTO del error y compartelo en los comentarios del video.
+
+==================================================
+MAC Y WINDOWS
+==================================================
+# Los mismos comandos funcionan en Mac (Terminal) y en Windows (PowerShell).
+# Si "code ." no funciona: abre VS Code, elige Archivo > Abrir carpeta y escoge mi-pagina.
+
+==================================================
+FUENTES OFICIALES (consultadas el 26 de diciembre de 2026)
+==================================================
+HTML basico (MDN): https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content/Basic_HTML_syntax
+Que es CSS (MDN): https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics/What_is_CSS
+Modos de permiso de Claude Code: https://code.claude.com/docs/en/permission-modes
+Como funciona Claude Code: https://code.claude.com/docs/en/how-claude-code-works

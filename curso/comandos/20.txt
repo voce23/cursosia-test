@@ -1,0 +1,273 @@
+COMANDOS DEL VIDEO 20: ARCHIVOS ESTATICOS Y PLANTILLA BASE (todas las paginas con el mismo diseno)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 27 de diciembre de 2026 con Python 3.13.5, Django 6.0.11 y PostgreSQL 17.11 en Debian 13. Los textos de los mensajes cambian con la version y el idioma de tu sistema. Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones o el CONTENIDO de un archivo: no las copies a la terminal. Para los archivos, copia el texto (sin el "#   " del principio) dentro del archivo, con tu editor.
+- Todo se hace dentro de la carpeta lms, con el entorno virtual activo (source .venv/bin/activate).
+
+==================================================
+0. ANTES DE EMPEZAR: POSTGRESQL ENCENDIDO
+==================================================
+# Si tu computadora se reinicio, PostgreSQL puede estar apagado y Django no arranca (connection refused).
+sudo systemctl start postgresql
+python comprobar_bd.py
+# Deberias ver tu usuario, la base y la version de PostgreSQL.
+python -m pytest
+# Deberias ver: 8 passed (el proyecto del video 19, sano).
+
+==================================================
+1. PRIMER PASO: EL CAJON DE LOS ESTATICOS
+==================================================
+mkdir -p static/css static/img templates
+# No dice nada. Aparecen: static/css, static/img y templates (en la carpeta lms).
+# static = archivos que no cambian (estilos, imagenes). templates = la plantilla base.
+# Crea el archivo static/css/estilos.css con este contenido:
+#   /* Estilos de todo el sitio. Se escriben una sola vez y los usan todas las páginas. */
+#   :root {
+#     --color-texto: #1d1b34;
+#     --color-suave: #5b5780;
+#     --color-marca: #2f6bff;
+#     --color-fondo: #f6f7fb;
+#     --color-borde: #e3e5f0;
+#   }
+#
+#   * { box-sizing: border-box; }
+#
+#   body {
+#     margin: 0;
+#     font-family: system-ui, sans-serif;
+#     line-height: 1.6;
+#     color: var(--color-texto);
+#     background: var(--color-fondo);
+#   }
+#
+#   a { color: var(--color-marca); }
+#
+#   .cabecera {
+#     display: flex;
+#     align-items: center;
+#     justify-content: space-between;
+#     flex-wrap: wrap;
+#     gap: 0.75rem;
+#     padding: 0.75rem 1.5rem;
+#     background: #fff;
+#     border-bottom: 1px solid var(--color-borde);
+#   }
+#
+#   .marca {
+#     display: flex;
+#     align-items: center;
+#     gap: 0.6rem;
+#     font-size: 1.25rem;
+#     font-weight: 700;
+#     color: var(--color-texto);
+#     text-decoration: none;
+#   }
+#
+#   .menu { display: flex; gap: 1.25rem; }
+#   .menu a { color: var(--color-suave); text-decoration: none; font-weight: 600; }
+#   .menu a:hover { color: var(--color-marca); }
+#
+#   .contenido {
+#     max-width: 40rem;
+#     margin: 2.5rem auto;
+#     padding: 0 1.5rem;
+#   }
+#
+#   h1 { font-size: 2.25rem; margin: 0 0 0.25rem; }
+#   .lema { font-size: 1.25rem; color: var(--color-suave); }
+#
+#   .pie {
+#     padding: 1.5rem;
+#     text-align: center;
+#     color: var(--color-suave);
+#     font-size: 0.9rem;
+#   }
+# Crea el archivo static/img/logo.svg con este contenido:
+#   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Logo de Cursosia">
+#     <rect width="64" height="64" rx="14" fill="#2f6bff"/>
+#     <path d="M14 24 32 16l18 8-18 8z" fill="#fff"/>
+#     <path d="M22 32v8c0 3 5 6 10 6s10-3 10-6v-8l-10 4.5z" fill="#fff" opacity=".85"/>
+#   </svg>
+
+==================================================
+2. SEGUNDO PASO: AVISARLE A DJANGO (config/settings.py)
+==================================================
+# a) En TEMPLATES, cambia 'DIRS': [], por:
+#   'DIRS': [BASE_DIR / 'templates'],
+# b) Mas abajo, justo despues de STATIC_URL = 'static/', agrega:
+#   STATICFILES_DIRS = [BASE_DIR / 'static']
+#   STATIC_ROOT = BASE_DIR / 'staticfiles'
+# (STATIC_ROOT es para cuando publiques el sitio; hoy no se usa.)
+# Abre .gitignore y agrega al final:
+#   staticfiles/
+
+==================================================
+3. TERCER PASO: VER QUE DJANGO REPARTE EL ARCHIVO
+==================================================
+python manage.py runserver
+# En el navegador: http://127.0.0.1:8000/static/css/estilos.css  -> debes ver el texto del archivo de estilos.
+# Y http://127.0.0.1:8000/static/img/logo.svg  -> debes ver el logo.
+# En otra terminal (con el entorno activo), para preguntarle a Django donde esta un archivo:
+python manage.py findstatic css/estilos.css img/logo.svg
+# Deberias ver: Found 'css/estilos.css' here: ... y lo mismo con el logo.
+
+==================================================
+4. CUARTO PASO: LA PLANTILLA BASE (el papel con membrete)
+==================================================
+# Crea el archivo templates/base.html con este contenido:
+#   {% load static %}
+#   <!DOCTYPE html>
+#   <html lang="es">
+#   <head>
+#     <meta charset="utf-8">
+#     <meta name="viewport" content="width=device-width, initial-scale=1">
+#     <title>{% block titulo %}{{ nombre_sitio }}{% endblock %}</title>
+#     <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
+#   </head>
+#   <body>
+#     <header class="cabecera">
+#       <a class="marca" href="{% url 'paginas:inicio' %}">
+#         <img src="{% static 'img/logo.svg' %}" alt="" width="36" height="36">
+#         <span>{{ nombre_sitio }}</span>
+#       </a>
+#       <nav class="menu">
+#         <a href="{% url 'paginas:inicio' %}">Inicio</a>
+#         <a href="{% url 'paginas:acerca' %}">Acerca de</a>
+#       </nav>
+#     </header>
+#
+#     <main class="contenido">
+#       {% block contenido %}{% endblock %}
+#     </main>
+#
+#     <footer class="pie">
+#       <p>{{ nombre_sitio }} · Cursos en línea, a tu ritmo.</p>
+#     </footer>
+#   </body>
+#   </html>
+# {% load static %}  = activa las etiquetas de los estaticos (sin ella, error).
+# {% static 'css/estilos.css' %}  = construye la direccion /static/css/estilos.css.
+# {% block contenido %}{% endblock %}  = un hueco grande que llena cada pagina.
+
+==================================================
+5. QUINTO PASO: LAS PAGINAS HIJAS
+==================================================
+# Reemplaza TODO el contenido de paginas/templates/paginas/inicio.html por:
+#   {% extends "base.html" %}
+#
+#   {% block contenido %}
+#     <h1>{{ nombre_sitio }}</h1>
+#     <p class="lema">{{ lema }}</p>
+#     <p>Muy pronto vas a ver aquí el catálogo de cursos.</p>
+#     <p><a href="{% url 'paginas:acerca' %}">¿Qué es {{ nombre_sitio }}?</a></p>
+#   {% endblock %}
+# Reemplaza TODO el contenido de paginas/templates/paginas/acerca.html por:
+#   {% extends "base.html" %}
+#
+#   {% block titulo %}Acerca de {{ nombre_sitio }}{% endblock %}
+#
+#   {% block contenido %}
+#     <h1>Acerca de {{ nombre_sitio }}</h1>
+#     <p>{{ nombre_sitio }} es una plataforma de cursos en línea: cada lección tiene su video, su texto y su guía para descargar.</p>
+#     <p><a href="{% url 'paginas:inicio' %}">Volver al inicio</a></p>
+#   {% endblock %}
+# {% extends "base.html" %} debe ser la PRIMERA linea de cada pagina hija.
+
+==================================================
+6. SEXTO PASO: VERLO EN EL NAVEGADOR
+==================================================
+# Abre http://127.0.0.1:8000/ y http://127.0.0.1:8000/acerca/
+# Deberias ver: el logo y el nombre arriba, el menu a la derecha, tu contenido y el pie de pagina, en las dos paginas.
+# Si se ve sin estilo: recarga fuerte con Control + Shift + R.
+# Prueba: en static/css/estilos.css cambia --color-marca: #2f6bff; por --color-marca: #e11d48; (rojo), guarda y recarga: cambia en las dos paginas.
+# Despues vuelve a poner #2f6bff.
+
+==================================================
+7. SEPTIMO PASO: LAS PRUEBAS
+==================================================
+# Crea el archivo tests/test_estaticos.py con este contenido:
+#   from django.contrib.staticfiles import finders
+#   from django.templatetags.static import static
+#
+#
+#   def nombres_de_plantillas(respuesta):
+#       return [plantilla.name for plantilla in respuesta.templates]
+#
+#
+#   def test_la_direccion_de_un_archivo_estatico():
+#       assert static("css/estilos.css") == "/static/css/estilos.css"
+#
+#
+#   def test_django_encuentra_los_archivos_de_la_carpeta_static():
+#       assert finders.find("css/estilos.css") is not None
+#       assert finders.find("img/logo.svg") is not None
+#
+#
+#   def test_las_dos_paginas_usan_la_plantilla_base(client):
+#       for direccion in ["/", "/acerca/"]:
+#           respuesta = client.get(direccion)
+#           assert "base.html" in nombres_de_plantillas(respuesta)
+#
+#
+#   def test_las_paginas_enlazan_la_hoja_de_estilos_y_el_logo(client):
+#       for direccion in ["/", "/acerca/"]:
+#           html = client.get(direccion).content.decode()
+#           assert 'href="/static/css/estilos.css"' in html
+#           assert 'src="/static/img/logo.svg"' in html
+#
+#
+#   def test_el_menu_y_el_pie_estan_en_las_dos_paginas(client):
+#       for direccion in ["/", "/acerca/"]:
+#           html = client.get(direccion).content.decode()
+#           assert 'class="menu"' in html
+#           assert 'class="pie"' in html
+#
+#
+#   def test_cada_pagina_pone_su_propio_titulo(client):
+#       assert "<title>Cursosia</title>" in client.get("/").content.decode()
+#       assert "<title>Acerca de Cursosia</title>" in client.get("/acerca/").content.decode()
+python -m pytest
+# Deberias ver: 14 passed.
+
+==================================================
+8. PARA CUANDO PUBLIQUES: COLLECTSTATIC
+==================================================
+python manage.py collectstatic --noinput
+# Deberias ver: 132 static files copied to '.../staticfiles'.
+# (Son los tuyos mas los del panel de administracion. La carpeta staticfiles/ no se sube a Git.)
+
+==================================================
+9. GUARDAR TU TRABAJO
+==================================================
+git status
+git add .
+git commit -m "Video 20: plantilla base y archivos estaticos"
+git tag video-20
+# En CLAUDE.md anota las dos carpetas nuevas (templates/ y static/).
+
+==================================================
+10. SI ALGO SALE MAL (errores reales)
+==================================================
+# 1. La pagina carga pero SIN estilo: mira la terminal del servidor; la linea GET /static/... 404 muestra el nombre exacto que pidio el navegador. Compara con tu archivo.
+# 2. TemplateSyntaxError: Invalid block tag on line 7: 'static'. Did you forget to register or load this tag?  -> falta {% load static %} en esa plantilla.
+# 3. TemplateDoesNotExist: base.html  -> falta 'DIRS': [BASE_DIR / 'templates'] en settings.py, o la carpeta templates esta en otro lugar.
+# 4. TemplateSyntaxError: {% extends "base.html" %} must be the first tag in the template.  -> pusiste otra etiqueta antes de extends.
+# 5. Invalid block tag: 'static'  en una pagina hija  -> cada plantilla que use static necesita su propio {% load static %} (despues de extends); no se hereda.
+# 6. Los estaticos dan 404 aunque todo esta bien escrito: revisa DEBUG=True en tu .env (con False, runserver no los reparte).
+# 7. Cambias el CSS y no se nota: recarga fuerte, Control + Shift + R.
+# Si no se arregla: copia el mensaje EXACTO y compartelo en los comentarios. Nunca pegues claves ni contrasenas.
+
+==================================================
+TU PRACTICA
+==================================================
+# 1. Crea static/css, static/img y templates; los archivos estilos.css y logo.svg.
+# 2. En settings.py: DIRS, STATICFILES_DIRS y STATIC_ROOT.
+# 3. Abre /static/css/estilos.css en el navegador.
+# 4. Escribe templates/base.html con {% load static %} y sus dos huecos.
+# 5. Haz que inicio.html y acerca.html extiendan la base.
+# 6. Cambia un color en estilos.css y mira las dos paginas.
+# 7. python -m pytest hasta ver 14 passed.
+# Siguiente video (21): verificar siempre: correr, probar y revisar lo que hizo Claude.

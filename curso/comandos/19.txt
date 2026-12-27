@@ -1,0 +1,205 @@
+COMANDOS DEL VIDEO 19: TU PRIMERA PAGINA (URLs, VISTAS Y PLANTILLAS)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 27 de diciembre de 2026 con Python 3.13.5, Django 6.0.11 y PostgreSQL 17.11 en Debian 13. Los textos de los mensajes cambian con la version y el idioma de tu sistema. Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones o el CONTENIDO de un archivo: no las copies a la terminal. Para los archivos, copia el texto (sin el # del principio) dentro del archivo, con tu editor.
+- Todo se hace dentro de la carpeta lms, con el entorno virtual activo (source .venv/bin/activate).
+
+==================================================
+0. ANTES DE EMPEZAR: POSTGRESQL ENCENDIDO
+==================================================
+# Si tu computadora se reinicio, PostgreSQL puede estar apagado y Django no arranca (connection refused).
+sudo systemctl start postgresql
+# (Opcional) para que arranque solo cada vez: sudo systemctl enable postgresql
+python comprobar_bd.py
+# Deberias ver tu usuario, la base y la version de PostgreSQL.
+
+==================================================
+1. PRIMER PASO: CREAR LA APP
+==================================================
+python manage.py startapp paginas
+# No dice nada. Aparece la carpeta paginas.
+# Abre config/settings.py y agrega 'paginas' a INSTALLED_APPS (despues de 'cuentas'):
+#   INSTALLED_APPS = [
+#       ...
+#       'cuentas',
+#       'paginas',
+#   ]
+# Si te olvidas de este paso, las plantillas no se encuentran (TemplateDoesNotExist).
+
+==================================================
+2. SEGUNDO PASO: LA PLANTILLA (el plato servido)
+==================================================
+mkdir -p paginas/templates/paginas
+# Dos veces "paginas": paginas/templates/paginas/ . El nombre de la app se repite para que las plantillas de distintas apps no se confundan.
+# Crea el archivo paginas/templates/paginas/inicio.html con este contenido:
+#   <!DOCTYPE html>
+#   <html lang="es">
+#   <head>
+#     <meta charset="utf-8">
+#     <meta name="viewport" content="width=device-width, initial-scale=1">
+#     <title>{{ nombre_sitio }}</title>
+#     <style>
+#       body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1rem; color: #1d1b34; }
+#       h1 { font-size: 2.5rem; margin-bottom: 0.25rem; }
+#       .lema { font-size: 1.25rem; color: #5b5780; }
+#       a { color: #2f6bff; }
+#     </style>
+#   </head>
+#   <body>
+#     <h1>{{ nombre_sitio }}</h1>
+#     <p class="lema">{{ lema }}</p>
+#     <p>Muy pronto vas a ver aquí el catálogo de cursos.</p>
+#   </body>
+#   </html>
+# {{ nombre_sitio }} y {{ lema }} son HUECOS: la vista los llena con datos.
+# (El enlace "¿Qué es Cursosia?" lo agregas en el sexto paso, cuando exista la segunda pagina.)
+
+==================================================
+3. TERCER PASO: LA VISTA (el cocinero)
+==================================================
+# Abre paginas/views.py, borra lo que trae y escribe:
+#   from django.shortcuts import render
+#
+#
+#   def inicio(request):
+#       contexto = {"nombre_sitio": "Cursosia", "lema": "Cursos en línea, a tu ritmo"}
+#       return render(request, "paginas/inicio.html", contexto)
+
+==================================================
+4. CUARTO PASO: LA DIRECCION (la carta)
+==================================================
+# Crea el archivo paginas/urls.py:
+#   from django.urls import path
+#
+#   from . import views
+#
+#   app_name = "paginas"
+#
+#   urlpatterns = [
+#       path("", views.inicio, name="inicio"),
+#   ]
+# ("" = la raiz del sitio; name = el apodo de la direccion; app_name = el "apellido" de las direcciones de esta app.)
+# Abre config/urls.py: cambia la segunda linea y agrega el include:
+#   from django.urls import include, path
+#   urlpatterns = [
+#       path('admin/', admin.site.urls),
+#       path('', include('paginas.urls')),
+#   ]
+
+==================================================
+5. QUINTO PASO: VERLA FUNCIONANDO
+==================================================
+python manage.py runserver
+# Abre http://127.0.0.1:8000 en tu navegador.
+# Deberias ver: tu pagina (el titulo Cursosia, el lema y un parrafo). El cohete ya no esta:
+# Django lo muestra solo cuando NO hay ninguna direccion configurada.
+# Para apagar el servidor: Control + C.
+
+==================================================
+6. SEXTO PASO: UNA SEGUNDA PAGINA (siempre los mismos tres pasos)
+==================================================
+# 1) Plantilla: paginas/templates/paginas/acerca.html
+#   <!DOCTYPE html>
+#   <html lang="es">
+#   <head>
+#     <meta charset="utf-8">
+#     <meta name="viewport" content="width=device-width, initial-scale=1">
+#     <title>Acerca de {{ nombre_sitio }}</title>
+#     <style>
+#       body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1rem; color: #1d1b34; }
+#       h1 { font-size: 2rem; }
+#       a { color: #2f6bff; }
+#     </style>
+#   </head>
+#   <body>
+#     <h1>Acerca de {{ nombre_sitio }}</h1>
+#     <p>{{ nombre_sitio }} es una plataforma de cursos en línea: cada lección tiene su video, su texto y su guía para descargar.</p>
+#     <p><a href="{% url 'paginas:inicio' %}">Volver al inicio</a></p>
+#   </body>
+#   </html>
+# 2) Vista: agrega al final de paginas/views.py
+#   def acerca(request):
+#       return render(request, "paginas/acerca.html", {"nombre_sitio": "Cursosia"})
+# 3) Direccion: agrega esta linea dentro de urlpatterns en paginas/urls.py
+#       path("acerca/", views.acerca, name="acerca"),
+# En inicio.html, despues del parrafo "Muy pronto vas a ver aqui el catalogo de cursos.", agrega esta linea:
+#   <p><a href="{% url 'paginas:acerca' %}">¿Qué es {{ nombre_sitio }}?</a></p>
+# Y acerca.html (ya la trae) tiene el enlace de vuelta. Los enlaces usan el apodo, no la direccion escrita a mano:
+#   <a href="{% url 'paginas:acerca' %}">...</a>       (en inicio.html)
+#   <a href="{% url 'paginas:inicio' %}">...</a>       (en acerca.html)
+# Deberias ver: el enlace del inicio te lleva a /acerca/ y el de acerca te devuelve al inicio.
+
+==================================================
+7. SEPTIMO PASO: UNA PAGINA QUE NO EXISTE
+==================================================
+# En el navegador abre http://127.0.0.1:8000/no-existe/
+# Deberias ver: "Page not found (404)" (esta pantalla tecnica esta en ingles y solo la ves tu, con DEBUG=True)
+# y la lista de direcciones que Django conoce: admin/, la raiz [name='inicio'] y acerca/ [name='acerca'].
+
+==================================================
+8. OCTAVO PASO: LAS PRUEBAS
+==================================================
+# Crea tests/test_paginas.py con las cinco pruebas:
+#   from django.urls import reverse
+#
+#
+#   def nombres_de_plantillas(respuesta):
+#       return [plantilla.name for plantilla in respuesta.templates]
+#
+#
+#   def test_la_pagina_de_inicio_carga(client):
+#       respuesta = client.get("/")
+#       assert respuesta.status_code == 200
+#       assert "paginas/inicio.html" in nombres_de_plantillas(respuesta)
+#       assert "Cursosia" in respuesta.content.decode()
+#
+#
+#   def test_la_pagina_acerca_carga(client):
+#       respuesta = client.get("/acerca/")
+#       assert respuesta.status_code == 200
+#       assert "paginas/acerca.html" in nombres_de_plantillas(respuesta)
+#
+#
+#   def test_el_inicio_enlaza_a_acerca_y_acerca_vuelve_al_inicio(client):
+#       assert 'href="/acerca/"' in client.get("/").content.decode()
+#       assert 'href="/"' in client.get("/acerca/").content.decode()
+#
+#
+#   def test_los_nombres_de_las_direcciones(client):
+#       assert reverse("paginas:inicio") == "/"
+#       assert reverse("paginas:acerca") == "/acerca/"
+#
+#
+#   def test_una_direccion_que_no_existe_da_404(client):
+#       assert client.get("/no-existe/").status_code == 404
+python -m pytest
+# Deberias ver: 8 passed   (las 3 del video 18 y las 5 nuevas)
+
+==================================================
+GUARDAR TU TRABAJO (video 8)
+==================================================
+git status
+git add .
+git commit -m "Video 19: primera pagina con URLs, vistas y plantillas"
+git tag video-19
+
+==================================================
+SI ALGO SALE MAL (errores reales de mis pruebas)
+==================================================
+# TemplateDoesNotExist: paginas/inicio.html -> Django no encuentra la plantilla. Dos causas: la carpeta esta en el lugar equivocado (debe ser paginas/templates/paginas/) o falta 'paginas' en INSTALLED_APPS.
+# NoReverseMatch: Reverse for 'acerca' not found -> en {% url %} escribiste el apodo sin el apellido: debe ser 'paginas:acerca'.
+# connection refused (conexion rechazada) al encender el servidor -> PostgreSQL esta apagado: sudo systemctl start postgresql
+# Page not found en una direccion que SI existe -> mira la lista que muestra Django y comparala con tu urls.py.
+# /acerca (sin la barra final) te lleva solo a /acerca/ -> no es un error: Django agrega la barra (redireccion 301).
+# Cambias un archivo y la pagina no cambia -> guarda el archivo y recarga el navegador (Control + R).
+# Si no se arregla: copia el mensaje EXACTO y compartelo en los comentarios del video.
+
+==================================================
+FUENTES (consultadas el 27 de diciembre de 2026)
+==================================================
+Django 6.0, tutorial (vistas, URLs, plantillas): https://docs.djangoproject.com/en/6.0/intro/tutorial03/
+Django 6.0, URLs: https://docs.djangoproject.com/en/6.0/topics/http/urls/
+Django 6.0, plantillas: https://docs.djangoproject.com/en/6.0/topics/templates/

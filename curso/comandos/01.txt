@@ -1,0 +1,12 @@
+COMANDOS DEL VIDEO 1: QUE ES CLAUDE CODE (Y QUE NO ES)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Este curso es independiente y no es material oficial de Anthropic.
+
+En este video todavia NO escribes comandos: solo aprendes que es Claude Code.
+
+La instalacion, paso a paso y desde cero, esta en el video 3. Por si quieres verla antes,
+este es el unico comando que aparece en la presentacion (NO lo uses todavia; en el video 3
+se explica cada paso y que preparar antes):
+curl -fsSL https://claude.ai/install.sh | bash
+
+Fuente oficial: https://code.claude.com/docs/en/overview

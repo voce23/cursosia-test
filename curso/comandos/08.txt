@@ -1,0 +1,119 @@
+COMANDOS DEL VIDEO 8: GUARDAR TU TRABAJO EN GITHUB (TU COPIA DE SEGURIDAD)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 26 de diciembre de 2026 en Debian 13 con Git 2.47.3 y GitHub CLI 2.46.0. Este curso es independiente y no es material oficial de Anthropic ni de GitHub.
+
+COMO USAR ESTE ARCHIVO
+- Copia UNA linea a la vez, pegala en la terminal con Control + Shift + V y pulsa Enter.
+- Las lineas que empiezan con # son explicaciones: no las copies.
+- Cambia "Tu Nombre" y "tu@correo.com" por los tuyos.
+- Tu copia queda PRIVADA. Nada de lo que hagas hoy es publico.
+
+==================================================
+0. ANTES DE EMPEZAR
+==================================================
+# Una cuenta gratis en https://github.com (se crea en el navegador).
+# Git instalado (video 3):
+git --version
+
+==================================================
+1. PRIMER PASO: DECIRLE A GIT QUIEN ERES (no muestra nada: es normal)
+==================================================
+git config --global user.name "Tu Nombre"
+git config --global user.email "tu@correo.com"
+# Si no quieres mostrar tu correo: en GitHub, Configuracion > Correos, hay una opcion de correo privado; usa ese correo aqui.
+
+==================================================
+2. SEGUNDO PASO: INSTALAR gh E INICIAR SESION
+==================================================
+# Debian / Ubuntu (te pide tu contrasena, que no se ve):
+sudo apt install gh
+gh --version
+# Une tu cuenta (elige GitHub.com, HTTPS y entrar con el navegador; copia el codigo de 8 caracteres y pegalo en la pagina que se abre):
+gh auth login
+# gh guarda una llave de acceso en tu computadora: es un SECRETO. No la muestres ni la compartas.
+
+==================================================
+3. TERCER PASO: PREPARAR LA CARPETA
+==================================================
+cd proyecto
+git init -b main
+# Si hace falta, el archivo falso del video 7 (clave FALSA):
+echo "CLAVE_FALSA=esto-no-es-una-clave-real" > .env
+# Mira lo que ve Git (veras .env como archivo sin seguimiento):
+git status
+# Dile a Git que IGNORE el .env (el archivo .gitignore es la lista de lo que no se guarda):
+echo ".env" > .gitignore
+# Vuelve a mirar: el .env ya no aparece:
+git status
+
+==================================================
+4. CUARTO PASO: LA PRIMERA FOTO (COMMIT)
+==================================================
+# Prepara todo lo que hay aqui (menos lo ignorado):
+git add .
+# Saca la foto, con un mensaje corto:
+git commit -m "Mi primer guardado"
+# Mira tus fotos:
+git log --oneline
+
+==================================================
+5. QUINTO PASO: SUBIR TU CARPETA A GITHUB (privada)
+==================================================
+gh repo create proyecto --private --source=. --push
+# --private = solo tu la ves. --source=. = usa esta carpeta. --push = subela ahora.
+# Abre la direccion que te muestra en el navegador. Debe aparecer "Private" y NO debe estar el .env.
+
+==================================================
+6. SEXTO PASO: GUARDAR CAMBIOS NUEVOS (lo de todos los dias)
+==================================================
+# Cambia un archivo, por ejemplo agrega una linea a notas.txt:
+echo "Otra linea" >> notas.txt
+# Mira que se va a subir (y que no haya secretos):
+git status
+# Prepara, foto, sube:
+git add .
+git commit -m "Agrego una linea a notas"
+git push
+# TAMBIEN puedes pedirselo a Claude (dentro de Claude): te pedira permiso; lee el camino y el verbo:
+Haz un commit con un mensaje claro.
+
+==================================================
+7. RECUPERAR TU TRABAJO (en otra computadora, o si la tuya se dano)
+==================================================
+# Instala Git y gh, inicia sesion (gh auth login) y baja tu carpeta:
+gh repo clone proyecto
+# No baja el .env (nunca lo subimos): tus secretos los guardas aparte, en un lugar seguro.
+
+==================================================
+LA REGLA DE ORO: SIN SECRETOS
+==================================================
+# Antes de subir, mira "git status". Busca contrasenas, claves y archivos .env. Si ves uno, no lo subas.
+# Si una clave ya se subio: borrarla del archivo NO basta, porque Git guarda el historial. Borrala del servicio donde la creaste y crea una nueva (como en el video 7).
+# Deja el repositorio PRIVADO hasta estar seguro.
+
+==================================================
+SI ALGO SALE MAL
+==================================================
+# "git: orden no encontrada": vuelve al video 3.
+# "gh: orden no encontrada": repite el segundo paso.
+# No tienes permiso para subir / autenticacion fallida: gh auth login
+# "el repositorio ya existe": usa otro nombre en gh repo create.
+# "nada para hacer commit": no cambiaste ningun archivo.
+# Si no se arregla: copia el mensaje EXACTO del error y compartelo en los comentarios.
+
+==================================================
+MAC Y WINDOWS
+==================================================
+# MAC: instala gh con:   brew install gh        (git, config, init, add, commit y push son iguales)
+# WINDOWS (PowerShell): instala gh con:   winget install --id GitHub.cli     (cierra y abre la terminal despues)
+# WINDOWS: el signo > de PowerShell puede escribir el .gitignore en un formato que Git no lee. Usa mejor:   Add-Content .gitignore ".env"   o crea el archivo desde VS Code.
+# WINDOWS: "touch" no existe; el archivo falso se crea con:   "CLAVE_FALSA=esto-no-es-una-clave-real" | Out-File -Encoding ascii .env
+
+==================================================
+FUENTES OFICIALES (consultadas el 26 de diciembre de 2026)
+==================================================
+Configurar Git: https://docs.github.com/en/get-started/git-basics/set-up-git
+Crear un repositorio: https://docs.github.com/en/repositories/creating-and-managing-repositories/quickstart-for-repositories
+Ignorar archivos: https://docs.github.com/en/get-started/git-basics/ignoring-files
+GitHub CLI: https://cli.github.com/manual/
+Claude Code y Git: https://code.claude.com/docs/en/quickstart

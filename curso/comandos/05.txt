@@ -1,0 +1,92 @@
+COMANDOS DEL VIDEO 5: TU PRIMERA SESION CON CLAUDE CODE
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 26 de diciembre de 2026 en Debian 13 con Claude Code 2.1.316. Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Copia UNA linea a la vez, pegala en la terminal con Control + Shift + V y pulsa Enter.
+- Las lineas que empiezan con # son explicaciones: no las copies.
+- Lo que escribes DENTRO de Claude Code (las peticiones y los comandos con barra) se escribe en la caja de texto de Claude, no en la terminal normal.
+- Si te equivocas en la terminal: flecha hacia arriba trae el comando anterior. Control + C cancela.
+
+==================================================
+1. ANTES DE EMPEZAR: COMPRUEBA QUE TODO ESTA LISTO
+==================================================
+# Claude Code instalado (debe mostrar un numero de version):
+claude --version
+# La carpeta de practica del video 4 (si no existe, crearla):
+mkdir proyecto
+
+==================================================
+2. ABRIR LA SESION EN LA CARPETA CORRECTA
+==================================================
+# Entrar en la carpeta:
+cd proyecto
+# Abrir Claude Code en modo manual (te pregunta antes de crear o cambiar archivos):
+claude --permission-mode manual
+# La primera vez en una carpeta puede preguntar si confias en ella. Para tus propias carpetas: elige que si (flechas y Enter).
+# Si pide iniciar sesion, se abre el navegador: tu contrasena se escribe solo ahi, nunca en la terminal.
+
+==================================================
+3. TUS PETICIONES (se escriben DENTRO de Claude Code, en la caja de texto)
+==================================================
+# Peticion 1: solo mirar (no pide permiso):
+¿Qué hay en esta carpeta? Explícamelo con palabras sencillas.
+# Peticion 2: crear un archivo (pide permiso: elige la opcion que dice que si):
+Crea un archivo llamado bienvenida.txt con una frase corta de bienvenida.
+# Peticion 3: leerlo con el propio Claude:
+Lee bienvenida.txt y dime qué dice.
+# Peticion 4: practica decir que NO (cuando pida permiso, elige la opcion que dice que no):
+Crea otro archivo llamado despedida.txt.
+# Un buen consejo: se concreto. "Ayudame" es vago; "explicame esta carpeta en tres frases" es claro.
+
+==================================================
+4. CUATRO COSAS QUE TE SALVAN EN LA PRIMERA SESION
+==================================================
+# Tecla Escape: si Claude esta trabajando y quieres que pare, pulsa Escape (conserva lo que ya hizo).
+# Ver los comandos disponibles (dentro de Claude):
+/help
+# Empezar una conversacion nueva y vacia (cuando cambias de tema):
+/clear
+# Nombrar un archivo para que Claude lo lea: escribe una arroba y el nombre. Ejemplo:
+@saludo.txt
+# Ver tu version, tu cuenta y la conexion (dentro de Claude):
+/status
+
+==================================================
+5. SALIR Y COMPROBAR CON TUS PROPIOS OJOS
+==================================================
+# Salir de Claude Code (dentro de Claude):
+/exit
+# Tambien sirve pulsar Control + D dos veces seguidas con la caja vacia.
+# Ya en la terminal normal, mira los archivos de la carpeta:
+ls
+# Lee el archivo que creo Claude:
+cat bienvenida.txt
+# bienvenida.txt debe aparecer; despedida.txt NO, porque dijiste que no.
+
+==================================================
+SI ALGO SALE MAL
+==================================================
+# "claude: orden no encontrada": la computadora no sabe donde buscarlo. Vuelve al video 3 (seccion del PATH) o a su TXT.
+# Claude no te pidio permiso: puede que tu sesion este en modo automatico. Debajo de la caja de texto aparece el modo. Pulsa Shift + Tab, repetido, hasta que diga Manual. (O sal y abre con: claude --permission-mode manual)
+# Claude entendio otra cosa: escribele "no, queria otra cosa" y explicale como. Es una conversacion.
+# Tarda mucho o va por mal camino: pulsa Escape y dile que necesitas.
+# Nunca le escribas a Claude tus contrasenas ni tus claves. No las necesita.
+# Claude tambien puede equivocarse: lee lo que propone antes de aprobar.
+# Si no se arregla: copia el mensaje EXACTO del error y compartelo en los comentarios del video.
+
+==================================================
+MAC Y WINDOWS
+==================================================
+# MAC (Terminal): los comandos de hoy son iguales.
+# WINDOWS (PowerShell): cd, ls, cat y claude funcionan igual. Si "claude" no se reconoce, abre una terminal nueva tras instalar (ver video 3).
+# La respuesta de Claude varia cada vez: no tiene que ser igual a la del video.
+
+==================================================
+FUENTES OFICIALES (consultadas el 26 de diciembre de 2026)
+==================================================
+Primeros pasos: https://code.claude.com/docs/en/quickstart
+Guia de la terminal para principiantes: https://code.claude.com/docs/en/terminal-guide
+Atajos y modo interactivo: https://code.claude.com/docs/en/interactive-mode
+Comandos con barra: https://code.claude.com/docs/en/commands
+Permisos y modos de permiso: https://code.claude.com/docs/en/permissions y https://code.claude.com/docs/en/permission-modes

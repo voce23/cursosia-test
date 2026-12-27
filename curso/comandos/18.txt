@@ -1,0 +1,148 @@
+COMANDOS DEL VIDEO 18: CREAR EL PROYECTO CON DJANGO 6
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 27 de diciembre de 2026 con Python 3.13.5, Django 6.0.11, PostgreSQL 17.11 y Claude Code 2.1.358 en Debian 13. Los textos de los mensajes cambian con la version y el idioma de tu sistema. Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones: no las copies.
+- Todo se hace dentro de la carpeta lms (la de los videos 12 y 13).
+
+==================================================
+1. PRIMER PASO: PREPARAR EL ENTORNO
+==================================================
+cd lms
+source .venv/bin/activate
+# Deberias ver: (.venv) al principio de la linea (el entorno esta activo).
+pip install python-decouple==3.8 pytest-django
+# python-decouple lee tus claves desde el archivo .env; pytest-django es para las pruebas.
+pip freeze > requirements.txt
+# Guarda las versiones exactas de todo lo instalado.
+python -m django --version
+# Deberias ver: 6.0.x (en mi prueba, 6.0.11)
+
+==================================================
+2. SEGUNDO PASO: CREAR EL PROYECTO
+==================================================
+django-admin startproject config .
+# El punto final significa "aqui mismo, en esta carpeta". Sin el punto, Django crea otra carpeta "config" adentro.
+# El comando no dice nada: es normal.
+ls
+# Deberias ver (ademas de lo anterior): config  manage.py
+# manage.py = el control remoto del proyecto. config/ = los ajustes (settings.py) y el mapa de direcciones (urls.py).
+
+==================================================
+3. TERCER PASO: AJUSTES SEGUROS
+==================================================
+# Genera una clave secreta (copia el resultado, es larguisimo):
+python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"
+# Abre el archivo .env (NO se sube a Git) y agrega estas tres lineas (pon TU clave en SECRET_KEY):
+# SECRET_KEY=la-clave-que-acabas-de-generar
+# DEBUG=True
+# ALLOWED_HOSTS=127.0.0.1,localhost,cursosia.test
+# (DEBUG=True es el "modo taller": muestra los errores con detalle. Solo en tu computadora.)
+# Copia las mismas lineas, con valores de ejemplo, en .env.example (ese SI se sube; nunca pongas ahi tu clave real).
+# En config/settings.py, estas lineas sacan los secretos del codigo (despues de: from pathlib import Path):
+#   from decouple import Csv, config
+#   SECRET_KEY = config('SECRET_KEY')
+#   DEBUG = config('DEBUG', default=False, cast=bool)
+#   ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='127.0.0.1,localhost', cast=Csv())
+# La base de datos pasa a PostgreSQL, con los datos de tu .env:
+#   DATABASES = {'default': {'ENGINE': 'django.db.backends.postgresql', 'NAME': config('DB_NAME'), 'USER': config('DB_USER'),
+#                'PASSWORD': config('DB_PASSWORD'), 'HOST': config('DB_HOST', default='localhost'), 'PORT': config('DB_PORT', default='5432')}}
+# Idioma y hora:   LANGUAGE_CODE = 'es'      TIME_ZONE = 'America/La_Paz'
+python manage.py check
+# Deberias ver: System check identified no issues (0 silenced).
+
+==================================================
+4. CUARTO PASO: TU PROPIO USUARIO (antes de la primera migracion)
+==================================================
+python manage.py startapp cuentas
+# En cuentas/models.py escribe:
+#   from django.contrib.auth.models import AbstractUser
+#   class Usuario(AbstractUser):
+#       pass
+# En config/settings.py agrega 'cuentas' a INSTALLED_APPS y esta linea:
+#   AUTH_USER_MODEL = 'cuentas.Usuario'
+# En cuentas/admin.py (para el panel):
+#   from django.contrib import admin
+#   from django.contrib.auth.admin import UserAdmin
+#   from .models import Usuario
+#   admin.site.register(Usuario, UserAdmin)
+# IMPORTANTE: hazlo ANTES de la primera migracion. Despues, cambiarlo es muy dificil (documentacion oficial de Django).
+
+==================================================
+5. QUINTO PASO: PREPARAR LA BASE DE DATOS
+==================================================
+python manage.py makemigrations cuentas
+# Deberias ver: Create model Usuario
+python manage.py migrate
+# Deberias ver una lista larga: Applying ... OK  (cada linea es una tabla creada en PostgreSQL).
+# Fijate en: Applying cuentas.0001_initial... OK  (se aplica antes que las del panel de administracion).
+
+==================================================
+6. SEXTO PASO: ENCENDER EL SERVIDOR
+==================================================
+python manage.py runserver
+# Deberias ver: Starting development server at http://127.0.0.1:8000/
+# Abre esa direccion en tu navegador: un cohete y "¡La instalacion funciono con exito! ¡Felicitaciones!"
+# Prueba tambien: http://127.0.0.1:8000/admin/  (la pantalla de acceso del panel de administracion)
+# Para apagar el servidor: en la terminal, Control + C.
+# Si alguien entra con una direccion que NO esta en ALLOWED_HOSTS, Django responde con un error 400: la lista funcionando.
+
+==================================================
+7. SEPTIMO PASO: LAS PRUEBAS
+==================================================
+# En la carpeta lms crea el archivo pytest.ini con estas tres lineas:
+#   [pytest]
+#   DJANGO_SETTINGS_MODULE = config.settings
+#   python_files = test_*.py
+# Crea la carpeta tests (mkdir tests) y dentro el archivo tests/test_proyecto.py con las tres pruebas:
+#   import pytest
+#   from django.contrib.auth import get_user_model
+#
+#   def test_el_usuario_es_el_propio(settings):
+#       assert settings.AUTH_USER_MODEL == "cuentas.Usuario"
+#       assert get_user_model().__name__ == "Usuario"
+#
+#   @pytest.mark.django_db
+#   def test_se_puede_crear_un_usuario():
+#       Usuario = get_user_model()
+#       ana = Usuario.objects.create_user(username="ana", password="clave-de-prueba-123")
+#       assert Usuario.objects.count() == 1
+#       assert ana.check_password("clave-de-prueba-123")
+#
+#   def test_la_pagina_de_acceso_del_panel_carga(client):
+#       respuesta = client.get("/admin/login/")
+#       assert respuesta.status_code == 200
+# Para que pytest pueda crear su base de datos temporal, tu usuario necesita este permiso (te pide tu clave de sudo):
+sudo -u postgres psql -c "ALTER ROLE cursosia CREATEDB;"
+# Deberias ver: ALTER ROLE
+python -m pytest
+# Deberias ver: 3 passed
+
+==================================================
+GUARDAR TU TRABAJO (video 8)
+==================================================
+git status
+# Deberias ver: config, cuentas, manage.py, pytest.ini, tests... y NO el archivo .env (esta en .gitignore).
+git add .
+git commit -m "Video 18: proyecto Django 6 con usuario propio y pruebas"
+git tag video-18
+
+==================================================
+SI ALGO SALE MAL (errores reales de mis pruebas)
+==================================================
+# No module named django          -> el entorno virtual no esta activo: source .venv/bin/activate
+# UndefinedValueError: SECRET_KEY not found -> falta SECRET_KEY en tu .env: generala y agregala.
+# password authentication failed (en español: la autentificacion password fallo) -> la contraseña de tu .env no es la de la base de datos.
+# Error: That port is already in use. -> ya hay un servidor encendido: Control + C, o usa otro puerto: python manage.py runserver 8001
+# Invalid HTTP_HOST header (error 400) -> la direccion con la que entraste no esta en ALLOWED_HOSTS: agregala y reinicia el servidor.
+# permission denied to create database (en español: se ha denegado el permiso para crear la base de datos) -> falta el permiso CREATEDB del septimo paso.
+# Si no se arregla: copia el mensaje EXACTO y compartelo en los comentarios del video.
+
+==================================================
+FUENTES (consultadas el 27 de diciembre de 2026)
+==================================================
+Django 6.0, usuario propio: https://docs.djangoproject.com/en/6.0/topics/auth/customizing/
+Django 6.0, lista de verificacion de despliegue (SECRET_KEY, DEBUG, ALLOWED_HOSTS): https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
+Django 6.0, notas de PostgreSQL: https://docs.djangoproject.com/en/6.0/ref/databases/#postgresql-notes

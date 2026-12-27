@@ -1,0 +1,147 @@
+COMANDOS DEL VIDEO 13: POSTGRESQL EN TU COMPUTADORA
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 26 de diciembre de 2026 en Debian 13 con PostgreSQL 17.11, Python 3.13.5 y psycopg 3.3.11. Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Copia UNA linea a la vez, pegala en la terminal con Control + Shift + V y pulsa Enter.
+- Las lineas que empiezan con # son explicaciones: no las copies.
+- NUNCA escribas tu contraseña real en un archivo que vayas a subir a Git ni se la pegues a Claude.
+- Los mensajes estan en español si tu sistema esta en español (en otro caso, en ingles).
+
+==================================================
+1. PRIMER PASO: INSTALAR POSTGRESQL (Debian)
+==================================================
+sudo apt install postgresql
+# Te pide tu contraseña de administrador (no se ve al escribirla). Luego apt muestra lo que va a instalar y pregunta si quieres continuar: escribe s y Enter.
+# Si ya estaba instalado, apt lo dice y no pasa nada.
+
+==================================================
+2. SEGUNDO PASO: ENCENDERLO Y COMPROBARLO
+==================================================
+sudo systemctl start postgresql
+pg_lsclusters
+# Deberias ver una linea con  main , el puerto  5432  y la palabra  online  (online = encendido).
+# Si apagas la computadora, PostgreSQL se apaga. Para que arranque solo cada vez (opcional):  sudo systemctl enable postgresql
+# Para apagarlo:  sudo systemctl stop postgresql
+
+==================================================
+3. TERCER PASO: ENTRAR COMO ADMINISTRADOR DE LA BASE
+==================================================
+sudo -u postgres psql
+# El prompt cambia a  postgres=#  . Escribe (con el punto y coma):
+select version();
+# Para salir:
+\q
+
+==================================================
+4. CUARTO PASO: TU USUARIO Y TU BASE DE DATOS
+==================================================
+sudo -u postgres createuser --pwprompt cursosia
+# Te pide inventar una contraseña, dos veces (no se ve al escribirla). Guardala bien.
+sudo -u postgres createdb --owner=cursosia cursosia
+
+==================================================
+5. QUINTO PASO: PROBAR TU LLAVE Y JUGAR CON UNA TABLA
+==================================================
+psql -h localhost -U cursosia -d cursosia
+# Te pide la contraseña que inventaste. El prompt cambia a  cursosia=>  . Pega esto, una linea a la vez:
+select current_user, current_database();
+create table prueba (id serial primary key, nombre text);
+insert into prueba (nombre) values ('Python sin miedo'), ('Django 6');
+select * from prueba;
+drop table prueba;
+\q
+
+==================================================
+6. SEXTO PASO: EL ARCHIVO .env (los secretos)
+==================================================
+# En tu carpeta cursosia crea el archivo  .env  con estas lineas (pon TU contraseña). Este archivo NO se sube a Git (esta en tu .gitignore del video 12):
+--- CONTENIDO DE .env ---
+DB_NAME=cursosia
+DB_USER=cursosia
+DB_PASSWORD=pon-aqui-tu-contraseña
+DB_HOST=localhost
+DB_PORT=5432
+--- FIN ---
+# AVISO: Claude puede leer el .env sin pedirte permiso. No le pegues tu contraseña ni le pidas que lo abra. Puedes prohibirselo con la regla de denegar del video 7.
+
+==================================================
+7. SEPTIMO PASO: QUE PYTHON HABLE CON LA BASE
+==================================================
+source .venv/bin/activate
+pip install "psycopg[binary]"
+pip freeze > requirements.txt
+# Crea el archivo  comprobar_bd.py  con este codigo:
+--- CODIGO PARA PEGAR EN comprobar_bd.py ---
+from pathlib import Path
+
+import psycopg
+
+
+def leer_env(ruta=".env"):
+    datos = {}
+    for linea in Path(ruta).read_text(encoding="utf-8").splitlines():
+        linea = linea.strip()
+        if linea and not linea.startswith("#") and "=" in linea:
+            nombre, valor = linea.split("=", 1)
+            datos[nombre.strip()] = valor.strip()
+    return datos
+
+
+env = leer_env()
+with psycopg.connect(
+    dbname=env["DB_NAME"],
+    user=env["DB_USER"],
+    password=env["DB_PASSWORD"],
+    host=env["DB_HOST"],
+    port=env["DB_PORT"],
+) as conexion:
+    fila = conexion.execute("select current_user, current_database(), version()").fetchone()
+    print("Usuario:", fila[0])
+    print("Base de datos:", fila[1])
+    print("Versión:", fila[2].split(",")[0])
+--- FIN DEL CODIGO ---
+python comprobar_bd.py
+# Deberias ver tu usuario, el nombre de la base y la version de PostgreSQL.
+
+==================================================
+8. OCTAVO PASO: QUE CLAUDE TE LO EXPLIQUE
+==================================================
+# Con el entorno activado, dentro de la carpeta cursosia:
+claude --permission-mode manual
+# Dentro de Claude escribe:
+Explicame el archivo comprobar_bd.py con palabras muy sencillas. No cambies nada.
+
+==================================================
+LOS ERRORES MAS COMUNES
+==================================================
+# "Conexion rehusada": PostgreSQL esta apagado. Enciendelo: sudo systemctl start postgresql
+# "la autentificacion password fallo": la contraseña no es la que inventaste. Revisa tu .env.
+# "no existe la base de datos": el nombre esta mal escrito o no creaste la base (paso 4).
+# "la autentificacion Peer fallo" o "no existe el rol": entraste sin usar tu usuario. Usa  psql -h localhost -U cursosia -d cursosia
+# "pip: orden no encontrada": activa el entorno (source .venv/bin/activate).
+
+==================================================
+SI ALGO SALE MAL
+==================================================
+# Si olvidaste la contraseña, cambiala desde el administrador:
+sudo -u postgres psql -c "ALTER ROLE cursosia PASSWORD 'tu-nueva-contraseña'"
+# (y actualiza tu .env). Si quieres empezar de cero: borra la base y creala otra vez:
+sudo -u postgres dropdb cursosia
+sudo -u postgres createdb --owner=cursosia cursosia
+# Si no se arregla: copia el mensaje EXACTO del error (sin tu contraseña) y compartelo en los comentarios del video.
+
+==================================================
+MAC Y WINDOWS (segun la documentacion oficial; NO los probe)
+==================================================
+# MAC (con Homebrew):  brew install postgresql@17   y   brew services start postgresql@17
+# WINDOWS: instalador oficial de https://www.postgresql.org/download/windows/  (anota la contraseña del usuario postgres que te pide).
+# En Mac y Windows el usuario administrador puede llamarse distinto: mira la documentacion de tu instalacion.
+
+==================================================
+FUENTES OFICIALES (consultadas el 26 de diciembre de 2026)
+==================================================
+PostgreSQL 17, crear una base: https://www.postgresql.org/docs/17/manage-ag-createdb.html
+PostgreSQL 17, createuser: https://www.postgresql.org/docs/17/app-createuser.html
+PostgreSQL 17, createdb: https://www.postgresql.org/docs/17/app-createdb.html
+Django 6.0 y las bases de datos: https://docs.djangoproject.com/en/6.0/ref/databases/

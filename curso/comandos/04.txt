@@ -1,0 +1,89 @@
+COMANDOS DEL VIDEO 4: VS CODE Y LA TERMINAL A FONDO (moverte por las carpetas)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 26 de diciembre de 2026 en Debian 13. Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Copia UNA linea a la vez, pegala en la terminal con Control + Shift + V y pulsa Enter.
+- Las lineas que empiezan con # son explicaciones: no las copies.
+- Si te equivocas: flecha hacia arriba trae el comando anterior. Control + C cancela.
+
+==================================================
+1. DONDE ESTOY, QUE HAY AQUI
+==================================================
+# En que carpeta estoy (muestra la ruta):
+pwd
+# Que hay en esta carpeta (si esta vacia no escribe nada, y eso NO es un error):
+ls
+
+==================================================
+2. CREAR UNA CARPETA Y ENTRAR / SALIR
+==================================================
+# Crear una carpeta (sin espacios y en minusculas):
+mkdir proyecto
+# Entrar en la carpeta:
+cd proyecto
+# Subir una carpeta (los dos puntos seguidos significan "una carpeta arriba"):
+cd ..
+# Volver directo a tu carpeta personal (tu casa):
+cd
+
+==================================================
+3. CREAR Y LEER ARCHIVOS (entra primero en la carpeta: cd proyecto)
+==================================================
+# Crear un archivo vacio:
+touch notas.txt
+# Guardar una frase en un archivo (el signo > significa "guarda esto dentro de este archivo"):
+echo "Hola desde la terminal" > saludo.txt
+# Ver el contenido de un archivo:
+cat saludo.txt
+
+==================================================
+4. TRES TRUCOS QUE AHORRAN TIEMPO
+==================================================
+# Tecla Tab: escribe el principio de un nombre (por ejemplo: cd pro) y pulsa Tab: la terminal lo completa.
+# Flecha hacia arriba: trae los comandos que ya escribiste, uno por uno.
+# Limpiar la pantalla (no borra nada):
+clear
+
+==================================================
+5. ABRIR LA CARPETA EN VS CODE
+==================================================
+# Desde la terminal, dentro de la carpeta (el punto significa "esta carpeta"):
+code .
+# O desde VS Code: menu Archivo > Abrir carpeta.
+# Primera vez: VS Code pregunta si confias en los autores de la carpeta. Para tus propias carpetas: "Si, confio".
+# Terminal dentro de VS Code: menu Terminal > Nuevo terminal (o Control + la tecla de la comilla invertida).
+# Dentro de esa terminal comprueba que estas en tu carpeta:
+pwd
+
+==================================================
+6. CLAUDE CODE EN LA CARPETA CORRECTA
+==================================================
+# Claude Code trabaja en la carpeta donde lo abres. Rutina de dos pasos:
+cd proyecto
+claude
+# Para salir de Claude Code (se escribe DENTRO de Claude Code):
+/exit
+
+==================================================
+SI SALE "No existe el fichero o el directorio"
+==================================================
+# Esa carpeta o archivo no existe donde estas ahora. Revisa: 1) el nombre escrito, 2) mayusculas y minusculas, 3) que estas en la carpeta correcta (pwd y ls).
+# No uses "rm": borra para siempre. Hoy no hace falta.
+
+==================================================
+MAC Y WINDOWS
+==================================================
+# MAC (Terminal): pwd, ls, cd, mkdir, touch, echo, cat y clear funcionan igual. Para "code ." en Mac, primero hay que instalar el comando "code" desde VS Code (Paleta de comandos > "Shell Command: Install 'code' and optionally 'copilot' commands in PATH").
+# WINDOWS (PowerShell): pwd, ls, cd, mkdir, cat y clear funcionan (la salida se ve distinta). "touch" NO existe: crea el archivo con
+ni notas.txt
+# o crealo desde el Explorador de VS Code. "code ." funciona igual.
+
+==================================================
+FUENTES OFICIALES (consultadas el 26 de diciembre de 2026)
+==================================================
+Terminal en VS Code: https://code.visualstudio.com/docs/terminal/basics
+Abrir una carpeta con "code .": https://code.visualstudio.com/docs/editor/command-line
+Confianza en el espacio de trabajo: https://code.visualstudio.com/docs/editor/workspace-trust
+Como trabaja Claude Code: https://code.claude.com/docs/en/how-claude-code-works
+Guia de la terminal para principiantes: https://code.claude.com/docs/en/terminal-guide
