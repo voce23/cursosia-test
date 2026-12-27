@@ -16,10 +16,16 @@
     <nav class="menu">
       <a href="{% url 'paginas:inicio' %}">Inicio</a>
       <a href="{% url 'paginas:acerca' %}">Acerca de</a>
+      <a href="{% url 'paginas:contacto' %}">Contacto</a>
     </nav>
   </header>
 
   <main class="contenido">
+    {% if messages %}
+      <ul class="avisos">
+        {% for aviso in messages %}<li class="aviso {{ aviso.tags }}">{{ aviso }}</li>{% endfor %}
+      </ul>
+    {% endif %}
     {% block contenido %}{% endblock %}
   </main>
 

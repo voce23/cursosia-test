@@ -1,5 +1,7 @@
-from django.shortcuts import render
+from django.contrib import messages
+from django.shortcuts import redirect, render
 
+from .forms import ContactoForm
 from .models import AjustesSitio
 
 
@@ -19,3 +21,15 @@ def inicio(request):
 
 def acerca(request):
     return render(request, "paginas/acerca.html", textos_del_sitio())
+
+
+def contacto(request):
+    if request.method == "POST":
+        formulario = ContactoForm(request.POST)
+        if formulario.is_valid():
+            formulario.save()
+            messages.success(request, "¡Gracias! Recibimos tu mensaje.")
+            return redirect("paginas:contacto")  # evita que al recargar se envíe dos veces
+    else:
+        formulario = ContactoForm()
+    return render(request, "paginas/contacto.html", {**textos_del_sitio(), "formulario": formulario})

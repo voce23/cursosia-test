@@ -34,3 +34,21 @@ class AjustesSitio(models.Model):
         """Devuelve los ajustes; si la tabla está vacía, crea la fila con los valores por defecto."""
         ajustes, _ = cls.objects.get_or_create(pk=1)
         return ajustes
+
+
+class MensajeContacto(models.Model):
+    """Un mensaje que alguien envió desde la página de contacto."""
+
+    nombre = models.CharField("nombre", max_length=80)
+    correo = models.EmailField("correo electrónico")
+    mensaje = models.TextField("mensaje", max_length=2000)
+    creado = models.DateTimeField("recibido el", auto_now_add=True)
+    leido = models.BooleanField("leído", default=False)
+
+    class Meta:
+        ordering = ["-creado"]
+        verbose_name = "mensaje de contacto"
+        verbose_name_plural = "mensajes de contacto"
+
+    def __str__(self):
+        return f"{self.nombre}: {self.mensaje[:40]}"

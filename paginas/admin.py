@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.shortcuts import redirect
 from django.urls import reverse
 
-from .models import AjustesSitio
+from .models import AjustesSitio, MensajeContacto
 
 admin.site.site_header = "Cursosia · panel del dueño"
 admin.site.site_title = "Panel de Cursosia"
@@ -28,3 +28,16 @@ class AjustesSitioAdmin(admin.ModelAdmin):
         # con una sola fila, la lista no sirve de nada: vamos directo a la ficha para editarla
         ajustes = AjustesSitio.cargar()
         return redirect(reverse("admin:paginas_ajustessitio_change", args=[ajustes.pk]))
+
+
+@admin.register(MensajeContacto)
+class MensajeContactoAdmin(admin.ModelAdmin):
+    """Los mensajes de contacto: se leen y se marcan como leídos, pero no se escriben aquí."""
+
+    list_display = ("nombre", "correo", "creado", "leido")
+    list_filter = ("leido",)
+    search_fields = ("nombre", "correo", "mensaje")
+    readonly_fields = ("nombre", "correo", "mensaje", "creado")
+
+    def has_add_permission(self, request):
+        return False
