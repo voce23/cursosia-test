@@ -33,12 +33,14 @@ python -c "from django.core.management.utils import get_random_secret_key as g; 
 python manage.py migrate        # crea las tablas en PostgreSQL
 python manage.py runserver      # abre http://127.0.0.1:8000 en el navegador
 python -m pytest                # las pruebas deben pasar
+./verificar.sh                  # la rutina completa: git status, check, migraciones y pruebas
 ```
 
 ## El curso, video por video
 La carpeta [`curso/`](curso/README.md) reúne el material de cada video desde el video 1: la guía, los comandos y los archivos de práctica. El código del proyecto empieza en el video 12 y cada video de código tiene su etiqueta `video-NN`.
 
 ## Estado
+- `video-21`: rutina de verificación (`verificar.sh`) y la prueba `test_no_faltan_migraciones`; 15 pruebas con pytest.
 - `video-20`: plantilla base (`templates/base.html`, con `{% extends %}` y `{% block %}`) y archivos estáticos (`static/`, `STATICFILES_DIRS`, `{% static %}`); `STATIC_ROOT` y `collectstatic` listos para publicar. 14 pruebas con pytest.
 - `video-19`: app `paginas` con la página de inicio (`/`) y `acerca/`: URLs con nombre (`paginas:inicio`, `paginas:acerca`), vistas con `render` y plantillas. 8 pruebas con pytest.
 - `video-18`: proyecto Django 6 (`config/`), app `cuentas` con usuario propio, ajustes desde `.env` (python-decouple), PostgreSQL, `pytest` con 3 pruebas. La app se ve en http://127.0.0.1:8000.
