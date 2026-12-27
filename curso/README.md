@@ -33,6 +33,7 @@ Los videos 1 a 11 son de preparación y conceptos (qué es Claude Code, instalac
 | 18 | Crear el proyecto con Django 6 | [guía](guias/18.md) | [comandos](comandos/18.txt) | — | `video-18` |
 | 19 | Tu primera página (URLs, vistas y plantillas) | [guía](guias/19.md) | [comandos](comandos/19.txt) | — | `video-19` |
 | 20 | Archivos estáticos y plantilla base (todas las páginas con el mismo diseño) | [guía](guias/20.md) | [comandos](comandos/20.txt) | — | `video-20` |
+| 21 | Verificar siempre (correr, probar y revisar lo que hizo Claude) | [guía](guias/21.md) | [comandos](comandos/21.txt) | — | `video-21` |
 
 ## Cómo seguirlo
 1. Mira el video, y abre su guía y su archivo de comandos.

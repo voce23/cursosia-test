@@ -1,0 +1,185 @@
+COMANDOS DEL VIDEO 21: VERIFICAR SIEMPRE (correr, probar y revisar lo que hizo Claude)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 27 de diciembre de 2026 con Python 3.13.5, Django 6.0.11, PostgreSQL 17.11 y Claude Code 2.1.358 en Debian 13. Las respuestas de Claude cambian en cada intento y los textos de los mensajes cambian con la version y el idioma. Este curso es independiente y no es material oficial de Anthropic.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones o el CONTENIDO de un archivo: no las copies a la terminal. Para los archivos, copia el texto (sin el "#   " del principio) dentro del archivo, con tu editor.
+- Las frases que empiezan con "Agrega...", "Dime..." o "/" se escriben DENTRO de Claude, no en la terminal normal.
+- Todo se hace dentro de la carpeta lms, con el entorno virtual activo (source .venv/bin/activate).
+
+==================================================
+0. ANTES DE EMPEZAR
+==================================================
+# PostgreSQL encendido (si te reiniciaste, puede estar apagado):
+sudo systemctl start postgresql
+python comprobar_bd.py
+python -m pytest
+# Deberias ver: 14 passed (el proyecto del video 20, sano).
+git status
+# Deberias ver: nothing to commit, working tree clean (todo guardado). Si no, guarda primero con git add . y git commit.
+
+==================================================
+1. PRIMER PASO: LA RUTINA DE VERIFICACION
+==================================================
+# Crea el archivo verificar.sh (en la carpeta lms) con este contenido:
+#   #!/usr/bin/env bash
+#   # Rutina de verificación (video 21): corre las revisiones una por una y se detiene en la primera que falle.
+#   # Uso: con el entorno activo (source .venv/bin/activate), desde la carpeta lms:  ./verificar.sh
+#
+#   paso() { printf '\n== %s\n' "$1"; }
+#   falla() { printf '\nFALLO: %s\n' "$1"; exit 1; }
+#
+#   command -v python > /dev/null || falla "no encuentro python: activa el entorno (source .venv/bin/activate)"
+#   python -c "import django" 2> /dev/null || falla "Django no está instalado en este python: activa el entorno (source .venv/bin/activate)"
+#
+#   paso "1 de 4: qué cambió (git status)"
+#   git status --short
+#
+#   paso "2 de 4: revisión de Django (check)"
+#   python manage.py check || falla "python manage.py check"
+#
+#   paso "3 de 4: ¿falta alguna migración? (makemigrations --check)"
+#   python manage.py makemigrations --check --dry-run || falla "hay cambios en los modelos sin migración: python manage.py makemigrations"
+#
+#   paso "4 de 4: pruebas (pytest)"
+#   python -m pytest -q || falla "python -m pytest"
+#
+#   printf '\nTODO EN ORDEN. Falta lo tuyo: abre el sitio (python manage.py runserver) y míralo con tus ojos.\n'
+# Si lo ejecutas ahora sin el permiso, sale: Permiso denegado (en ingles: Permission denied). Dale permiso de ejecucion:
+chmod +x verificar.sh
+./verificar.sh
+# Deberias ver los cuatro pasos y al final: TODO EN ORDEN. con 14 passed (las pruebas del video 20). En el paso 1, git status muestra verificar.sh como archivo nuevo (??).
+# Si sale "Django no esta instalado en este python", falta activar el entorno: source .venv/bin/activate
+
+==================================================
+2. SEGUNDO PASO: UNA PRUEBA QUE AVISA SI FALTA UNA MIGRACION
+==================================================
+# Crea el archivo tests/test_migraciones.py con este contenido:
+#   import pytest
+#   from django.core.management import call_command
+#
+#
+#   @pytest.mark.django_db
+#   def test_no_faltan_migraciones():
+#       # makemigrations --check termina con error si hay cambios en los modelos sin su migración
+#       try:
+#           call_command("makemigrations", "--check", "--dry-run", verbosity=0)
+#       except SystemExit:
+#           pytest.fail("Hay cambios en los modelos sin migración: ejecuta python manage.py makemigrations")
+python -m pytest
+# Deberias ver: 15 passed.
+
+==================================================
+3. TERCER PASO: GUARDAR Y ESCRIBIR LA REGLA EN CLAUDE.md
+==================================================
+# En CLAUDE.md, en la seccion Reglas, cambia la linea "Antes de dar algo por terminado..." por:
+#   - Antes de dar algo por terminado: ejecutar ./verificar.sh (revision de Django, migraciones y pruebas), revisar lo que cambio (git status y git diff) y mostrar la evidencia: el comando y su salida, no solo "listo".
+git add .
+git commit -m "Video 21: rutina de verificacion"
+git tag video-21
+
+==================================================
+4. CUARTO PASO: UN CAMBIO DE CLAUDE, EN UNA RAMA DE PRUEBA
+==================================================
+# Una rama es un camino paralelo: lo que pasa ahi no toca tu rama principal (main) hasta que tu lo decidas.
+git switch -c prueba-contacto
+git branch
+# Deberias ver: * prueba-contacto  y  main
+claude --permission-mode manual
+# Dentro de Claude escribe esta peticion:
+Agrega una pagina "Contacto" en la direccion /contacto/, con su enlace en el menu de arriba y una prueba. Cuando termines, dime que archivos cambiaste y que comprobaste.
+# Claude pedira permiso para cada cambio: lee el camino y el verbo (video 7). Al terminar te cuenta que hizo.
+# Lo que dice Claude y lo que escribe cambian en cada intento: es normal.
+/exit
+
+==================================================
+5. QUINTO PASO: REVISAR LO QUE CAMBIO (no te quedes con su "listo")
+==================================================
+git status
+# Deberias ver archivos modificados (M) y uno nuevo sin seguimiento (??): contacto.html
+git diff
+# Lee los cambios: lineas con + son agregadas, con - son quitadas. Hay que leer TODO lo que cambio.
+git diff --stat
+# Un resumen: cuantos archivos y lineas.
+# Tambien puedes pedirle a Claude (dentro de Claude, con el proyecto abierto):
+/diff
+/code-review
+# /code-review revisa los cambios con ojos nuevos (sale en ingles). Es una ayuda, no un reemplazo de leer tu mismo.
+
+==================================================
+6. SEXTO PASO: CORRER Y MIRAR CON TUS OJOS
+==================================================
+./verificar.sh
+python manage.py runserver
+# Abre http://127.0.0.1:8000/contacto/ y mira: el menu trae "Contacto", la pagina carga y los otros enlaces siguen funcionando.
+# Para apagar el servidor: Control + C.
+
+==================================================
+7. SEPTIMO PASO: PEDIR EVIDENCIA
+==================================================
+# Dentro de Claude (abre claude --permission-mode manual otra vez) escribe:
+Dime las pruebas con evidencia: vuelve a correr ./verificar.sh ahora y pegame la salida tal cual, sin resumirla. No cambies ningun archivo.
+# "Pasaron las pruebas" a secas dice muy poco. Pide el comando y su salida.
+
+==================================================
+8. OCTAVO PASO: CUANDO ALGO FALLA (ejemplos provocados por nosotros, no errores de Claude)
+==================================================
+# Primero guarda lo bueno en la rama:
+git add .
+git commit -m "Pagina de contacto"
+# EJEMPLO 1: cambiar el apodo de una direccion a medias. En paginas/urls.py cambia name="acerca" por name="about":
+python manage.py check
+# Sale: System check identified no issues. (check NO lo detecta)
+python manage.py runserver
+# Abre http://127.0.0.1:8000/ : sale el error 500 (NoReverseMatch: Reverse for 'acerca' not found). Control + C para apagar.
+python -m pytest
+# Fallan varias pruebas: las pruebas SI lo detectan.
+git restore paginas/urls.py
+# EJEMPLO 2: un campo nuevo en el modelo SIN migracion. En cuentas/models.py agrega, dentro de la clase Usuario (arriba de class Meta), la linea:
+#   telefono = models.CharField(max_length=20, blank=True)
+# y arriba del archivo:  from django.db import models
+./verificar.sh
+# Se detiene en el paso 3: FALLO: hay cambios en los modelos sin migracion. (Y pytest falla: la prueba nueva y la de crear usuario.)
+git restore cuentas/models.py
+
+==================================================
+9. NOVENO PASO: QUEDARTE CON EL CAMBIO O DESCARTARLO
+==================================================
+git status
+# Deberias ver: nothing to commit, working tree clean.
+# Si te gusto el cambio, llevalo a main:
+git switch main
+git merge prueba-contacto
+# Si NO te gusto, descartalo (la rama se borra y main queda intacta):
+git switch main
+git branch -D prueba-contacto
+
+==================================================
+10. DESHACER DENTRO DE CLAUDE (segun la documentacion oficial; no lo probe de forma interactiva)
+==================================================
+# /rewind (o pulsar Esc dos veces con la caja vacia) abre un menu para volver atras. /undo es lo mismo.
+# Ojo: /rewind deshace las ediciones de archivos hechas con las herramientas de Claude, pero NO lo que hagan comandos de terminal ni lo que cambies tu. Para eso esta Git.
+
+==================================================
+SI ALGO SALE MAL
+==================================================
+# bash: ./verificar.sh: Permission denied  -> falta  chmod +x verificar.sh
+# FALLO: Django no esta instalado en este python  -> activa el entorno: source .venv/bin/activate
+# connection refused  -> PostgreSQL apagado: sudo systemctl start postgresql
+# FALLO: hay cambios en los modelos sin migracion  -> ejecuta python manage.py makemigrations y revisa el archivo nuevo en cuentas/migrations/
+# git switch -c: "fatal: a branch named ... already exists"  -> la rama ya existe: usa otro nombre o git switch prueba-contacto
+# Claude dice "listo" pero la pagina no carga  -> corre ./verificar.sh, abre el sitio y lee git diff: no te quedes con el "listo".
+# Si no se arregla: copia el mensaje EXACTO y compartelo en los comentarios del video. Nunca pegues claves ni contrasenas.
+
+==================================================
+TU PRACTICA
+==================================================
+# 1. Crea verificar.sh y tests/test_migraciones.py; ./verificar.sh debe terminar en TODO EN ORDEN.
+# 2. Guarda con git y pon la regla nueva en CLAUDE.md.
+# 3. En una rama de prueba, pidele a Claude la pagina Contacto.
+# 4. Revisa con git status y git diff; lee todo lo que cambio.
+# 5. Corre ./verificar.sh, abre /contacto/ y pide la evidencia.
+# 6. Provoca el ejemplo del apodo y comprueba cual de las revisiones lo detecta.
+# 7. Decide: llevar el cambio a main o descartarlo.
+# Siguiente video (22): modelos y migraciones, la base de datos con PostgreSQL.
