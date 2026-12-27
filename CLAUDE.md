@@ -13,6 +13,7 @@
 - Textos para el público en español de Latinoamérica.
 - Antes de dar algo por terminado: ejecutar `./verificar.sh` (revisión de Django, migraciones y pruebas), revisar lo que cambió (`git status` y `git diff`) y mostrar la evidencia: el comando y su salida, no solo «listo».
 - Cada video del curso deja un commit y una etiqueta `video-NN`.
+- Antes de pedirle a Claude un cambio de varios archivos: guardar con `git commit` (el punto de guardado). Si sale mal, volver atrás con Git: `git restore` para lo que no guardaste, `git revert` para un commit. Nunca `git reset --hard` ni `git restore .` sin mirar antes `git status` y `git diff`.
 - Cambios que toquen varios archivos o la base de datos: primero en plan mode (Shift+Tab hasta ver «plan mode on»), leer el plan y solo entonces aprobar.
 - Todo lo que ve el público se administra desde el panel del dueño, sin tocar código. Cada función nueva se registra en el panel.
 - El proyecto es independiente: nada de rutas ni importaciones hacia otros proyectos; su propio `.venv`, su `requirements.txt`, su base y su `.env`.
@@ -24,4 +25,4 @@
 - Los videos de las lecciones: YouTube público (cursos gratis) o no listado (cursos de pago).
 
 ## Estado
-- Video 23: el panel de administración (`/admin/`) con los ajustes del sitio registrados (una sola ficha, sin agregar ni borrar), títulos en español, «Ver en el sitio», y un grupo «Editores» como ejemplo de permisos; migración `0002` (nombres del modelo); 35 pruebas. Sigue deshacer con Git (video 24).
+- Video 24: Git como red de seguridad (`git restore`, `git revert`, `git reset --hard` con `git reflog`, `git stash`) y la regla de guardar antes de pedirle un cambio grande a Claude. Sin cambios de código. Sigue Formularios y validación (video 25).

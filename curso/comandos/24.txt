@@ -1,0 +1,169 @@
+COMANDOS DEL VIDEO 24: DESHACER (Git como red de seguridad: equivocarte a proposito y volver atras)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 27 de diciembre de 2026 con Git 2.47.3, Python 3.13.5, Django 6.0.11 y PostgreSQL 17.11 en Debian 13. Los textos de los mensajes de Git cambian con la version y el idioma de tu sistema (aqui salen en espanol). Este curso es independiente y no es material oficial de Anthropic ni de Git.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones o el RESULTADO que debes ver: no las copies a la terminal.
+- Todo se hace dentro de la carpeta lms, con el entorno virtual activo (source .venv/bin/activate).
+- Cuidado: algunos comandos de este video BORRAN cambios a proposito. Se hacen en una RAMA DE PRUEBA, nunca en main.
+
+==================================================
+0. ANTES DE EMPEZAR
+==================================================
+# PostgreSQL encendido (si te reiniciaste, puede estar apagado):
+sudo systemctl start postgresql
+python -m pytest
+# Deberias ver: 35 passed (el proyecto del video 23, sano).
+git status
+# Deberias ver: nothing to commit, working tree clean (todo guardado). Si no, guarda primero con git add . y git commit.
+git log --oneline
+# Es la lista de tus puntos de guardado, el mas nuevo arriba. Para salir de la lista, pulsa la tecla q.
+
+==================================================
+1. UNA RAMA DE PRUEBA (para equivocarte sin miedo)
+==================================================
+git switch -c prueba-deshacer
+# Deberias ver: Cambiado a nueva rama 'prueba-deshacer'
+
+==================================================
+2. ERROR 1: CAMBIASTE ALGO Y NO LO GUARDASTE (git diff y git restore)
+==================================================
+# Rompemos a proposito la plantilla base: quitamos la linea donde las paginas ponen su contenido.
+sed -i '/{% block contenido %}/d' templates/base.html
+./verificar.sh
+# Se detiene en las pruebas: 2 failed, 33 passed, y al final FALLO: python -m pytest
+git status --short
+# Deberias ver: M templates/base.html   (M = modificado)
+git diff
+# Muestra la linea quitada con un signo menos (-):  -    {% block contenido %}{% endblock %}
+git restore templates/base.html
+# No dice nada. El archivo vuelve a como estaba en tu ultimo punto de guardado.
+git status
+# Deberias ver: nothing to commit, working tree clean
+./verificar.sh
+# TODO EN ORDEN (35 passed).
+# OJO: git restore descarta lo que no guardaste, y no se puede deshacer. Mira primero con git diff.
+
+==================================================
+3. ERROR 2: BORRASTE UN ARCHIVO (git restore)
+==================================================
+rm paginas/views.py
+git status --short
+# Deberias ver: D paginas/views.py   (D = borrado)
+./verificar.sh
+# Se detiene en el paso 2 (check) con un ImportError: cannot import name 'views' from 'paginas'. FALLO: python manage.py check
+git restore paginas/views.py
+./verificar.sh
+# TODO EN ORDEN. El archivo volvio.
+
+==================================================
+4. ERROR 3: UN COMMIT MALO (git revert)
+==================================================
+# Cambiamos la direccion de la pagina Acerca y GUARDAMOS (commit) el error:
+sed -i 's#"acerca/"#"about/"#' paginas/urls.py
+git commit -am "Cambio malo: la direccion de acerca"
+# Deberias ver: [prueba-deshacer 1cf5d9b] Cambio malo: ... y 1 file changed (el numero de letras 1cf5d9b sera distinto en tu computadora).
+./verificar.sh
+# 8 failed, 27 passed. Por ejemplo: test_la_pagina_acerca_carga - assert 404 == 200
+git log --oneline
+# El commit malo esta arriba de tu lista.
+git revert --no-edit HEAD
+# Deberias ver: [prueba-deshacer e2e9644] Revert "Cambio malo: la direccion de acerca"
+git log --oneline
+# Ahora hay DOS commits nuevos arriba: el malo y su "Revert". El historial NO se borro: el error y su correccion quedan anotados.
+./verificar.sh
+# TODO EN ORDEN.
+
+==================================================
+5. ERROR 4: OTRO COMMIT MALO (git reset --hard y la red de la red: git reflog)
+==================================================
+sed -i 's#"acerca/"#"nosotros/"#' paginas/urls.py
+git commit -qam "Otro cambio malo"
+git log --oneline
+# Arriba: 7d1c376 Otro cambio malo (tus letras seran otras).
+git reset --hard HEAD~1
+# Deberias ver: HEAD esta ahora en e2e9644 Revert "Cambio malo: ..."   (el commit "Otro cambio malo" desaparecio de la lista)
+git status
+# nothing to commit, working tree clean
+# ¿Se perdio para siempre? NO. Git anota todos tus movimientos en el reflog:
+git reflog
+# Deberias ver una lista como esta (el mas nuevo arriba):
+#   e2e9644 HEAD@{0}: reset: moving to HEAD~1
+#   7d1c376 HEAD@{1}: commit: Otro cambio malo
+#   e2e9644 HEAD@{2}: revert: Revert "Cambio malo: la direccion de acerca"
+git reset --hard HEAD@{1}
+# Deberias ver: HEAD esta ahora en 7d1c376 Otro cambio malo   (el commit volvio)
+# Esta vez SI queremos descartarlo, asi que:
+git reset --hard HEAD~1
+# CUIDADO con git reset --hard: borra tus cambios sin guardar. Nunca lo uses sin mirar antes git status y git diff.
+
+==================================================
+6. TRABAJO A MEDIAS QUE NO QUIERES PERDER NI GUARDAR (git stash)
+==================================================
+sed -i '1s/$/ (borrador)/' README.md
+git diff --stat
+# Deberias ver: README.md | 2 +-
+git stash
+# Deberias ver: ... WIP on prueba-deshacer: ... guardados   (tus cambios quedan en un cajon aparte)
+git status
+# nothing to commit, working tree clean   (la mesa quedo limpia)
+git stash list
+# Deberias ver: stash@{0}: WIP on prueba-deshacer: ...
+git stash pop
+# Los cambios vuelven. Deberias ver: modificados: README.md
+git restore README.md
+# Era solo una prueba: lo descartamos.
+
+==================================================
+7. CLAUDE CODE: /rewind (no reemplaza a Git)
+==================================================
+# Dentro de Claude Code, /rewind (o su alias /undo; tambien pulsando Esc dos veces con el cuadro de texto vacio) abre un menu para volver a un punto anterior de la conversacion y de los archivos que Claude edito.
+# Segun la documentacion oficial NO deshace: los cambios hechos por comandos de bash (borrar con rm, mover, etc.), los de subagentes, ni lo que cambies tu o otra sesion. Para eso esta Git.
+# La documentacion recomienda seguir usando Git para el historial permanente.
+# Regla de oro de este video: ANTES de pedirle un cambio grande a Claude, guarda con git commit. Es tu punto de guardado:
+git status
+git add .
+git commit -m "Punto de guardado antes de pedirle un cambio a Claude"
+# Si el cambio sale mal: git restore . (descarta lo que no guardaste) o git revert HEAD (si ya lo guardaste). Mira siempre git status y git diff antes.
+
+==================================================
+8. LIMPIAR Y GUARDAR LA REGLA
+==================================================
+git switch main
+git branch -D prueba-deshacer
+# Deberias ver: Eliminada la rama prueba-deshacer (era ...)
+git status
+# nothing to commit, working tree clean
+./verificar.sh
+# TODO EN ORDEN (35 passed). Quedo todo como antes.
+# Abre CLAUDE.md y, en la lista de "## Reglas", justo debajo de la linea de "Cada video del curso deja un commit...", agrega esta linea:
+#   - Antes de pedirle a Claude un cambio de varios archivos: guardar con `git commit` (el punto de guardado). Si sale mal, volver atrás con Git: `git restore` para lo que no guardaste, `git revert` para un commit. Nunca `git reset --hard` ni `git restore .` sin mirar antes `git status` y `git diff`.
+git add .
+git commit -m "Video 24: regla de Git como red de seguridad"
+git tag video-24
+
+==================================================
+9. SI ALGO SALE MAL
+==================================================
+# Escribiste git restore y no pasa nada -> el archivo no tenia cambios sin guardar; mira git status.
+# git restore ... error: pathspec 'archivo' did not match -> el nombre esta mal escrito; copialo de git status.
+# git revert dice "tu arbol de trabajo tiene cambios" -> guarda o descarta primero tus cambios (git commit o git restore), y repite.
+# Ya no recuerdas las letras de un commit -> git reflog (o git log --oneline).
+# Hiciste git reset --hard por error -> git reflog, busca el punto anterior y git reset --hard HEAD@{numero}. Solo sirve para lo que YA habias guardado con commit; lo que nunca guardaste no vuelve.
+# git stash pop tiene conflicto -> Git te lo dice y NO borra el cajon: resuelve el archivo o usa git restore y vuelve a intentar.
+
+==================================================
+TU PRACTICA
+==================================================
+# 1. Crea la rama prueba-deshacer. Rompe la plantilla base, mira git diff y vuelve atras con git restore.
+# 2. Borra paginas/views.py y recuperalo con git restore.
+# 3. Guarda un commit malo, miralo en git log y deshazlo con git revert. Anota que paso con el historial.
+# 4. Guarda otro commit malo, borralo con git reset --hard HEAD~1 y recuperalo con git reflog.
+# 5. Haz un cambio a medias, guardalo con git stash y traelo de vuelta con git stash pop.
+# 6. Pide a Claude (dentro de Claude) un cambio pequeno en una rama de prueba y desharlo despues con git. Antes de pedirlo, haz un commit de punto de guardado.
+
+==================================================
+SIGUIENTE VIDEO
+==================================================
+# Video 25: formularios y validacion: recibir datos con seguridad.
