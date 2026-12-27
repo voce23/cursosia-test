@@ -1,20 +1,8 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ nombre_sitio }}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1rem; color: #1d1b34; }
-    h1 { font-size: 2.5rem; margin-bottom: 0.25rem; }
-    .lema { font-size: 1.25rem; color: #5b5780; }
-    a { color: #2f6bff; }
-  </style>
-</head>
-<body>
+{% extends "base.html" %}
+
+{% block contenido %}
   <h1>{{ nombre_sitio }}</h1>
   <p class="lema">{{ lema }}</p>
   <p>Muy pronto vas a ver aquí el catálogo de cursos.</p>
   <p><a href="{% url 'paginas:acerca' %}">¿Qué es {{ nombre_sitio }}?</a></p>
-</body>
-</html>
+{% endblock %}

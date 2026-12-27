@@ -1,0 +1,61 @@
+/* Estilos de todo el sitio. Se escriben una sola vez y los usan todas las páginas. */
+:root {
+  --color-texto: #1d1b34;
+  --color-suave: #5b5780;
+  --color-marca: #2f6bff;
+  --color-fondo: #f6f7fb;
+  --color-borde: #e3e5f0;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.6;
+  color: var(--color-texto);
+  background: var(--color-fondo);
+}
+
+a { color: var(--color-marca); }
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  background: #fff;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-texto);
+  text-decoration: none;
+}
+
+.menu { display: flex; gap: 1.25rem; }
+.menu a { color: var(--color-suave); text-decoration: none; font-weight: 600; }
+.menu a:hover { color: var(--color-marca); }
+
+.contenido {
+  max-width: 40rem;
+  margin: 2.5rem auto;
+  padding: 0 1.5rem;
+}
+
+h1 { font-size: 2.25rem; margin: 0 0 0.25rem; }
+.lema { font-size: 1.25rem; color: var(--color-suave); }
+
+.pie {
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--color-suave);
+  font-size: 0.9rem;
+}

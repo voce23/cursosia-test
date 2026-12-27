@@ -1,0 +1,30 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{{ nombre_sitio }}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
+</head>
+<body>
+  <header class="cabecera">
+    <a class="marca" href="{% url 'paginas:inicio' %}">
+      <img src="{% static 'img/logo.svg' %}" alt="" width="36" height="36">
+      <span>{{ nombre_sitio }}</span>
+    </a>
+    <nav class="menu">
+      <a href="{% url 'paginas:inicio' %}">Inicio</a>
+      <a href="{% url 'paginas:acerca' %}">Acerca de</a>
+    </nav>
+  </header>
+
+  <main class="contenido">
+    {% block contenido %}{% endblock %}
+  </main>
+
+  <footer class="pie">
+    <p>{{ nombre_sitio }} · Cursos en línea, a tu ritmo.</p>
+  </footer>
+</body>
+</html>

@@ -36,6 +36,7 @@ python -m pytest                # las pruebas deben pasar
 ```
 
 ## Estado
+- `video-20`: plantilla base (`templates/base.html`, con `{% extends %}` y `{% block %}`) y archivos estáticos (`static/`, `STATICFILES_DIRS`, `{% static %}`); `STATIC_ROOT` y `collectstatic` listos para publicar. 14 pruebas con pytest.
 - `video-19`: app `paginas` con la página de inicio (`/`) y `acerca/`: URLs con nombre (`paginas:inicio`, `paginas:acerca`), vistas con `render` y plantillas. 8 pruebas con pytest.
 - `video-18`: proyecto Django 6 (`config/`), app `cuentas` con usuario propio, ajustes desde `.env` (python-decouple), PostgreSQL, `pytest` con 3 pruebas. La app se ve en http://127.0.0.1:8000.
 - `video-17`: requisitos y plan por etapas en `docs/PLAN.md`, hecho con plan mode. Sin cambios de código.

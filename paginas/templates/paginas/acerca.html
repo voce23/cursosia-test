@@ -1,18 +1,9 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Acerca de {{ nombre_sitio }}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1rem; color: #1d1b34; }
-    h1 { font-size: 2rem; }
-    a { color: #2f6bff; }
-  </style>
-</head>
-<body>
+{% extends "base.html" %}
+
+{% block titulo %}Acerca de {{ nombre_sitio }}{% endblock %}
+
+{% block contenido %}
   <h1>Acerca de {{ nombre_sitio }}</h1>
   <p>{{ nombre_sitio }} es una plataforma de cursos en línea: cada lección tiene su video, su texto y su guía para descargar.</p>
   <p><a href="{% url 'paginas:inicio' %}">Volver al inicio</a></p>
-</body>
-</html>
+{% endblock %}

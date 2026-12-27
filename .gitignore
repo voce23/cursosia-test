@@ -10,3 +10,5 @@ db.sqlite3
 media/
 # editor
 .vscode/
+# archivos estáticos recogidos para publicar (se generan con collectstatic)
+staticfiles/
