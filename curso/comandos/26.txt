@@ -1,0 +1,390 @@
+COMANDOS DEL VIDEO 26: CUENTAS (registro, inicio de sesion y salida, con seguridad)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 27 de diciembre de 2026 con Python 3.13.5, Django 6.0.11 y PostgreSQL 17.11 en Debian 13. Los textos de los mensajes cambian con la version y el idioma de tu sistema. Este curso es independiente y no es material oficial de Anthropic ni de Django.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones o el CONTENIDO de un archivo: no las copies a la terminal. Para los archivos, copia el texto (sin el "#   " del principio) dentro del archivo, con tu editor.
+- Todo se hace dentro de la carpeta lms, con el entorno virtual activo (source .venv/bin/activate).
+- Las partes del navegador (hacer clic, escribir en un formulario) se describen con # porque no son comandos.
+
+==================================================
+0. ANTES DE EMPEZAR
+==================================================
+sudo systemctl start postgresql
+python comprobar_bd.py
+python -m pytest
+# Deberias ver: 48 passed (el proyecto del video 25, sano).
+git status
+# Deberias ver: nothing to commit, working tree clean (tu punto de guardado, como aprendiste en el video 24).
+
+==================================================
+1. PRIMER PASO: EL FORMULARIO DE REGISTRO
+==================================================
+# Crea el archivo cuentas/forms.py con este contenido:
+#   from django import forms
+#   from django.contrib.auth.forms import UserCreationForm
+#
+#   from .models import Usuario
+#
+#
+#   class RegistroForm(UserCreationForm):
+#       """Crear una cuenta: nombre de usuario, correo y contraseña (dos veces). Django revisa la contraseña."""
+#
+#       email = forms.EmailField(label="Correo electrónico")
+#
+#       class Meta:
+#           model = Usuario
+#           fields = ("username", "email")
+#
+#       def clean_email(self):
+#           email = self.cleaned_data["email"].strip().lower()
+#           if Usuario.objects.filter(email__iexact=email).exists():
+#               raise forms.ValidationError("Ya existe una cuenta con ese correo.")
+#           return email
+
+==================================================
+2. SEGUNDO PASO: LAS VISTAS
+==================================================
+# Reemplaza el contenido de cuentas/views.py con:
+#   from django.contrib import messages
+#   from django.contrib.auth import login
+#   from django.contrib.auth.decorators import login_required
+#   from django.shortcuts import redirect, render
+#
+#   from paginas.views import textos_del_sitio
+#
+#   from .forms import RegistroForm
+#
+#
+#   def registro(request):
+#       if request.user.is_authenticated:
+#           return redirect("paginas:inicio")
+#       if request.method == "POST":
+#           formulario = RegistroForm(request.POST)
+#           if formulario.is_valid():
+#               usuario = formulario.save()  # la contraseña se guarda cifrada (hash), nunca tal cual
+#               login(request, usuario)
+#               messages.success(request, f"¡Bienvenido, {usuario.username}! Tu cuenta está lista.")
+#               return redirect("paginas:inicio")
+#       else:
+#           formulario = RegistroForm()
+#       return render(request, "cuentas/registro.html", {**textos_del_sitio(), "formulario": formulario})
+#
+#
+#   @login_required
+#   def mi_cuenta(request):
+#       return render(request, "cuentas/mi_cuenta.html", textos_del_sitio())
+
+==================================================
+3. TERCER PASO: LAS DIRECCIONES Y LOS AJUSTES
+==================================================
+# Crea el archivo cuentas/urls.py con este contenido:
+#   from django.contrib.auth import views as vistas_de_django
+#   from django.urls import path
+#
+#   from . import views
+#
+#   app_name = "cuentas"
+#
+#   urlpatterns = [
+#       path("registro/", views.registro, name="registro"),
+#       path("entrar/", vistas_de_django.LoginView.as_view(template_name="cuentas/entrar.html"), name="entrar"),
+#       path("salir/", vistas_de_django.LogoutView.as_view(), name="salir"),
+#       path("cuenta/", views.mi_cuenta, name="mi_cuenta"),
+#   ]
+# En config/urls.py, ANTES de la linea de paginas.urls, agrega:
+#     path('', include('cuentas.urls')),
+# En config/settings.py, justo debajo de la linea AUTH_USER_MODEL = 'cuentas.Usuario', agrega:
+#   LOGIN_URL = 'cuentas:entrar'
+#   LOGIN_REDIRECT_URL = 'paginas:inicio'
+#   LOGOUT_REDIRECT_URL = 'paginas:inicio'
+
+==================================================
+4. CUARTO PASO: LAS PLANTILLAS
+==================================================
+# Crea la carpeta cuentas/templates/cuentas/ y, dentro, estos tres archivos.
+mkdir -p cuentas/templates/cuentas
+# Crea el archivo cuentas/templates/cuentas/registro.html con este contenido:
+#   {% extends "base.html" %}
+#
+#   {% block titulo %}Crear cuenta · {{ nombre_sitio }}{% endblock %}
+#
+#   {% block contenido %}
+#     <h1>Crear cuenta</h1>
+#     <p>Con tu cuenta podrás inscribirte en los cursos y seguir tu progreso.</p>
+#
+#     <form method="post" class="formulario" novalidate>
+#       {% csrf_token %}
+#       {% for campo in formulario %}
+#         <div class="campo{% if campo.errors %} con-error{% endif %}">
+#           {{ campo.label_tag }}
+#           {{ campo }}
+#           {% if campo.help_text %}<p class="ayuda">{{ campo.help_text|safe }}</p>{% endif %}
+#           {% for error in campo.errors %}<p class="error">{{ error }}</p>{% endfor %}
+#         </div>
+#       {% endfor %}
+#       <button type="submit" class="boton">Crear mi cuenta</button>
+#     </form>
+#     <p>¿Ya tienes cuenta? <a href="{% url 'cuentas:entrar' %}">Entra aquí</a>.</p>
+#   {% endblock %}
+# Crea el archivo cuentas/templates/cuentas/entrar.html con este contenido:
+#   {% extends "base.html" %}
+#
+#   {% block titulo %}Entrar · {{ nombre_sitio }}{% endblock %}
+#
+#   {% block contenido %}
+#     <h1>Entrar</h1>
+#
+#     <form method="post" class="formulario" novalidate>
+#       {% csrf_token %}
+#       {% if form.non_field_errors %}
+#         {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
+#       {% endif %}
+#       {% for campo in form %}
+#         <div class="campo{% if campo.errors %} con-error{% endif %}">
+#           {{ campo.label_tag }}
+#           {{ campo }}
+#           {% for error in campo.errors %}<p class="error">{{ error }}</p>{% endfor %}
+#         </div>
+#       {% endfor %}
+#       <input type="hidden" name="next" value="{{ next }}">
+#       <button type="submit" class="boton">Entrar</button>
+#     </form>
+#     <p>¿No tienes cuenta? <a href="{% url 'cuentas:registro' %}">Créala aquí</a>.</p>
+#   {% endblock %}
+# Crea el archivo cuentas/templates/cuentas/mi_cuenta.html con este contenido:
+#   {% extends "base.html" %}
+#
+#   {% block titulo %}Mi cuenta · {{ nombre_sitio }}{% endblock %}
+#
+#   {% block contenido %}
+#     <h1>Mi cuenta</h1>
+#     <p>Usuario: <strong>{{ user.username }}</strong></p>
+#     <p>Correo: <strong>{{ user.email }}</strong></p>
+#   {% endblock %}
+# En templates/base.html, reemplaza el enlace "Contacto" del menu por este bloque (el enlace sigue, y se agrega lo de la sesion):
+#       <a href="{% url 'paginas:contacto' %}">Contacto</a>
+#       {% if user.is_authenticated %}
+#         <a href="{% url 'cuentas:mi_cuenta' %}">{{ user.username }}</a>
+#         <form method="post" action="{% url 'cuentas:salir' %}" class="salir">{% csrf_token %}<button type="submit">Salir</button></form>
+#       {% else %}
+#         <a href="{% url 'cuentas:entrar' %}">Entrar</a>
+#         <a href="{% url 'cuentas:registro' %}">Crear cuenta</a>
+#       {% endif %}
+# Agrega AL FINAL de static/css/estilos.css este contenido:
+#   .ayuda { margin: 0.25rem 0 0; color: var(--color-suave); font-size: 0.85rem; }
+#   .ayuda ul { margin: 0.25rem 0 0; padding-left: 1.25rem; }
+#   .menu .salir { display: inline; margin: 0; }
+#   .menu .salir button { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--color-suave); cursor: pointer; }
+#   .menu .salir button:hover { color: var(--color-marca); }
+python manage.py check
+# Deberias ver: System check identified no issues (0 silenced).
+
+==================================================
+5. QUINTO PASO: PROBARLO EN EL NAVEGADOR
+==================================================
+python manage.py runserver
+# Abre http://127.0.0.1:8000/ . El menu dice "Entrar" y "Crear cuenta".
+# Prueba 1 (contrasena debil): en "Crear cuenta" escribe un usuario, un correo y la contrasena 12345678 (dos veces). Aparecen los avisos: demasiado corta/comun, solo numeros...
+# Prueba 2 (todo bien): usuario, correo y una contrasena larga y unica (dos veces). Entras solo y el menu muestra tu nombre y "Salir". Arriba: "¡Bienvenido, ...! Tu cuenta esta lista."
+# Prueba 3: pulsa "Salir". El menu vuelve a "Entrar" y "Crear cuenta".
+# Prueba 4: abre http://127.0.0.1:8000/cuenta/ sin sesion. Te manda a /entrar/?next=/cuenta/ (el "?next=" recuerda a donde ibas).
+# Prueba 5: escribe una contrasena equivocada. El aviso NO dice si fallo el usuario o la contrasena (asi no se le ayuda a un atacante).
+# Prueba 6: entra bien. Vas directo a /cuenta/ (donde querias ir) y ves tu usuario y tu correo.
+# Control + C detiene el servidor.
+
+==================================================
+6. SEXTO PASO: ¿CÓMO SE GUARDA LA CONTRASEÑA? (míralo tú)
+==================================================
+python manage.py dbshell
+# Dentro de psql escribe (todo en una linea):
+SELECT username, left(password, 36) FROM cuentas_usuario;
+# Deberias ver tu usuario y algo como: pbkdf2_sha256$1200000$... . NO es tu contrasena: es un "hash", una huella que no se puede revertir. Salir de psql:
+\q
+# Salir (Salir) debe ser un POST: un enlace cualquiera no puede cerrar tu sesion. Compruebalo con el servidor encendido, en otra terminal:
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/salir/
+# Deberias ver: 405 (metodo no permitido: solo acepta POST).
+
+==================================================
+7. SEPTIMO PASO: LAS PRUEBAS
+==================================================
+python -m pytest
+# Deberias ver: 48 passed (nada se rompio).
+# Crea el archivo tests/test_cuentas.py con este contenido:
+#   import pytest
+#   from django.contrib.auth import get_user_model
+#   from django.test import Client
+#
+#   pytestmark = pytest.mark.django_db
+#
+#   Usuario = get_user_model()
+#   CLAVE = "una-clave-larga-y-rara-2026"
+#   DATOS = {"username": "ana", "email": "ana@example.com", "password1": CLAVE, "password2": CLAVE}
+#
+#
+#   def crear_ana():
+#       return Usuario.objects.create_user(username="ana", email="ana@example.com", password=CLAVE)
+#
+#
+#   def test_la_pagina_de_registro_carga_con_sus_campos(client):
+#       respuesta = client.get("/registro/")
+#       html = respuesta.content.decode()
+#       assert respuesta.status_code == 200
+#       for campo in ("username", "email", "password1", "password2"):
+#           assert f'name="{campo}"' in html
+#       assert 'name="csrfmiddlewaretoken"' in html
+#
+#
+#   def test_un_registro_valido_crea_la_cuenta_y_entra_solo(client):
+#       respuesta = client.post("/registro/", DATOS)
+#       assert respuesta.status_code == 302 and respuesta["Location"] == "/"
+#       ana = Usuario.objects.get(username="ana")
+#       assert ana.email == "ana@example.com"
+#       assert client.session["_auth_user_id"] == str(ana.pk)
+#       assert "¡Bienvenido, ana!" in client.get("/").content.decode()
+#
+#
+#   def test_la_contrasena_se_guarda_cifrada_y_nunca_tal_cual(client):
+#       client.post("/registro/", DATOS)
+#       ana = Usuario.objects.get(username="ana")
+#       assert ana.password != CLAVE
+#       assert ana.password.startswith("pbkdf2_sha256$")
+#       assert ana.check_password(CLAVE)
+#
+#
+#   def test_el_menu_cambia_segun_la_sesion(client):
+#       anonimo = client.get("/").content.decode()
+#       assert "Entrar" in anonimo and "Crear cuenta" in anonimo and "Salir" not in anonimo
+#       client.post("/registro/", DATOS)
+#       con_sesion = client.get("/").content.decode()
+#       assert ">ana</a>" in con_sesion and "Salir" in con_sesion and "Crear cuenta" not in con_sesion
+#
+#
+#   def test_las_contrasenas_distintas_se_rechazan(client):
+#       html = client.post("/registro/", {**DATOS, "password2": "otra-distinta-1234"}).content.decode()
+#       assert 'class="error"' in html
+#       assert Usuario.objects.count() == 0
+#
+#
+#   @pytest.mark.parametrize("clave", ["corta1", "password", "1234567890", "anaquispe-2026"])
+#   def test_una_contrasena_debil_se_rechaza(client, clave):
+#       # corta, muy común, solo números, y parecida al nombre de usuario
+#       datos = {**DATOS, "username": "anaquispe", "password1": clave, "password2": clave}
+#       html = client.post("/registro/", datos).content.decode()
+#       assert 'class="error"' in html
+#       assert Usuario.objects.count() == 0
+#
+#
+#   def test_un_nombre_de_usuario_repetido_se_rechaza(client):
+#       crear_ana()
+#       html = client.post("/registro/", {**DATOS, "email": "otra@example.com"}).content.decode()
+#       assert 'class="error"' in html
+#       assert Usuario.objects.count() == 1
+#
+#
+#   def test_un_correo_repetido_se_rechaza_aunque_cambien_las_mayusculas(client):
+#       crear_ana()
+#       html = client.post("/registro/", {**DATOS, "username": "ana2", "email": "ANA@Example.com"}).content.decode()
+#       assert "Ya existe una cuenta con ese correo." in html
+#       assert Usuario.objects.count() == 1
+#
+#
+#   def test_quien_ya_tiene_sesion_no_ve_el_registro(client):
+#       crear_ana()
+#       client.login(username="ana", password=CLAVE)
+#       assert client.get("/registro/").status_code == 302
+#
+#
+#   def test_se_puede_entrar_con_la_contrasena_correcta(client):
+#       crear_ana()
+#       respuesta = client.post("/entrar/", {"username": "ana", "password": CLAVE})
+#       assert respuesta.status_code == 302 and respuesta["Location"] == "/"
+#       assert "_auth_user_id" in client.session
+#
+#
+#   def test_una_contrasena_equivocada_no_dice_si_el_usuario_existe(client):
+#       crear_ana()
+#       existente = client.post("/entrar/", {"username": "ana", "password": "equivocada-0000"})
+#       inexistente = client.post("/entrar/", {"username": "nadie", "password": "equivocada-0000"})
+#       assert "_auth_user_id" not in client.session
+#
+#       def error(r):
+#           html = r.content.decode()
+#           return html[html.index('class="error"'):].split("</p>")[0]
+#
+#       assert existente.status_code == inexistente.status_code == 200
+#       assert error(existente) == error(inexistente)  # el mismo mensaje en los dos casos
+#
+#
+#   def test_despues_de_entrar_vuelve_a_la_pagina_pedida_pero_nunca_a_otro_sitio(client):
+#       crear_ana()
+#       ok = client.post("/entrar/?next=/cuenta/", {"username": "ana", "password": CLAVE, "next": "/cuenta/"})
+#       assert ok["Location"] == "/cuenta/"
+#       client.post("/salir/")
+#       ajeno = client.post("/entrar/", {"username": "ana", "password": CLAVE, "next": "https://sitio-malo.example/"})
+#       assert ajeno["Location"] == "/"
+#
+#
+#   def test_salir_es_un_post_y_cierra_la_sesion(client):
+#       crear_ana()
+#       client.login(username="ana", password=CLAVE)
+#       assert client.get("/salir/").status_code == 405  # un enlace cualquiera no puede cerrar tu sesión
+#       respuesta = client.post("/salir/")
+#       assert respuesta.status_code == 302 and respuesta["Location"] == "/"
+#       assert "_auth_user_id" not in client.session
+#
+#
+#   def test_mi_cuenta_pide_iniciar_sesion(client):
+#       respuesta = client.get("/cuenta/")
+#       assert respuesta.status_code == 302 and respuesta["Location"] == "/entrar/?next=/cuenta/"
+#       crear_ana()
+#       client.login(username="ana", password=CLAVE)
+#       html = client.get("/cuenta/").content.decode()
+#       assert "ana@example.com" in html and "<strong>ana</strong>" in html
+#
+#
+#   def test_sin_el_token_csrf_no_se_puede_entrar():
+#       crear_ana()
+#       respuesta = Client(enforce_csrf_checks=True).post("/entrar/", {"username": "ana", "password": CLAVE})
+#       assert respuesta.status_code == 403
+python -m pytest
+# Deberias ver: 66 passed (48 de antes y 18 nuevas).
+./verificar.sh
+# TODO EN ORDEN.
+
+==================================================
+8. OCTAVO PASO: GUARDAR
+==================================================
+git status
+# Deberias ver (M): settings.py, urls.py (config), views.py (cuentas), estilos.css, base.html; y nuevos (??): forms.py, urls.py (cuentas), templates/ y tests/test_cuentas.py
+git add .
+git commit -m "Video 26: registro, entrada y salida de cuentas"
+git tag video-26
+
+==================================================
+9. SI ALGO SALE MAL
+==================================================
+# NoReverseMatch: Reverse for 'entrar' not found -> falta la linea path('', include('cuentas.urls')) en config/urls.py, o el app_name = "cuentas" en cuentas/urls.py.
+# TemplateDoesNotExist: cuentas/registro.html -> la carpeta debe ser cuentas/templates/cuentas/ (dos veces "cuentas").
+# 405 (metodo no permitido) al pulsar Salir -> Salir debe ser un formulario con method="post", no un enlace.
+# CSRF verification failed -> falta {% csrf_token %} dentro del formulario.
+# Despues de entrar, vas a una pagina que no existe (404) -> revisa LOGIN_REDIRECT_URL en settings.py.
+# "Ya existe una cuenta con ese correo" -> ese correo ya esta registrado (no importan las mayusculas).
+# Se te olvido la contrasena de tu usuario de prueba -> python manage.py changepassword TU_USUARIO
+# connection refused -> PostgreSQL apagado: sudo systemctl start postgresql
+
+==================================================
+TU PRACTICA
+==================================================
+# 1. Crea el formulario, las vistas, las direcciones, los ajustes y las plantillas.
+# 2. Haz las pruebas del navegador (contrasena debil, todo bien, salir, /cuenta/ sin sesion, contrasena equivocada, entrar bien) y anota lo que dice cada una.
+# 3. Mira con dbshell como se guarda la contrasena y anota como empieza.
+# 4. Comprueba con curl que GET /salir/ da 405.
+# 5. Corre ./verificar.sh y anota cuantas pruebas pasan (66).
+# 6. Pide a Claude (dentro de Claude): "Agrega la pagina 'Cambiar contrasena' (con PasswordChangeView) en /cuenta/contrasena/, con su plantilla, su enlace en Mi cuenta y sus pruebas. Corre ./verificar.sh y pegame la salida tal cual." Revisa su cambio con git diff.
+
+==================================================
+SIGUIENTE VIDEO
+==================================================
+# Video 27: cursos, modulos y lecciones (el modelo de datos).
