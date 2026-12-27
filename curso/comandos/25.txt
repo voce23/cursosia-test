@@ -1,0 +1,342 @@
+COMANDOS DEL VIDEO 25: FORMULARIOS Y VALIDACION (recibir datos con seguridad: un formulario de contacto con sus reglas)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 27 de diciembre de 2026 con Python 3.13.5, Django 6.0.11 y PostgreSQL 17.11 en Debian 13. Los textos de los mensajes cambian con la version y el idioma de tu sistema. Este curso es independiente y no es material oficial de Anthropic ni de Django.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones o el CONTENIDO de un archivo: no las copies a la terminal. Para los archivos, copia el texto (sin el "#   " del principio) dentro del archivo, con tu editor.
+- Todo se hace dentro de la carpeta lms, con el entorno virtual activo (source .venv/bin/activate).
+- Las partes del navegador (hacer clic, escribir en un formulario) se describen con # porque no son comandos.
+
+==================================================
+0. ANTES DE EMPEZAR
+==================================================
+# PostgreSQL encendido (si te reiniciaste, puede estar apagado):
+sudo systemctl start postgresql
+python comprobar_bd.py
+python -m pytest
+# Deberias ver: 35 passed (el proyecto del video 24, sano).
+git status
+# Deberias ver: nothing to commit, working tree clean (todo guardado). Si no, guarda primero con git add . y git commit.
+# Regla del video 24: antes de un cambio grande, un commit de punto de guardado (ya lo tienes: el estado esta limpio).
+
+==================================================
+1. PRIMER PASO: EL MODELO (donde se guardan los mensajes)
+==================================================
+# Agrega AL FINAL del archivo paginas/models.py este contenido (deja dos lineas en blanco antes):
+#   class MensajeContacto(models.Model):
+#       """Un mensaje que alguien envió desde la página de contacto."""
+#
+#       nombre = models.CharField("nombre", max_length=80)
+#       correo = models.EmailField("correo electrónico")
+#       mensaje = models.TextField("mensaje", max_length=2000)
+#       creado = models.DateTimeField("recibido el", auto_now_add=True)
+#       leido = models.BooleanField("leído", default=False)
+#
+#       class Meta:
+#           ordering = ["-creado"]
+#           verbose_name = "mensaje de contacto"
+#           verbose_name_plural = "mensajes de contacto"
+#
+#       def __str__(self):
+#           return f"{self.nombre}: {self.mensaje[:40]}"
+python manage.py makemigrations paginas
+# Deberias ver: paginas/migrations/0003_mensajecontacto.py y + Create model MensajeContacto
+python manage.py migrate
+# Deberias ver: Applying paginas.0003_mensajecontacto... OK
+
+==================================================
+2. SEGUNDO PASO: EL FORMULARIO (con sus reglas)
+==================================================
+# Crea el archivo paginas/forms.py con este contenido:
+#   from django import forms
+#
+#   from .models import MensajeContacto
+#
+#
+#   class ContactoForm(forms.ModelForm):
+#       """El formulario de contacto: Django arma los campos desde el modelo y valida lo que llega."""
+#
+#       class Meta:
+#           model = MensajeContacto
+#           fields = ["nombre", "correo", "mensaje"]
+#           widgets = {"mensaje": forms.Textarea(attrs={"rows": 6})}
+#
+#       def clean_mensaje(self):
+#           mensaje = self.cleaned_data["mensaje"].strip()
+#           if len(mensaje) < 10:
+#               raise forms.ValidationError("Escribe un mensaje un poco más largo (al menos 10 letras).")
+#           return mensaje
+
+==================================================
+3. TERCER PASO: LA VISTA Y LA DIRECCION
+==================================================
+# En paginas/views.py, cambia las dos primeras lineas de importacion para que queden asi:
+#   from django.contrib import messages
+#   from django.shortcuts import redirect, render
+#
+#   from .forms import ContactoForm
+#   from .models import AjustesSitio
+# Y agrega AL FINAL de paginas/views.py este contenido:
+#   def contacto(request):
+#       if request.method == "POST":
+#           formulario = ContactoForm(request.POST)
+#           if formulario.is_valid():
+#               formulario.save()
+#               messages.success(request, "¡Gracias! Recibimos tu mensaje.")
+#               return redirect("paginas:contacto")  # evita que al recargar se envíe dos veces
+#       else:
+#           formulario = ContactoForm()
+#       return render(request, "paginas/contacto.html", {**textos_del_sitio(), "formulario": formulario})
+# En paginas/urls.py, justo debajo de la linea de "acerca/", agrega:
+#       path("contacto/", views.contacto, name="contacto"),
+
+==================================================
+4. CUARTO PASO: LA PLANTILLA, EL MENU Y LOS AVISOS
+==================================================
+# Crea el archivo paginas/templates/paginas/contacto.html con este contenido:
+#   {% extends "base.html" %}
+#
+#   {% block titulo %}Contacto · {{ nombre_sitio }}{% endblock %}
+#
+#   {% block contenido %}
+#     <h1>Contacto</h1>
+#     <p>¿Tienes una pregunta? Escríbenos y te respondemos.</p>
+#
+#     <form method="post" class="formulario" novalidate>
+#       {% csrf_token %}
+#       {% for campo in formulario %}
+#         <div class="campo{% if campo.errors %} con-error{% endif %}">
+#           {{ campo.label_tag }}
+#           {{ campo }}
+#           {% for error in campo.errors %}<p class="error">{{ error }}</p>{% endfor %}
+#         </div>
+#       {% endfor %}
+#       <button type="submit" class="boton">Enviar mensaje</button>
+#     </form>
+#   {% endblock %}
+# En templates/base.html, debajo de la linea del enlace "Acerca de", agrega:
+#       <a href="{% url 'paginas:contacto' %}">Contacto</a>
+# Y en el mismo archivo, justo debajo de <main class="contenido">, agrega:
+#       {% if messages %}
+#         <ul class="avisos">
+#           {% for aviso in messages %}<li class="aviso {{ aviso.tags }}">{{ aviso }}</li>{% endfor %}
+#         </ul>
+#       {% endif %}
+# Agrega AL FINAL de static/css/estilos.css este contenido:
+#   .avisos { list-style: none; margin: 0 0 1.5rem; padding: 0; }
+#   .aviso { padding: 0.75rem 1rem; border-radius: 0.5rem; background: #e7f8ee; border: 1px solid #b6e8c9; color: #14532d; font-weight: 600; }
+#
+#   .formulario { display: grid; gap: 1rem; margin-top: 1.5rem; }
+#   .campo label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+#   .campo input, .campo textarea {
+#     width: 100%;
+#     padding: 0.6rem 0.75rem;
+#     border: 1px solid var(--color-borde);
+#     border-radius: 0.5rem;
+#     font: inherit;
+#     background: #fff;
+#   }
+#   .campo.con-error input, .campo.con-error textarea { border-color: #c62828; }
+#   .error { margin: 0.25rem 0 0; color: #c62828; font-size: 0.9rem; font-weight: 600; }
+#   .boton {
+#     justify-self: start;
+#     padding: 0.6rem 1.25rem;
+#     border: 0;
+#     border-radius: 0.5rem;
+#     background: var(--color-marca);
+#     color: #fff;
+#     font: inherit;
+#     font-weight: 700;
+#     cursor: pointer;
+#   }
+python manage.py check
+# Deberias ver: System check identified no issues (0 silenced).
+
+==================================================
+5. QUINTO PASO: PROBARLO EN EL NAVEGADOR
+==================================================
+python manage.py runserver
+# Abre http://127.0.0.1:8000/contacto/ . Veras un formulario con tres campos y el boton "Enviar mensaje".
+# Prueba 1: pulsa "Enviar mensaje" con todo VACIO. Aparece "Este campo es obligatorio." debajo de cada campo.
+# Prueba 2: escribe un correo mal ("ana-arroba-example"). Aparece el error del correo y lo que ya escribiste se conserva.
+# Prueba 3: un mensaje muy corto ("Hola"). Aparece "Escribe un mensaje un poco más largo (al menos 10 letras)."
+# Prueba 4: llena todo bien y envia. Vuelves a la pagina con el aviso verde "¡Gracias! Recibimos tu mensaje." Recarga la pagina (F5): el aviso ya no sale y NO se envia dos veces.
+# Control + C detiene el servidor.
+
+==================================================
+6. SEXTO PASO: LA SEGURIDAD, COMPROBADA (el token CSRF)
+==================================================
+python manage.py runserver
+# En OTRA terminal (con el entorno activo), intenta enviar el formulario SIN el token, como lo haria un programa malicioso:
+curl -s -o /dev/null -w "%{http_code}\n" -X POST http://127.0.0.1:8000/contacto/ -d "nombre=x&correo=a@b.com&mensaje=un mensaje largo de prueba"
+# Deberias ver: 403 (prohibido). Django rechaza los envios que no traen el token secreto de tu formulario.
+# Control + C detiene el servidor.
+
+==================================================
+7. SEPTIMO PASO: LOS MENSAJES EN EL PANEL DEL DUENO
+==================================================
+# Agrega AL FINAL de paginas/admin.py este contenido, y cambia el import de modelos de la linea 5 por:  from .models import AjustesSitio, MensajeContacto
+#   @admin.register(MensajeContacto)
+#   class MensajeContactoAdmin(admin.ModelAdmin):
+#       """Los mensajes de contacto: se leen y se marcan como leídos, pero no se escriben aquí."""
+#
+#       list_display = ("nombre", "correo", "creado", "leido")
+#       list_filter = ("leido",)
+#       search_fields = ("nombre", "correo", "mensaje")
+#       readonly_fields = ("nombre", "correo", "mensaje", "creado")
+#
+#       def has_add_permission(self, request):
+#           return False
+python manage.py runserver
+# Entra a http://127.0.0.1:8000/admin/ con tu usuario del video 23 (si no lo tienes: python manage.py createsuperuser).
+# En "Páginas del sitio" aparece "Mensajes de contacto". Entra: ves la lista (nombre, correo, fecha, leido), un filtro por leidos y un buscador.
+# Abre un mensaje: solo puedes marcar la casilla "Leído"; lo demas se ve pero no se cambia. No hay boton para añadir mensajes a mano.
+
+==================================================
+8. OCTAVO PASO: LAS PRUEBAS
+==================================================
+python -m pytest
+# Deberias ver: 35 passed (nada se rompio).
+# Crea el archivo tests/test_contacto.py con este contenido:
+#   import pytest
+#   from django.test import Client
+#
+#   from paginas.models import MensajeContacto
+#
+#   pytestmark = pytest.mark.django_db
+#
+#   DATOS = {"nombre": "Ana Quispe", "correo": "ana@example.com", "mensaje": "Hola, quisiera saber cuándo abren las inscripciones."}
+#
+#
+#   def test_la_pagina_de_contacto_carga_con_su_formulario(client):
+#       respuesta = client.get("/contacto/")
+#       html = respuesta.content.decode()
+#       assert respuesta.status_code == 200
+#       assert "<title>Contacto · Cursosia</title>" in html
+#       for campo in ("nombre", "correo", "mensaje"):
+#           assert f'name="{campo}"' in html
+#       assert 'name="csrfmiddlewaretoken"' in html
+#       assert 'method="post"' in html
+#
+#
+#   def test_el_menu_tiene_el_enlace_a_contacto(client):
+#       assert 'href="/contacto/"' in client.get("/").content.decode()
+#
+#
+#   def test_un_mensaje_valido_se_guarda_y_se_agradece_una_sola_vez(client):
+#       respuesta = client.post("/contacto/", DATOS)
+#       assert respuesta.status_code == 302
+#       assert respuesta["Location"] == "/contacto/"
+#       assert MensajeContacto.objects.count() == 1
+#       assert "¡Gracias! Recibimos tu mensaje." in client.get("/contacto/").content.decode()
+#       assert "¡Gracias!" not in client.get("/contacto/").content.decode()
+#
+#
+#   def test_el_mensaje_se_guarda_sin_espacios_de_mas(client):
+#       client.post("/contacto/", {**DATOS, "mensaje": "   Hola, quiero más información   "})
+#       assert MensajeContacto.objects.get().mensaje == "Hola, quiero más información"
+#
+#
+#   def test_un_correo_mal_escrito_muestra_el_error_y_no_guarda(client):
+#       respuesta = client.post("/contacto/", {**DATOS, "correo": "ana-arroba-example"})
+#       html = respuesta.content.decode()
+#       assert respuesta.status_code == 200
+#       assert 'class="error"' in html
+#       assert MensajeContacto.objects.count() == 0
+#       assert 'value="Ana Quispe"' in html  # lo que ya escribió se conserva
+#
+#
+#   def test_un_mensaje_muy_corto_se_rechaza(client):
+#       html = client.post("/contacto/", {**DATOS, "mensaje": "Hola"}).content.decode()
+#       assert "Escribe un mensaje un poco más largo" in html
+#       assert MensajeContacto.objects.count() == 0
+#
+#
+#   def test_los_campos_vacios_dicen_que_son_obligatorios(client):
+#       html = client.post("/contacto/", {"nombre": "", "correo": "", "mensaje": ""}).content.decode()
+#       assert html.count("Este campo es obligatorio.") == 3
+#       assert MensajeContacto.objects.count() == 0
+#
+#
+#   def test_un_nombre_demasiado_largo_se_rechaza(client):
+#       html = client.post("/contacto/", {**DATOS, "nombre": "A" * 81}).content.decode()
+#       assert "80" in html and 'class="error"' in html
+#       assert MensajeContacto.objects.count() == 0
+#
+#
+#   def test_sin_el_token_csrf_el_envio_se_rechaza():
+#       cliente = Client(enforce_csrf_checks=True)
+#       respuesta = cliente.post("/contacto/", DATOS)
+#       assert respuesta.status_code == 403
+#       assert MensajeContacto.objects.count() == 0
+#
+#
+#   def test_el_html_que_escribe_la_gente_se_muestra_como_texto(client, admin_client):
+#       client.post("/contacto/", {**DATOS, "nombre": "<script>alert(1)</script>"})
+#       html = admin_client.get("/admin/paginas/mensajecontacto/").content.decode()
+#       assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
+#       assert "<script>alert(1)</script>" not in html
+#       mal = client.post("/contacto/", {"nombre": "<b>x</b>", "correo": "no", "mensaje": "corto"}).content.decode()
+#       assert "&lt;b&gt;x&lt;/b&gt;" in mal
+#
+#
+#   def test_los_mensajes_se_listan_del_mas_nuevo_al_mas_viejo():
+#       primero = MensajeContacto.objects.create(nombre="Uno", correo="a@example.com", mensaje="El primer mensaje")
+#       segundo = MensajeContacto.objects.create(nombre="Dos", correo="b@example.com", mensaje="El segundo mensaje")
+#       assert list(MensajeContacto.objects.all()) == [segundo, primero]
+#       assert str(segundo) == "Dos: El segundo mensaje"
+#
+#
+#   def test_el_panel_lista_los_mensajes_y_permite_marcarlos_como_leidos(admin_client):
+#       mensaje = MensajeContacto.objects.create(nombre="Ana", correo="ana@example.com", mensaje="Hola, tengo una pregunta")
+#       assert "Ana" in admin_client.get("/admin/paginas/mensajecontacto/").content.decode()
+#       respuesta = admin_client.post(f"/admin/paginas/mensajecontacto/{mensaje.pk}/change/", {"leido": "on"})
+#       assert respuesta.status_code == 302
+#       mensaje.refresh_from_db()
+#       assert mensaje.leido is True
+#       assert mensaje.nombre == "Ana"  # los demás campos no se pueden cambiar desde el panel
+#
+#
+#   def test_el_panel_no_deja_escribir_mensajes_a_mano(admin_client):
+#       assert admin_client.get("/admin/paginas/mensajecontacto/add/").status_code == 403
+python -m pytest
+# Deberias ver: 48 passed (35 de antes y 13 nuevas).
+./verificar.sh
+# Los cuatro pasos y al final: TODO EN ORDEN.
+
+==================================================
+9. NOVENO PASO: GUARDAR
+==================================================
+git status
+# Deberias ver (M): admin.py, models.py, urls.py, views.py, estilos.css, base.html; y nuevos (??): forms.py, contacto.html, migrations/0003_mensajecontacto.py y tests/test_contacto.py
+git add .
+git commit -m "Video 25: formulario de contacto con validacion"
+git tag video-25
+
+==================================================
+10. SI ALGO SALE MAL
+==================================================
+# "CSRF verification failed" (403) al enviar el formulario -> falta {% csrf_token %} dentro de <form method="post">.
+# NoReverseMatch: Reverse for 'contacto' not found -> falta la linea path("contacto/", ...) en paginas/urls.py, o su name="contacto".
+# TemplateDoesNotExist: paginas/contacto.html -> el archivo esta en otra carpeta: debe ser paginas/templates/paginas/contacto.html.
+# ImportError: cannot import name 'ContactoForm' -> falta paginas/forms.py o su nombre esta mal escrito.
+# ProgrammingError: no existe la relacion "paginas_mensajecontacto" -> falta python manage.py migrate.
+# El formulario se envia pero no se guarda nada y no hay errores -> revisa que la vista llame a formulario.save() y que el formulario sea valido.
+# Al recargar despues de enviar, el navegador pregunta si reenviar -> falta el redirect(...) despues de guardar.
+# connection refused -> PostgreSQL apagado: sudo systemctl start postgresql
+
+==================================================
+TU PRACTICA
+==================================================
+# 1. Crea el modelo, la migracion, el formulario, la vista, la direccion y la plantilla. Anota que dice showmigrations antes y despues.
+# 2. Haz las cuatro pruebas del navegador (vacio, correo mal, mensaje corto, todo bien) y anota los mensajes de error.
+# 3. Recarga despues de un envio correcto y comprueba que no se envia dos veces.
+# 4. Con curl, comprueba que un envio sin token da 403.
+# 5. Mira tus mensajes en el panel y marca uno como leido. Corre ./verificar.sh y anota cuantas pruebas pasan (48).
+# 6. Pide a Claude (dentro de Claude): "Agrega un campo opcional 'telefono' al formulario de contacto, con su validacion (solo numeros y +, de 7 a 15 caracteres), su migracion y sus pruebas. Corre ./verificar.sh y pegame la salida tal cual." Revisa su cambio con git diff.
+
+==================================================
+SIGUIENTE VIDEO
+==================================================
+# Video 26: cuentas, registro e inicio de sesion.

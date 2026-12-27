@@ -37,6 +37,7 @@ Los videos 1 a 11 son de preparación y conceptos (qué es Claude Code, instalac
 | 22 | Modelos y migraciones (la base de datos con PostgreSQL: tu primera tabla) | [guía](guias/22.md) | [comandos](comandos/22.txt) | — | `video-22` |
 | 23 | El panel de administración de Django (ya viene hecho) | [guía](guias/23.md) | [comandos](comandos/23.txt) | — | `video-23` |
 | 24 | Deshacer: Git como red de seguridad (equivocarte a propósito y volver atrás) | [guía](guias/24.md) | [comandos](comandos/24.txt) | — | `video-24` |
+| 25 | Formularios y validación (recibir datos con seguridad) | [guía](guias/25.md) | [comandos](comandos/25.txt) | — | `video-25` |
 
 ## Cómo seguirlo
 1. Mira el video, y abre su guía y su archivo de comandos.
