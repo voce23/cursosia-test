@@ -39,6 +39,7 @@ Los videos 1 a 11 son de preparación y conceptos (qué es Claude Code, instalac
 | 24 | Deshacer: Git como red de seguridad (equivocarte a propósito y volver atrás) | [guía](guias/24.md) | [comandos](comandos/24.txt) | — | `video-24` |
 | 25 | Formularios y validación (recibir datos con seguridad) | [guía](guias/25.md) | [comandos](comandos/25.txt) | — | `video-25` |
 | 26 | Cuentas (registro, inicio de sesión y salida, con seguridad) | [guía](guias/26.md) | [comandos](comandos/26.txt) | — | `video-26` |
+| 27 | Cursos, módulos y lecciones (el modelo de datos) | [guía](guias/27.md) | [comandos](comandos/27.txt) | — | `video-27` |
 
 ## Cómo seguirlo
 1. Mira el video, y abre su guía y su archivo de comandos.

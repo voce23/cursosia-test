@@ -1,0 +1,544 @@
+COMANDOS DEL VIDEO 27: CURSOS, MODULOS Y LECCIONES (el modelo de datos)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 27 de diciembre de 2026 con Python 3.13.5, Django 6.0.11 y PostgreSQL 17.11 en Debian 13. Los textos de los mensajes cambian con la version y el idioma; lo importante es que veas lo mismo en esencia.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones o el CONTENIDO de un archivo: no las copies a la terminal. Para los archivos, copia el texto (sin el "#   " del principio) y pegalo en el archivo.
+- Todo se hace dentro de la carpeta lms, con el entorno virtual activo (source .venv/bin/activate).
+- Las partes del navegador (hacer clic, escribir en un formulario) se describen con # porque no son comandos.
+
+==================================================
+0. ANTES DE EMPEZAR
+==================================================
+sudo systemctl start postgresql
+python comprobar_bd.py
+python -m pytest
+# Deberias ver: 66 passed (el proyecto del video 26, sano).
+git status
+# Deberias ver: nothing to commit, working tree clean (tu punto de guardado, como aprendiste en el video 24).
+
+==================================================
+1. PRIMER PASO: CREAR LA APP "cursos"
+==================================================
+python manage.py startapp cursos
+# Crea la carpeta cursos/ con varios archivos (models.py, admin.py, views.py, apps.py, tests.py y migrations/).
+# Abre config/settings.py y agrega 'cursos' AL FINAL de la lista INSTALLED_APPS, despues de 'paginas':
+#   'cuentas',
+#   'paginas',
+#   'cursos',
+# Reemplaza el contenido de cursos/apps.py con:
+#   from django.apps import AppConfig
+#
+#
+#   class CursosConfig(AppConfig):
+#       name = 'cursos'
+#       verbose_name = "Cursos"
+python manage.py check
+# Deberias ver: System check identified no issues (0 silenced).
+
+==================================================
+2. SEGUNDO PASO: LOS TRES MODELOS
+==================================================
+# Reemplaza el contenido de cursos/models.py con:
+#   from django.core.validators import MinValueValidator
+#   from django.db import models
+#
+#
+#   class Curso(models.Model):
+#       """Un curso del catálogo. Se arma con módulos, y cada módulo con lecciones."""
+#
+#       titulo = models.CharField("título", max_length=120)
+#       slug = models.SlugField("dirección corta", max_length=140, unique=True, help_text="Va en la dirección web: solo letras, números y guiones.")
+#       resumen = models.CharField("resumen", max_length=200, help_text="Una frase para el catálogo.")
+#       descripcion = models.TextField("descripción", blank=True)
+#       precio = models.DecimalField("precio", max_digits=8, decimal_places=2, default=0, validators=[MinValueValidator(0)], help_text="0 significa que el curso es gratis.")
+#       publicado = models.BooleanField("publicado", default=False, help_text="Un curso sin publicar es un borrador: el público no lo ve.")
+#       creado = models.DateTimeField("creado el", auto_now_add=True)
+#       actualizado = models.DateTimeField("actualizado el", auto_now=True)
+#
+#       class Meta:
+#           ordering = ["titulo"]
+#           verbose_name = "curso"
+#           verbose_name_plural = "cursos"
+#
+#       def __str__(self):
+#           return self.titulo
+#
+#       @property
+#       def es_gratis(self):
+#           return self.precio == 0
+#
+#
+#   class Modulo(models.Model):
+#       """Un bloque de un curso: agrupa lecciones del mismo tema (por ejemplo, «Primeros pasos»)."""
+#
+#       curso = models.ForeignKey(Curso, verbose_name="curso", related_name="modulos", on_delete=models.CASCADE)
+#       titulo = models.CharField("título", max_length=120)
+#       orden = models.PositiveSmallIntegerField("orden", default=1, help_text="El 1 sale primero.")
+#
+#       class Meta:
+#           ordering = ["orden", "id"]
+#           verbose_name = "módulo"
+#           verbose_name_plural = "módulos"
+#
+#       def __str__(self):
+#           return f"{self.curso}: {self.titulo}"
+#
+#
+#   class Leccion(models.Model):
+#       """Una clase: su video de YouTube, su texto y sus minutos."""
+#
+#       modulo = models.ForeignKey(Modulo, verbose_name="módulo", related_name="lecciones", on_delete=models.CASCADE)
+#       titulo = models.CharField("título", max_length=120)
+#       orden = models.PositiveSmallIntegerField("orden", default=1, help_text="El 1 sale primero.")
+#       url_video = models.URLField("enlace del video", blank=True, help_text="El enlace de YouTube (público o no listado).")
+#       contenido = models.TextField("texto de la lección", blank=True)
+#       minutos = models.PositiveSmallIntegerField("duración (minutos)", default=0)
+#
+#       class Meta:
+#           ordering = ["orden", "id"]
+#           verbose_name = "lección"
+#           verbose_name_plural = "lecciones"
+#
+#       def __str__(self):
+#           return self.titulo
+
+==================================================
+3. TERCER PASO: LA MIGRACION (y mirar el SQL)
+==================================================
+python manage.py makemigrations cursos
+# Deberias ver: 0001_initial.py con "+ Create model Curso", "+ Create model Modulo" y "+ Create model Leccion".
+python manage.py sqlmigrate cursos 0001
+# Muestra el SQL que Django va a ejecutar (CREATE TABLE ... y las llaves foraneas "REFERENCES"). No cambia nada: solo lo muestra.
+python manage.py migrate
+# Deberias ver: Applying cursos.0001_initial... OK
+python manage.py showmigrations cursos
+# Deberias ver: [X] 0001_initial
+
+==================================================
+4. CUARTO PASO: JUGAR CON LOS MODELOS EN EL SHELL
+==================================================
+python manage.py shell
+# Dentro del shell escribe, linea por linea (el shell ya importa tus modelos; si no, importalos asi):
+from cursos.models import Curso, Modulo, Leccion
+curso = Curso.objects.create(titulo="Python desde cero", slug="python-desde-cero", resumen="Para empezar")
+curso.publicado, curso.precio, curso.es_gratis
+# Deberias ver: (False, 0, True)  -> un curso nuevo es un borrador y es gratis.
+modulo = Modulo.objects.create(curso=curso, titulo="Primeros pasos", orden=1)
+leccion = Leccion.objects.create(modulo=modulo, titulo="Bienvenida", orden=1, minutos=3)
+curso.modulos.all()
+# Deberias ver: un QuerySet con <Modulo: Python desde cero: Primeros pasos>
+modulo.lecciones.all()
+# Deberias ver: un QuerySet con <Leccion: Bienvenida>
+leccion.modulo.curso
+# Deberias ver: <Curso: Python desde cero>   (de la leccion hacia el curso, pasando por el modulo)
+Curso.objects.count(), Modulo.objects.count(), Leccion.objects.count()
+# Deberias ver: (1, 1, 1)
+curso.delete()
+# Deberias ver algo como: (3, {'cursos.Leccion': 1, 'cursos.Modulo': 1, 'cursos.Curso': 1})  -> al borrar el curso se borran sus modulos y sus lecciones (on_delete=CASCADE).
+Curso.objects.count(), Modulo.objects.count(), Leccion.objects.count()
+# Deberias ver: (0, 0, 0)
+exit()
+
+==================================================
+5. QUINTO PASO: EL PANEL
+==================================================
+# Reemplaza el contenido de cursos/admin.py con:
+#   from django.contrib import admin
+#
+#   from .models import Curso, Leccion, Modulo
+#
+#
+#   class ModuloInline(admin.TabularInline):
+#       model = Modulo
+#       extra = 1
+#       show_change_link = True  # el enlace «Cambiar» lleva a la ficha del módulo, donde se agregan sus lecciones
+#
+#
+#   class LeccionInline(admin.StackedInline):
+#       model = Leccion
+#       extra = 1
+#
+#
+#   @admin.register(Curso)
+#   class CursoAdmin(admin.ModelAdmin):
+#       list_display = ("titulo", "precio", "publicado", "actualizado")
+#       list_filter = ("publicado",)
+#       search_fields = ("titulo", "resumen")
+#       prepopulated_fields = {"slug": ("titulo",)}  # el panel escribe la dirección corta mientras escribes el título
+#       inlines = [ModuloInline]
+#
+#
+#   @admin.register(Modulo)
+#   class ModuloAdmin(admin.ModelAdmin):
+#       list_display = ("titulo", "curso", "orden")
+#       list_filter = ("curso",)
+#       search_fields = ("titulo",)
+#       inlines = [LeccionInline]
+python manage.py check
+# Deberias ver: System check identified no issues (0 silenced).
+python manage.py runserver
+# Abre http://127.0.0.1:8000/admin/ y entra con tu usuario del panel (video 23). Ahora aparece la seccion "Cursos" con "Cursos" y "Modulos".
+# Prueba 1: en "Cursos" pulsa "Anadir curso". Escribe el titulo "Curso de ejemplo": la "direccion corta" se llena sola (curso-de-ejemplo).
+# Prueba 2: escribe un resumen. Deja el precio en 0 y NO marques "Publicado" (es un borrador).
+# Prueba 3: abajo, en "Modulos", escribe el titulo "Primer modulo" y orden 1. Pulsa "Guardar y continuar editando".
+# Prueba 4: en la fila del modulo pulsa "Modificar". Se abre la ficha del modulo y abajo puedes agregar sus lecciones (titulo, orden, enlace del video, texto, minutos).
+# Prueba 5: guarda una leccion. Vuelve a la lista de cursos: la columna "Publicado" muestra el icono rojo (borrador) y el filtro de la derecha separa publicados y borradores.
+# Control + C detiene el servidor.
+
+==================================================
+6. SEXTO PASO: CARGAR UN CURSO DE PRUEBA (fixture)
+==================================================
+# Un fixture es un archivo con datos listos para cargar. Crea la carpeta y el archivo:
+mkdir cursos/fixtures
+# Crea el archivo cursos/fixtures/curso_demo.json con este contenido:
+#   [
+#     {
+#       "model": "cursos.curso",
+#       "pk": 1,
+#       "fields": {
+#         "titulo": "Curso de prueba: tu primer sitio con Django",
+#         "slug": "curso-de-prueba",
+#         "resumen": "Un curso pequeño para probar el catálogo, las lecciones y el panel.",
+#         "descripcion": "Este curso existe solo para probar la plataforma. Tiene dos módulos y cinco lecciones, y es gratis.",
+#         "precio": "0.00",
+#         "publicado": true,
+#         "creado": "2026-12-27T12:00:00Z",
+#         "actualizado": "2026-12-27T12:00:00Z"
+#       }
+#     },
+#     {
+#       "model": "cursos.curso",
+#       "pk": 2,
+#       "fields": {
+#         "titulo": "Curso de pago (borrador)",
+#         "slug": "curso-de-pago-borrador",
+#         "resumen": "Un borrador de pago: sirve para comprobar que el público no ve lo que no está publicado.",
+#         "descripcion": "",
+#         "precio": "49.90",
+#         "publicado": false,
+#         "creado": "2026-12-27T12:00:00Z",
+#         "actualizado": "2026-12-27T12:00:00Z"
+#       }
+#     },
+#     {
+#       "model": "cursos.modulo",
+#       "pk": 1,
+#       "fields": {
+#         "curso": 1,
+#         "titulo": "Primeros pasos",
+#         "orden": 1
+#       }
+#     },
+#     {
+#       "model": "cursos.modulo",
+#       "pk": 2,
+#       "fields": {
+#         "curso": 1,
+#         "titulo": "Tu primera página",
+#         "orden": 2
+#       }
+#     },
+#     {
+#       "model": "cursos.modulo",
+#       "pk": 3,
+#       "fields": {
+#         "curso": 2,
+#         "titulo": "Módulo de ejemplo",
+#         "orden": 1
+#       }
+#     },
+#     {
+#       "model": "cursos.leccion",
+#       "pk": 1,
+#       "fields": {
+#         "modulo": 1,
+#         "titulo": "Bienvenida",
+#         "orden": 1,
+#         "url_video": "",
+#         "contenido": "Qué vas a aprender en este curso y cómo está organizado.",
+#         "minutos": 3
+#       }
+#     },
+#     {
+#       "model": "cursos.leccion",
+#       "pk": 2,
+#       "fields": {
+#         "modulo": 1,
+#         "titulo": "Instalar Python",
+#         "orden": 2,
+#         "url_video": "",
+#         "contenido": "Cómo comprobar que Python está instalado en tu computadora.",
+#         "minutos": 8
+#       }
+#     },
+#     {
+#       "model": "cursos.leccion",
+#       "pk": 3,
+#       "fields": {
+#         "modulo": 1,
+#         "titulo": "Crear el proyecto",
+#         "orden": 3,
+#         "url_video": "",
+#         "contenido": "El primer comando de Django y qué carpetas aparecen.",
+#         "minutos": 10
+#       }
+#     },
+#     {
+#       "model": "cursos.leccion",
+#       "pk": 4,
+#       "fields": {
+#         "modulo": 2,
+#         "titulo": "Una vista y una dirección",
+#         "orden": 1,
+#         "url_video": "",
+#         "contenido": "Qué hace una vista y cómo se conecta con una dirección.",
+#         "minutos": 12
+#       }
+#     },
+#     {
+#       "model": "cursos.leccion",
+#       "pk": 5,
+#       "fields": {
+#         "modulo": 2,
+#         "titulo": "Una plantilla",
+#         "orden": 2,
+#         "url_video": "",
+#         "contenido": "Cómo mostrar una página con HTML y datos.",
+#         "minutos": 9
+#       }
+#     },
+#     {
+#       "model": "cursos.leccion",
+#       "pk": 6,
+#       "fields": {
+#         "modulo": 3,
+#         "titulo": "Lección de ejemplo",
+#         "orden": 1,
+#         "url_video": "",
+#         "contenido": "",
+#         "minutos": 5
+#       }
+#     }
+#   ]
+python manage.py loaddata curso_demo
+# Deberias ver: Installed 11 object(s) from 1 fixture(s)
+python manage.py loaddata curso_demo
+# Cargalo OTRA VEZ. Deberias ver lo mismo (11 objetos): cada objeto tiene su "pk", asi que se reemplaza, no se duplica.
+python manage.py shell -c "from cursos.models import *; print(Curso.objects.count(), Modulo.objects.count(), Leccion.objects.count())"
+# Deberias ver: 2 3 6   (los 2 cursos, 3 modulos y 6 lecciones de la fixture).
+# OJO, y es normal: cada objeto de la fixture trae su numero ("pk"). Si ya existia un objeto con ese numero, la fixture lo REEMPLAZA. Tu "Curso de ejemplo" del panel tenia el numero 1 o 2, asi que ya no esta: lo reemplaza el curso de la fixture. Una fixture sirve para dejar una base de PRUEBA en un estado conocido; no la cargues sobre datos que quieras conservar.
+# Abre otra vez el panel (python manage.py runserver) y mira "Cursos": el curso de prueba esta publicado y el de pago es un borrador.
+
+==================================================
+7. SEPTIMO PASO: LAS PRUEBAS
+==================================================
+python -m pytest
+# Deberias ver: 66 passed (nada se rompio).
+# Crea el archivo tests/test_cursos.py con este contenido:
+#   from decimal import Decimal
+#
+#   import pytest
+#   from django.core.exceptions import ValidationError
+#   from django.core.management import call_command
+#   from django.db import IntegrityError, transaction
+#
+#   from cursos.models import Curso, Leccion, Modulo
+#
+#   pytestmark = pytest.mark.django_db
+#
+#
+#   @pytest.fixture
+#   def curso():
+#       return Curso.objects.create(titulo="Python desde cero", slug="python-desde-cero", resumen="Para empezar")
+#
+#
+#   @pytest.fixture
+#   def modulo(curso):
+#       return Modulo.objects.create(curso=curso, titulo="Primeros pasos", orden=1)
+#
+#
+#   # ---------- modelos ----------
+#
+#   def test_un_curso_nuevo_es_un_borrador_gratis(curso):
+#       assert curso.publicado is False
+#       assert curso.precio == 0
+#       assert curso.es_gratis is True
+#
+#
+#   def test_un_curso_con_precio_no_es_gratis(curso):
+#       curso.precio = Decimal("49.90")
+#       assert curso.es_gratis is False
+#
+#
+#   def test_el_precio_no_puede_ser_negativo(curso):
+#       curso.precio = Decimal("-1")
+#       with pytest.raises(ValidationError) as error:
+#           curso.full_clean()
+#       assert "precio" in error.value.message_dict
+#
+#
+#   def test_la_direccion_corta_no_se_repite(curso):
+#       with pytest.raises(IntegrityError), transaction.atomic():
+#           Curso.objects.create(titulo="Otro", slug="python-desde-cero", resumen="x")
+#
+#
+#   def test_los_nombres_en_texto_se_leen_bien(curso, modulo):
+#       leccion = Leccion.objects.create(modulo=modulo, titulo="Bienvenida")
+#       assert str(curso) == "Python desde cero"
+#       assert str(modulo) == "Python desde cero: Primeros pasos"
+#       assert str(leccion) == "Bienvenida"
+#
+#
+#   def test_los_modulos_y_las_lecciones_salen_en_su_orden(curso):
+#       segundo = Modulo.objects.create(curso=curso, titulo="Segundo", orden=2)
+#       primero = Modulo.objects.create(curso=curso, titulo="Primero", orden=1)
+#       Leccion.objects.create(modulo=primero, titulo="B", orden=2)
+#       Leccion.objects.create(modulo=primero, titulo="A", orden=1)
+#       assert list(curso.modulos.all()) == [primero, segundo]
+#       assert [le.titulo for le in primero.lecciones.all()] == ["A", "B"]
+#
+#
+#   def test_las_lecciones_se_alcanzan_desde_el_modulo_y_el_curso_desde_la_leccion(curso, modulo):
+#       leccion = Leccion.objects.create(modulo=modulo, titulo="Bienvenida")
+#       assert modulo.lecciones.get() == leccion
+#       assert leccion.modulo.curso == curso
+#
+#
+#   def test_borrar_un_curso_borra_sus_modulos_y_lecciones(curso, modulo):
+#       Leccion.objects.create(modulo=modulo, titulo="Bienvenida")
+#       curso.delete()
+#       assert Modulo.objects.count() == 0
+#       assert Leccion.objects.count() == 0
+#
+#
+#   def test_borrar_un_modulo_no_borra_el_curso(curso, modulo):
+#       modulo.delete()
+#       assert Curso.objects.filter(pk=curso.pk).exists()
+#
+#
+#   def test_el_enlace_del_video_debe_ser_un_enlace(modulo):
+#       leccion = Leccion(modulo=modulo, titulo="Bienvenida", url_video="no es un enlace")
+#       with pytest.raises(ValidationError) as error:
+#           leccion.full_clean()
+#       assert "url_video" in error.value.message_dict
+#
+#
+#   # ---------- curso de prueba (fixture) ----------
+#
+#   def test_el_curso_de_prueba_se_carga_completo():
+#       call_command("loaddata", "curso_demo", verbosity=0)
+#       assert (Curso.objects.count(), Modulo.objects.count(), Leccion.objects.count()) == (2, 3, 6)
+#       demo = Curso.objects.get(slug="curso-de-prueba")
+#       assert demo.publicado and demo.es_gratis
+#       assert [m.titulo for m in demo.modulos.all()] == ["Primeros pasos", "Tu primera página"]
+#       assert Leccion.objects.filter(modulo__curso=demo).count() == 5
+#
+#
+#   def test_cargar_el_curso_de_prueba_dos_veces_no_duplica():
+#       call_command("loaddata", "curso_demo", verbosity=0)
+#       call_command("loaddata", "curso_demo", verbosity=0)
+#       assert (Curso.objects.count(), Modulo.objects.count(), Leccion.objects.count()) == (2, 3, 6)
+#
+#
+#   def test_el_curso_de_prueba_incluye_un_borrador_de_pago():
+#       call_command("loaddata", "curso_demo", verbosity=0)
+#       borrador = Curso.objects.get(slug="curso-de-pago-borrador")
+#       assert not borrador.publicado
+#       assert not borrador.es_gratis
+#
+#
+#   # ---------- panel ----------
+#
+#   def test_el_panel_muestra_la_seccion_cursos(admin_client):
+#       html = admin_client.get("/admin/").content.decode()
+#       assert "Cursos" in html
+#       assert "Módulos" in html
+#
+#
+#   def test_la_lista_de_cursos_muestra_titulo_precio_y_estado(admin_client, curso):
+#       html = admin_client.get("/admin/cursos/curso/").content.decode()
+#       assert "Python desde cero" in html
+#       assert "Publicado" in html
+#
+#
+#   def test_la_lista_de_cursos_se_filtra_por_publicado(admin_client, curso):
+#       Curso.objects.create(titulo="Ya publicado", slug="ya-publicado", resumen="x", publicado=True)
+#       html = admin_client.get("/admin/cursos/curso/?publicado__exact=1").content.decode()
+#       assert "Ya publicado" in html
+#       assert "Python desde cero" not in html
+#
+#
+#   def test_la_ficha_del_curso_trae_sus_modulos_y_la_direccion_automatica(admin_client, curso, modulo):
+#       html = admin_client.get(f"/admin/cursos/curso/{curso.pk}/change/").content.decode()
+#       assert "Primeros pasos" in html
+#       assert "data-prepopulated-fields" in html
+#       assert "id_slug" in html
+#
+#
+#   def test_la_ficha_del_modulo_trae_sus_lecciones(admin_client, modulo):
+#       Leccion.objects.create(modulo=modulo, titulo="Bienvenida")
+#       html = admin_client.get(f"/admin/cursos/modulo/{modulo.pk}/change/").content.decode()
+#       assert "Bienvenida" in html
+#
+#
+#   def test_el_dueno_crea_un_curso_con_un_modulo_desde_el_panel(admin_client):
+#       datos = {
+#           "titulo": "Curso nuevo", "slug": "curso-nuevo", "resumen": "Resumen", "descripcion": "",
+#           "precio": "0", "publicado": "on",
+#           "modulos-TOTAL_FORMS": "1", "modulos-INITIAL_FORMS": "0",
+#           "modulos-MIN_NUM_FORMS": "0", "modulos-MAX_NUM_FORMS": "1000",
+#           "modulos-0-titulo": "Primer módulo", "modulos-0-orden": "1",
+#       }
+#       respuesta = admin_client.post("/admin/cursos/curso/add/", datos)
+#       assert respuesta.status_code == 302
+#       curso = Curso.objects.get(slug="curso-nuevo")
+#       assert curso.publicado
+#       assert curso.modulos.get().titulo == "Primer módulo"
+#
+#
+#   def test_sin_iniciar_sesion_no_se_ve_el_panel_de_cursos(client):
+#       respuesta = client.get("/admin/cursos/curso/")
+#       assert respuesta.status_code == 302
+#       assert respuesta["Location"].startswith("/admin/login/")
+python -m pytest
+# Deberias ver: 86 passed (66 de antes y 20 nuevas).
+./verificar.sh
+# TODO EN ORDEN.
+
+==================================================
+8. OCTAVO PASO: GUARDAR
+==================================================
+git status
+# Deberias ver (M): config/settings.py; y nuevos (??): cursos/ y tests/test_cursos.py
+git add .
+git commit -m "Video 27: cursos, modulos y lecciones"
+git tag video-27
+
+==================================================
+9. SI ALGO SALE MAL
+==================================================
+# no existe la relacion "cursos_curso" -> faltan makemigrations y migrate.
+# El panel no muestra "Cursos" -> falta 'cursos' en INSTALLED_APPS o el @admin.register en cursos/admin.py.
+# loaddata: No fixture named 'curso_demo' found -> el archivo debe estar en cursos/fixtures/curso_demo.json (carpeta "fixtures" dentro de cursos).
+# loaddata: null value in column "creado" violates not-null constraint -> en un fixture los campos automaticos (creado, actualizado) NO se llenan solos: hay que escribirlos en el JSON.
+# Mi "Curso de ejemplo" desaparecio despues de loaddata -> es lo esperado: la fixture reemplaza los objetos con el mismo numero (pk). Para conservar tus datos, no cargues la fixture sobre ellos.
+# IntegrityError: duplicate key ... slug -> ya existe un curso con esa direccion corta (la direccion corta no se repite).
+# Al guardar un modulo o una leccion: "Este campo es obligatorio" -> falta el titulo.
+# connection refused -> PostgreSQL apagado: sudo systemctl start postgresql
+
+==================================================
+TU PRACTICA
+==================================================
+# 1. Crea la app, los tres modelos, la migracion y mira el SQL con sqlmigrate.
+# 2. En el shell crea un curso con un modulo y una leccion; mira curso.modulos.all() y borra el curso. Anota que paso con los modulos y las lecciones.
+# 3. En el panel crea un curso con dos modulos y tres lecciones, en el orden que quieras, y comprueba que salen ordenadas por el campo "orden".
+# 4. Carga el curso de prueba con loaddata, dos veces, y anota cuantos cursos hay despues de cada carga.
+# 5. Corre ./verificar.sh y anota cuantas pruebas pasan (86).
+# 6. Pide a Claude (dentro de Claude): "Agrega al modelo Leccion un campo opcional 'es_vista_previa' (True/False, por defecto False), con su migracion, su columna en el panel y una prueba. Corre ./verificar.sh y pegame la salida tal cual." Revisa su cambio con git diff.
+
+==================================================
+SIGUIENTE VIDEO
+==================================================
+# Video 28: pruebas con pytest, a fondo.
