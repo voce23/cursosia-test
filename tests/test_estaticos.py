@@ -19,20 +19,20 @@ def test_django_encuentra_los_archivos_de_la_carpeta_static():
 
 
 def test_las_dos_paginas_usan_la_plantilla_base(client):
-    for direccion in ["/", "/acerca/"]:
+    for direccion in ["/", "/p/acerca/"]:
         respuesta = client.get(direccion)
         assert "base.html" in nombres_de_plantillas(respuesta)
 
 
 def test_las_paginas_enlazan_la_hoja_de_estilos_y_el_logo(client):
-    for direccion in ["/", "/acerca/"]:
+    for direccion in ["/", "/p/acerca/"]:
         html = client.get(direccion).content.decode()
         assert 'href="/static/css/estilos.css"' in html
         assert 'src="/static/img/logo.svg"' in html
 
 
 def test_el_menu_y_el_pie_estan_en_las_dos_paginas(client):
-    for direccion in ["/", "/acerca/"]:
+    for direccion in ["/", "/p/acerca/"]:
         html = client.get(direccion).content.decode()
         assert 'class="menu"' in html
         assert 'class="pie"' in html
@@ -40,4 +40,4 @@ def test_el_menu_y_el_pie_estan_en_las_dos_paginas(client):
 
 def test_cada_pagina_pone_su_propio_titulo(client):
     assert "<title>Cursosia</title>" in client.get("/").content.decode()
-    assert "<title>Acerca de Cursosia</title>" in client.get("/acerca/").content.decode()
+    assert "<title>Acerca de · Cursosia</title>" in client.get("/p/acerca/").content.decode()

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block titulo %}Preguntas frecuentes · {{ nombre_sitio }}{% endblock %}
+
+{% block contenido %}
+  <h1>Preguntas frecuentes</h1>
+  {% for p in preguntas %}
+    <details class="pregunta">
+      <summary>{{ p.pregunta }}</summary>
+      {{ p.respuesta|linebreaks }}
+    </details>
+  {% empty %}
+    <p class="sin-video">Todavía no hay preguntas frecuentes.</p>
+  {% endfor %}
+{% endblock %}

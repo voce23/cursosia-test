@@ -73,6 +73,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'paginas.context_processors.sitio',  # nombre del sitio, menú y pie para todas las páginas
             ],
         },
     },

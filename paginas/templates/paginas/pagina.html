@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ pagina.titulo }} · {{ nombre_sitio }}{% endblock %}
+
+{% block contenido %}
+  {% if not pagina.publicada %}<p class="aviso">Borrador: el público todavía no ve esta página.</p>{% endif %}
+  <h1>{{ pagina.titulo }}</h1>
+  {{ pagina.contenido|linebreaks }}
+{% endblock %}

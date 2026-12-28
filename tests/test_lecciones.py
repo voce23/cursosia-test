@@ -133,11 +133,11 @@ def test_una_leccion_con_la_direccion_de_otro_curso_da_404(client, curso_publica
 def test_la_pagina_de_una_leccion_hace_pocas_consultas(client, django_assert_num_queries, curso_publicado):
     AjustesSitio.cargar()
     una = primera(curso_publicado)
-    with django_assert_num_queries(3):  # los ajustes del sitio, el curso y todas sus lecciones
+    with django_assert_num_queries(5):  # los ajustes, el menú, el pie, el curso y todas sus lecciones
         assert pagina(client, una).status_code == 200
 
 
-def test_la_pagina_del_curso_sigue_haciendo_4_consultas_con_los_enlaces_a_las_lecciones(client, django_assert_num_queries, curso_publicado):
+def test_la_pagina_del_curso_hace_6_consultas_con_los_enlaces_a_las_lecciones(client, django_assert_num_queries, curso_publicado):
     AjustesSitio.cargar()
-    with django_assert_num_queries(4):
+    with django_assert_num_queries(6):
         assert client.get("/cursos/python-desde-cero/").status_code == 200

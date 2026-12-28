@@ -5,5 +5,16 @@
   <p class="lema">{{ lema }}</p>
   <p>{{ texto_inicio }}</p>
   <p><a class="boton" href="{% url 'cursos:catalogo' %}">Ver los cursos</a></p>
-  <p><a href="{% url 'paginas:acerca' %}">¿Qué es {{ nombre_sitio }}?</a></p>
+
+  {% if testimonios %}
+    <section class="testimonios">
+      <h2>Lo que dicen nuestros alumnos</h2>
+      {% for t in testimonios %}
+        <blockquote class="testimonio">
+          <p>{{ t.texto }}</p>
+          <footer>{{ t.nombre }}{% if t.detalle %} · {{ t.detalle }}{% endif %}</footer>
+        </blockquote>
+      {% endfor %}
+    </section>
+  {% endif %}
 {% endblock %}

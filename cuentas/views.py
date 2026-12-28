@@ -3,8 +3,6 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
-from paginas.views import textos_del_sitio
-
 from .forms import RegistroForm
 
 
@@ -20,9 +18,9 @@ def registro(request):
             return redirect("paginas:inicio")
     else:
         formulario = RegistroForm()
-    return render(request, "cuentas/registro.html", {**textos_del_sitio(), "formulario": formulario})
+    return render(request, "cuentas/registro.html", {"formulario": formulario})
 
 
 @login_required
 def mi_cuenta(request):
-    return render(request, "cuentas/mi_cuenta.html", textos_del_sitio())
+    return render(request, "cuentas/mi_cuenta.html")

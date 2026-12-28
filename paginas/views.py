@@ -1,26 +1,24 @@
 from django.contrib import messages
-from django.shortcuts import redirect, render
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import ContactoForm
-from .models import AjustesSitio
-
-
-def textos_del_sitio():
-    """Los textos de la tabla de ajustes, listos para las plantillas."""
-    ajustes = AjustesSitio.cargar()
-    return {
-        "nombre_sitio": ajustes.nombre_sitio,
-        "lema": ajustes.lema,
-        "texto_inicio": ajustes.texto_inicio,
-    }
+from .models import Pagina, PreguntaFrecuente, Testimonio
 
 
 def inicio(request):
-    return render(request, "paginas/inicio.html", textos_del_sitio())
+    return render(request, "paginas/inicio.html", {"testimonios": Testimonio.objects.filter(visible=True)})
 
 
-def acerca(request):
-    return render(request, "paginas/acerca.html", textos_del_sitio())
+def pagina(request, slug):
+    una = get_object_or_404(Pagina, slug=slug)
+    if not una.publicada and not request.user.is_superuser:  # el dueño puede ver el borrador para revisarlo; el público, no
+        raise Http404
+    return render(request, "paginas/pagina.html", {"pagina": una})
+
+
+def preguntas(request):
+    return render(request, "paginas/preguntas.html", {"preguntas": PreguntaFrecuente.objects.filter(visible=True)})
 
 
 def contacto(request):
@@ -32,4 +30,4 @@ def contacto(request):
             return redirect("paginas:contacto")  # evita que al recargar se envíe dos veces
     else:
         formulario = ContactoForm()
-    return render(request, "paginas/contacto.html", {**textos_del_sitio(), "formulario": formulario})
+    return render(request, "paginas/contacto.html", {"formulario": formulario})

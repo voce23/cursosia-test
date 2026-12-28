@@ -64,7 +64,7 @@ def test_el_catalogo_hace_pocas_consultas_aunque_haya_muchos_cursos(client, djan
     AjustesSitio.cargar()  # la fila de ajustes se crea la primera vez: aquí ya existe
     for n in range(5):
         publicar(f"Curso {n}", f"curso-{n}")
-    with django_assert_num_queries(2):  # los ajustes del sitio y la lista de cursos
+    with django_assert_num_queries(4):  # los ajustes, el menú, el pie y la lista de cursos
         client.get("/cursos/")
 
 
@@ -114,7 +114,7 @@ def test_la_pagina_del_curso_hace_las_mismas_consultas_con_pocas_o_muchas_leccio
     AjustesSitio.cargar()
     for numero in range(3, 9):
         Leccion.objects.create(modulo=Modulo.objects.filter(curso=curso_publicado).first(), titulo=f"Extra {numero}", orden=numero)
-    with django_assert_num_queries(4):  # el curso, sus módulos, sus lecciones y los ajustes del sitio
+    with django_assert_num_queries(6):  # el curso, sus módulos, sus lecciones, y los ajustes, el menú y el pie
         assert client.get("/cursos/python-desde-cero/").status_code == 200
 
 

@@ -66,10 +66,10 @@ def test_el_nombre_y_el_lema_cambian_en_todas_las_paginas_y_en_el_pie(client):
     ajustes.nombre_sitio = "Academia Andina"
     ajustes.lema = "Aprende a tu ritmo"
     ajustes.save()
-    for direccion in ("/", "/acerca/"):
+    for direccion in ("/", "/p/acerca/"):
         html = client.get(direccion).content.decode()
         assert "Academia Andina · Aprende a tu ritmo" in html
-    assert "Cursosia" not in client.get("/acerca/").content.decode()
+    assert "Cursosia" not in client.get("/p/acerca/").content.decode()
 
 
 def test_las_paginas_funcionan_con_la_tabla_vacia(client):

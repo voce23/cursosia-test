@@ -112,3 +112,12 @@ a.boton { display: inline-block; text-decoration: none; }
 .guias { margin-top: 2rem; }
 .guias h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
 .guias .boton { margin: 0 0.5rem 0.5rem 0; }
+
+.pie-enlaces { margin: 0.25rem 0 0; font-size: 0.9rem; }
+.pie-enlaces a { margin-right: 0.75rem; }
+.testimonios { margin-top: 2.5rem; }
+.testimonio { margin: 1rem 0; padding: 1rem 1.25rem; background: #fff; border-left: 4px solid var(--color-marca); border-radius: 0.5rem; }
+.testimonio p { margin: 0 0 0.5rem; }
+.testimonio footer { color: var(--color-suave); font-size: 0.9rem; font-weight: 600; }
+.pregunta { margin: 0.75rem 0; padding: 0.75rem 1rem; background: #fff; border: 1px solid var(--color-borde); border-radius: 0.5rem; }
+.pregunta summary { cursor: pointer; font-weight: 700; }

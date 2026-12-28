@@ -5,8 +5,6 @@ from django.shortcuts import get_object_or_404, render
 from django.utils.text import slugify
 from django.views.decorators.cache import cache_control
 
-from paginas.views import textos_del_sitio
-
 from .models import Curso, Leccion
 
 
@@ -18,13 +16,13 @@ def publicados():
 def catalogo(request):
     # con annotate, Django ya no usa el orden del modelo: se pide el orden de forma explícita
     cursos = publicados().annotate(total_modulos=Count("modulos")).order_by("titulo")
-    return render(request, "cursos/catalogo.html", {**textos_del_sitio(), "cursos": cursos})
+    return render(request, "cursos/catalogo.html", {"cursos": cursos})
 
 
 def detalle(request, slug):
     # un borrador (o una dirección que no existe) da 404; los módulos y las lecciones se traen de una vez
     curso = get_object_or_404(publicados().prefetch_related("modulos__lecciones"), slug=slug)
-    return render(request, "cursos/detalle.html", {**textos_del_sitio(), "curso": curso})
+    return render(request, "cursos/detalle.html", {"curso": curso})
 
 
 def leccion(request, slug, pk):
@@ -35,7 +33,6 @@ def leccion(request, slug, pk):
     if lugar is None:  # no existe, o es de otro curso
         raise Http404
     contexto = {
-        **textos_del_sitio(),
         "curso": curso,
         "leccion": lecciones[lugar],
         "anterior": lecciones[lugar - 1] if lugar > 0 else None,

@@ -1,3 +1,5 @@
+from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.db import models
 from django.urls import reverse
 
@@ -12,6 +14,16 @@ class AjustesSitio(models.Model):
         blank=True,
         default="Muy pronto vas a ver aquí el catálogo de cursos.",
     )
+
+    correo_contacto = models.EmailField("correo de contacto", blank=True, help_text="Sale en el pie de página.")
+    whatsapp = models.CharField(
+        "WhatsApp", max_length=16, blank=True,
+        validators=[RegexValidator(r"^\d{7,15}$", "Solo números, con el código del país y sin el +. Por ejemplo: 59171234567.")],
+        help_text="Con el código del país, solo números. Por ejemplo: 59171234567.",
+    )
+    facebook = models.URLField("Facebook", blank=True, help_text="La dirección completa, con https://.")
+    instagram = models.URLField("Instagram", blank=True, help_text="La dirección completa, con https://.")
+    youtube = models.URLField("YouTube", blank=True, help_text="La dirección completa, con https://.")
 
     class Meta:
         verbose_name = "ajuste del sitio"
@@ -52,3 +64,107 @@ class MensajeContacto(models.Model):
 
     def __str__(self):
         return f"{self.nombre}: {self.mensaje[:40]}"
+
+
+
+class Pagina(models.Model):
+    """Una página de texto que el dueño escribe desde el panel (quiénes somos, términos, privacidad…). Vive en /p/<dirección corta>/."""
+
+    titulo = models.CharField("título", max_length=120)
+    slug = models.SlugField("dirección corta", max_length=80, unique=True, help_text="Va en la dirección web: solo letras, números y guiones.")
+    contenido = models.TextField("texto", blank=True, help_text="Texto normal: una línea en blanco separa los párrafos. No lleva formato ni HTML.")
+    publicada = models.BooleanField("publicada", default=False, help_text="Una página sin publicar es un borrador: el público no la ve.")
+    en_pie = models.BooleanField("mostrar en el pie de página", default=False, help_text="Úsalo para las páginas legales: términos, privacidad…")
+    actualizada = models.DateTimeField("actualizada el", auto_now=True)
+
+    class Meta:
+        ordering = ["titulo"]
+        verbose_name = "página"
+        verbose_name_plural = "páginas"
+
+    def __str__(self):
+        return self.titulo
+
+    def get_absolute_url(self):
+        return reverse("paginas:pagina", args=[self.slug])  # el panel muestra el botón «Ver en el sitio»
+
+
+class ItemMenu(models.Model):
+    """Un enlace del menú de arriba. Entrar, Crear cuenta y Salir no están aquí: salen solos según quién mira."""
+
+    DESTINOS = [
+        ("inicio", "Inicio"),
+        ("cursos", "Catálogo de cursos"),
+        ("contacto", "Contacto"),
+        ("preguntas", "Preguntas frecuentes"),
+        ("pagina", "Una página (elígela abajo)"),
+        ("externo", "Otro sitio web (escribe la dirección abajo)"),
+    ]
+    RUTAS = {"inicio": "paginas:inicio", "cursos": "cursos:catalogo", "contacto": "paginas:contacto", "preguntas": "paginas:preguntas"}
+
+    etiqueta = models.CharField("texto del enlace", max_length=40)
+    destino = models.CharField("a dónde lleva", max_length=10, choices=DESTINOS, default="pagina")
+    pagina = models.ForeignKey(Pagina, verbose_name="página", null=True, blank=True, on_delete=models.CASCADE, help_text="Solo si «a dónde lleva» es una página.")
+    url_externa = models.URLField("dirección externa", blank=True, help_text="Solo si lleva a otro sitio web. Con https://.")
+    orden = models.PositiveSmallIntegerField("orden", default=1, help_text="El 1 sale primero (a la izquierda).")
+    visible = models.BooleanField("visible", default=True)
+
+    class Meta:
+        ordering = ["orden", "id"]
+        verbose_name = "elemento del menú"
+        verbose_name_plural = "elementos del menú"
+
+    def __str__(self):
+        return self.etiqueta
+
+    def clean(self):
+        if self.destino == "pagina" and not self.pagina_id:
+            raise ValidationError({"pagina": "Elige la página a la que lleva este enlace."})
+        if self.destino == "externo" and not self.url_externa:
+            raise ValidationError({"url_externa": "Escribe la dirección completa, con https://."})
+
+    @property
+    def url(self):
+        if self.destino == "pagina":
+            return self.pagina.get_absolute_url()
+        if self.destino == "externo":
+            return self.url_externa
+        return reverse(self.RUTAS[self.destino])
+
+    @property
+    def se_muestra(self):
+        """Un enlace a una página que todavía es borrador no se muestra: llevaría a un 404."""
+        return self.visible and (self.destino != "pagina" or (self.pagina_id is not None and self.pagina.publicada))
+
+
+class PreguntaFrecuente(models.Model):
+    pregunta = models.CharField("pregunta", max_length=200)
+    respuesta = models.TextField("respuesta", help_text="Texto normal: una línea en blanco separa los párrafos.")
+    orden = models.PositiveSmallIntegerField("orden", default=1, help_text="El 1 sale primero.")
+    visible = models.BooleanField("visible", default=True)
+
+    class Meta:
+        ordering = ["orden", "id"]
+        verbose_name = "pregunta frecuente"
+        verbose_name_plural = "preguntas frecuentes"
+
+    def __str__(self):
+        return self.pregunta
+
+
+class Testimonio(models.Model):
+    """Lo que dice un alumno. Sale en la página de inicio."""
+
+    nombre = models.CharField("nombre", max_length=80)
+    detalle = models.CharField("detalle", max_length=120, blank=True, help_text="Por ejemplo: «alumna del curso de Python».")
+    texto = models.TextField("lo que dijo", max_length=600)
+    orden = models.PositiveSmallIntegerField("orden", default=1, help_text="El 1 sale primero.")
+    visible = models.BooleanField("visible", default=True)
+
+    class Meta:
+        ordering = ["orden", "id"]
+        verbose_name = "testimonio"
+        verbose_name_plural = "testimonios"
+
+    def __str__(self):
+        return f"{self.nombre}: {self.texto[:40]}"

@@ -14,10 +14,9 @@
       <span>{{ nombre_sitio }}</span>
     </a>
     <nav class="menu">
-      <a href="{% url 'paginas:inicio' %}">Inicio</a>
-      <a href="{% url 'cursos:catalogo' %}">Cursos</a>
-      <a href="{% url 'paginas:acerca' %}">Acerca de</a>
-      <a href="{% url 'paginas:contacto' %}">Contacto</a>
+      {% for item in menu %}
+        <a href="{{ item.url }}"{% if item.destino == 'externo' %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ item.etiqueta }}</a>
+      {% endfor %}
       {% if user.is_authenticated %}
         <a href="{% url 'cuentas:mi_cuenta' %}">{{ user.username }}</a>
         <form method="post" action="{% url 'cuentas:salir' %}" class="salir">{% csrf_token %}<button type="submit">Salir</button></form>
@@ -39,6 +38,18 @@
 
   <footer class="pie">
     <p>{{ nombre_sitio }} · {{ lema }}</p>
+    {% if paginas_del_pie %}
+      <p class="pie-enlaces">{% for p in paginas_del_pie %}<a href="{{ p.get_absolute_url }}">{{ p.titulo }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+    {% endif %}
+    {% if ajustes.correo_contacto or ajustes.whatsapp or ajustes.facebook or ajustes.instagram or ajustes.youtube %}
+      <p class="pie-enlaces">
+        {% if ajustes.correo_contacto %}<a href="mailto:{{ ajustes.correo_contacto }}">{{ ajustes.correo_contacto }}</a>{% endif %}
+        {% if ajustes.whatsapp %}<a href="https://wa.me/{{ ajustes.whatsapp }}" rel="noopener noreferrer">WhatsApp</a>{% endif %}
+        {% if ajustes.facebook %}<a href="{{ ajustes.facebook }}" rel="noopener noreferrer">Facebook</a>{% endif %}
+        {% if ajustes.instagram %}<a href="{{ ajustes.instagram }}" rel="noopener noreferrer">Instagram</a>{% endif %}
+        {% if ajustes.youtube %}<a href="{{ ajustes.youtube }}" rel="noopener noreferrer">YouTube</a>{% endif %}
+      </p>
+    {% endif %}
   </footer>
 </body>
 </html>
