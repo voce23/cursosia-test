@@ -1,0 +1,303 @@
+COMANDOS DEL VIDEO 32: DONDE GUARDAR LOS VIDEOS (YouTube, tu servidor o un servicio de video)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 28 de diciembre de 2026 con Python 3.13.5, Django 6.0.11 y PostgreSQL 17.11 en Debian 13 (con ffmpeg 7.1.5). Los precios y las politicas de los servicios son los de sus paginas oficiales leidas ese dia: CAMBIAN. Antes de contratar algo, comprueba la pagina del servicio.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones o el CONTENIDO de un archivo: no las copies a la terminal. Para los archivos, copia el texto (sin el "#   " del principio) y pegalo en el archivo.
+- Antes de cada paso hay un CONCEPTO: lee primero que es lo que vas a hacer y para que sirve, y despues los comandos.
+- Todo se hace dentro de la carpeta lms, con el entorno virtual activo (source .venv/bin/activate).
+
+==================================================
+0. ANTES DE EMPEZAR
+==================================================
+sudo systemctl start postgresql
+python comprobar_bd.py
+python -m pytest
+# Deberias ver: 157 passed (el proyecto del video 31, sano).
+git status
+# Deberias ver: nothing to commit, working tree clean (tu punto de guardado).
+
+==================================================
+1. PRIMER PASO: LAS PREGUNTAS ANTES DE ELEGIR
+==================================================
+# CONCEPTO: "alojar" un video es guardarlo en un servidor y entregarlo (enviarlo por internet) a cada alumno que lo mira. Tiene DOS costos: lo que ocupa guardado (almacenamiento) y lo que se envia cuando alguien lo ve (entrega, o ancho de banda). El costo de entregar crece con cada alumno; el de guardar, no.
+# CONCEPTO: el "bitrate" es cuantos megabits por segundo (Mbps) tiene tu video: a mas bitrate, mas calidad y mas peso. Con el bitrate y los minutos sabes cuantos gigabytes (GB) pesa y cuantos se envian. "ffprobe" es un programa de ffmpeg que lee los datos de un archivo de video sin abrirlo.
+# CONCEPTO: lo primero es MEDIR tu propio video. Si no tienes ffmpeg (ffprobe viene con el), instalalo UNA vez con tu sudo: sudo apt install ffmpeg
+# Opcion A: mide uno de tus videos (cambia leccion.mp4 por el nombre de tu archivo):
+ffprobe -v error -show_entries format=duration,bit_rate -of default=noprint_wrappers=1 leccion.mp4
+# -v error: solo muestra errores (nada de ruido).  -show_entries format=duration,bit_rate: pide la duracion y el bitrate.  -of default=noprint_wrappers=1: imprime lineas simples "nombre=valor".
+# Deberias ver dos lineas: duration=(segundos) y bit_rate=(bits por segundo). Ejemplo REAL, el video 31 de este curso: duration=663.183333 y bit_rate=3738819. Eso es 3,74 Mbps (3738819 / 1.000.000) y 11,05 minutos (663,18 / 60).
+# Opcion B: si todavia no tienes videos, crea uno de prueba de 10 segundos (OJO: es un video de ejemplo con un bitrate bajo, no representa el tuyo):
+ffmpeg -v error -y -f lavfi -i testsrc=duration=10:size=1280x720:rate=30 -f lavfi -i sine=frequency=440:duration=10 -c:v libx264 -b:v 3M -c:a aac -shortest leccion.mp4
+ffprobe -v error -show_entries format=duration,bit_rate -of default=noprint_wrappers=1 leccion.mp4
+# Deberias ver: duration=10.000000 y un bit_rate de unos 855000 (0,86 Mbps: la imagen de prueba se comprime mucho). Para tus calculos usa el de TUS videos reales.
+# CONCEPTO: las cuatro preguntas que deciden todo: (1) el curso es gratis o de pago; (2) cuantos minutos de video tiene; (3) cuantos alumnos lo ven por mes y cuantos minutos ve cada uno; (4) donde viven tus alumnos (el precio de entregar cambia por region).
+
+==================================================
+2. SEGUNDO PASO: LA DECISION POR ESCRITO
+==================================================
+# CONCEPTO: una decision que no se escribe se olvida. La dejamos en un documento del proyecto (docs/VIDEOS.md) y en CLAUDE.md, la memoria que Claude lee cada vez, para que nadie (ni tu) tome un camino distinto sin querer.
+# CONCEPTO: las politicas de YouTube para desarrolladores dicen, en el texto literal: "API Clients must not charge users to watch content in an embedded YouTube player." (un "API Client" es un sitio web o aplicacion que usa los servicios de la API de YouTube; el reproductor incrustado figura entre ellos). El texto NO dice si un muro de pago alrededor de la pagina cuenta; es una interpretacion y no es asesoria legal. Por eso: YouTube para cursos GRATIS; un servicio de video para los de PAGO.
+# Crea el archivo docs/VIDEOS.md con este contenido:
+#   # Dónde guardar los videos (decidido el 28-dic-2026, video 32)
+#
+#   **Decisión:** los cursos **gratis** usan YouTube público. Los cursos **de pago** usan un servicio de video con enlaces protegidos; cuál, se decide con los números del creador (`python manage.py costo_videos`). Los precios y las políticas cambian: antes de contratar, se comprueban en la página del servicio.
+#
+#   ## Por qué YouTube no es para los cursos de pago
+#   Las políticas de YouTube para desarrolladores («F. User Experience > 3. Playback Integrity»), texto literal:
+#
+#   > API Clients must not charge users to watch content in an embedded YouTube player.
+#
+#   Y también: no se puede exigir una acción distinta de pulsar «play» (el inicio de sesión y la verificación de edad propios del sitio sí están permitidos). El texto **no dice** si un muro de pago alrededor de la página cuenta como «cobrar por ver el reproductor»; es una interpretación y no es asesoría legal, así que no se arriesga el curso de pago. Además, un video «no listado» lo ve cualquiera que tenga el enlace.
+#
+#   ## Las opciones (precios publicados, consultados el 28-dic-2026)
+#   | Opción | Qué se paga | Protección del enlace |
+#   |---|---|---|
+#   | YouTube | Nada en las páginas leídas | Un «no listado» lo ve quien tenga el enlace; no es para cobrar |
+#   | Cloudflare Stream | $5 al mes por cada 1.000 minutos guardados + $1 por cada 1.000 minutos vistos | URLs firmadas y dominios permitidos (documentación de Cloudflare) |
+#   | Bunny Stream | $0,01 por GB guardado + $0,010 a $0,060 por GB entregado según la región (Sudamérica $0,045); mínimo $1 al mes | No aparece en la página de precios; se debe leer su documentación |
+#   | Vimeo | Planes desde $9 al mes (facturado al año); la privacidad por dominio empieza en Core ($24,50 al mes) | Privacidad por dominio |
+#   | Servidor propio (casa) | La electricidad y tu internet; tu **subida** limita cuántos ven a la vez | Lo que tú programes |
+#
+#   Lo que **no se probó**: ningún servicio de video se contrató ni se probó con la plataforma; las cifras son las de sus páginas.
+# Cambia en CLAUDE.md [decidido]: en la seccion "Decidido", reemplaza la linea que empieza con "- Los videos de las lecciones" por esta:
+#   - Los videos de las lecciones: YouTube público para los cursos **gratis**. Para los de **pago**, un servicio de video con enlaces protegidos (ninguno está contratado todavía: se elige con los números del creador): las políticas de YouTube para desarrolladores dicen «API Clients must not charge users to watch content in an embedded YouTube player»; no está claro si un muro de pago alrededor de la página cuenta, así que no se arriesga. Detalle y cuentas en `docs/VIDEOS.md` (decidido el 28-dic-2026).
+# Cambia en CLAUDE.md [estructura]: en la linea de "Estructura", justo despues de  `videos.py` (reconoce el video de YouTube dentro de un enlace),  agrega este texto (con una coma antes y otra despues):
+#   `costos_video.py` y el comando `python manage.py costo_videos` (cuánto cuesta alojar los videos en cada opción)
+# Cambia en CLAUDE.md [estado]: en la seccion "## Estado", agrega ARRIBA de todo esta linea nueva:
+#   - Video 32: dónde guardar los videos: `docs/VIDEOS.md` (la decisión: YouTube para cursos gratis; servicio de video con enlaces protegidos para los de pago, con la cita de las políticas de YouTube) y `python manage.py costo_videos` (`cursos/costos_video.py`: Cloudflare Stream, Bunny Stream y servidor propio, con los precios publicados consultados el 28-dic-2026); sin migraciones. Sigue guardar archivos (video 33).
+
+==================================================
+3. TERCER PASO: LA CALCULADORA DE COSTOS
+==================================================
+# CONCEPTO: una "funcion" es una receta con nombre: recibe datos, hace una cuenta y devuelve un resultado. Aqui hay una por cuenta (gigabytes, costo en Cloudflare, costo en Bunny, subida necesaria), todas en un solo archivo, sin base de datos: por eso se prueban muy rapido.
+# CONCEPTO: las constantes en MAYUSCULAS (CLOUDFLARE_GUARDAR_POR_1000_MIN...) son los precios publicados. Estan juntas arriba, con la fecha en que se leyeron, para que cuando cambien solo toques ese lugar.
+# CONCEPTO: "NamedTuple" crea un resultado con nombres (guardar, entregar, total) en vez de numeros sueltos. "ceil" (de math) redondea hacia arriba: Cloudflare cobra la capacidad por bloques de 1.000 minutos. "raise ValueError" detiene la cuenta con un mensaje claro si la region no existe.
+# Crea el archivo cursos/costos_video.py con este contenido:
+#   """Cuánto cuesta alojar los videos: las cuentas, con los precios publicados.
+#
+#   Los precios salen de las páginas oficiales de cada servicio, consultadas el 28 de
+#   diciembre de 2026. Cambian: antes de decidir, compruébalos en la página del servicio.
+#   Los dólares son los de esas páginas (solo dicen «$»).
+#   """
+#   from math import ceil
+#   from typing import NamedTuple
+#
+#   CONSULTADO = "28 de diciembre de 2026"
+#
+#   # Cloudflare Stream: se paga por minutos guardados y por minutos entregados.
+#   CLOUDFLARE_GUARDAR_POR_1000_MIN = 5.0  # al mes, por cada 1.000 minutos de capacidad
+#   CLOUDFLARE_ENTREGAR_POR_1000_MIN = 1.0  # por cada 1.000 minutos vistos
+#
+#   # Bunny Stream: se paga por gigabytes guardados y por gigabytes entregados.
+#   BUNNY_GUARDAR_POR_GB = 0.01  # región Frankfurt
+#   BUNNY_ENTREGAR_POR_GB = {
+#       "europa-norteamerica": 0.010,
+#       "sudamerica": 0.045,
+#       "asia-oceania": 0.030,
+#       "oriente-medio-africa": 0.060,
+#   }
+#   BUNNY_MINIMO_MENSUAL = 1.0
+#
+#
+#   class Costo(NamedTuple):
+#       guardar: float
+#       entregar: float
+#       total: float
+#
+#
+#   def minutos_vistos(alumnos, minutos_por_alumno):
+#       """Los minutos que se entregan en el mes: cada alumno ve su parte."""
+#       return alumnos * minutos_por_alumno
+#
+#
+#   def gigabytes(minutos, mbps):
+#       """Gigabytes de un video: minutos × 60 segundos × megabits por segundo ÷ 8 ÷ 1.000.
+#
+#       Supone 1 GB = 1.000 MB. Los servicios pueden contar distinto; la diferencia es chica.
+#       """
+#       return minutos * 60 * mbps / 8 / 1000
+#
+#
+#   def costo_cloudflare(minutos_guardados, minutos_entregados):
+#       guardar = ceil(minutos_guardados / 1000) * CLOUDFLARE_GUARDAR_POR_1000_MIN
+#       entregar = minutos_entregados / 1000 * CLOUDFLARE_ENTREGAR_POR_1000_MIN
+#       return Costo(guardar, entregar, guardar + entregar)
+#
+#
+#   def costo_bunny(minutos_guardados, minutos_entregados, mbps, region, copias=1):
+#       """`copias`: cuántas veces se guarda el video (cada calidad que se codifica cuenta aparte)."""
+#       if region not in BUNNY_ENTREGAR_POR_GB:
+#           raise ValueError(f"Región desconocida: {region}. Opciones: {', '.join(BUNNY_ENTREGAR_POR_GB)}")
+#       guardar = gigabytes(minutos_guardados, mbps) * copias * BUNNY_GUARDAR_POR_GB
+#       entregar = gigabytes(minutos_entregados, mbps) * BUNNY_ENTREGAR_POR_GB[region]
+#       return Costo(guardar, entregar, max(guardar + entregar, BUNNY_MINIMO_MENSUAL))
+#
+#
+#   def subida_necesaria(espectadores_a_la_vez, mbps):
+#       """Servidor propio: megabits por segundo que tu internet debe SUBIR si todos miran a la vez."""
+#       return espectadores_a_la_vez * mbps
+
+==================================================
+4. CUARTO PASO: EL COMANDO PARA CALCULAR
+==================================================
+# CONCEPTO: Django permite crear comandos propios para "python manage.py": un archivo dentro de cursos/management/commands/ cuyo nombre es el del comando. "add_arguments" declara las opciones (--minutos, --alumnos...) y "handle" hace el trabajo. "required=True" obliga a darlas: si no, el comando te dice cual falta. "choices" limita --region a las regiones del precio publicado.
+# CONCEPTO: las carpetas management y commands necesitan un archivo vacio llamado __init__.py para que Python las trate como paquetes (si no, Django no encuentra el comando). Los creamos primero:
+mkdir -p cursos/management/commands
+touch cursos/management/__init__.py cursos/management/commands/__init__.py
+# Crea el archivo cursos/management/commands/costo_videos.py con este contenido:
+#   from django.core.management.base import BaseCommand
+#
+#   from cursos import costos_video as c
+#
+#
+#   class Command(BaseCommand):
+#       help = "Calcula cuánto costaría alojar los videos de un curso en cada opción."
+#
+#       def add_arguments(self, parser):
+#           parser.add_argument("--minutos", type=float, required=True, help="minutos de video del curso (los que guardas)")
+#           parser.add_argument("--alumnos", type=int, required=True, help="alumnos que ven el curso en el mes")
+#           parser.add_argument("--minutos-por-alumno", type=float, required=True, help="minutos que ve cada alumno en el mes")
+#           parser.add_argument("--mbps", type=float, required=True, help="megabits por segundo de tu video (míralo con ffprobe)")
+#           parser.add_argument("--region", default="sudamerica", choices=sorted(c.BUNNY_ENTREGAR_POR_GB), help="dónde viven tus alumnos (para Bunny)")
+#           parser.add_argument("--copias", type=int, default=1, help="veces que se guarda cada video en Bunny (una por calidad)")
+#           parser.add_argument("--simultaneos", type=int, default=1, help="alumnos viendo a la vez (para el servidor propio)")
+#
+#       def handle(self, *args, **o):
+#           vistos = c.minutos_vistos(o["alumnos"], o["minutos_por_alumno"])
+#           cf = c.costo_cloudflare(o["minutos"], vistos)
+#           bn = c.costo_bunny(o["minutos"], vistos, o["mbps"], o["region"], o["copias"])
+#           subida = c.subida_necesaria(o["simultaneos"], o["mbps"])
+#           w = self.stdout.write
+#           w(f"Precios publicados, consultados el {c.CONSULTADO} (compruébalos antes de decidir).")
+#           w(f"Minutos guardados: {o['minutos']:g}. Minutos vistos en el mes: {vistos:g}.")
+#           w(f"YouTube: sin costo en las páginas leídas, pero NO para cobrar el acceso: solo cursos gratis.")
+#           w(f"Cloudflare Stream: guardar ${cf.guardar:.2f} + entregar ${cf.entregar:.2f} = ${cf.total:.2f} al mes.")
+#           w(f"Bunny Stream ({o['region']}): guardar ${bn.guardar:.2f} + entregar ${bn.entregar:.2f} = ${bn.total:.2f} al mes (mínimo ${c.BUNNY_MINIMO_MENSUAL:.2f}).")
+#           w(f"Servidor propio: tu internet debe subir {subida:g} Mbps con {o['simultaneos']} alumno(s) viendo a la vez.")
+# Mira la ayuda que Django arma sola con tus add_arguments:
+python manage.py costo_videos --help
+# Deberias ver la lista de opciones con sus textos de ayuda (--minutos, --alumnos, --minutos-por-alumno, --mbps, --region, --copias, --simultaneos).
+
+==================================================
+5. QUINTO PASO: LAS PRUEBAS
+==================================================
+# CONCEPTO: cada prueba prepara, actua y comprueba UNA cosa, y su nombre dice que pasa. Las cuentas se prueban con numeros que tu puedes verificar a mano: 120 minutos a 3 Mbps son 120 x 60 x 3 / 8 / 1000 = 2,7 GB. "pytest.approx" compara numeros con decimales sin fallar por una diferencia diminuta. "pytest.raises" comprueba que se produzca el error esperado.
+# Crea el archivo tests/test_costos_video.py con este contenido:
+#   import pytest
+#   from django.core.management import call_command
+#
+#   from cursos import costos_video as c
+#
+#
+#   def test_los_gigabytes_salen_de_minutos_y_megabits():
+#       # 120 min × 60 s × 3 Mbps = 21.600 Mb = 2.700 MB = 2,7 GB
+#       assert c.gigabytes(120, 3) == pytest.approx(2.7)
+#
+#
+#   def test_los_minutos_vistos_son_alumnos_por_minutos_de_cada_uno():
+#       assert c.minutos_vistos(50, 120) == 6000
+#
+#
+#   def test_cloudflare_cobra_guardar_por_miles_de_minutos_y_entregar_por_minuto_visto():
+#       costo = c.costo_cloudflare(120, 6000)
+#       assert costo.guardar == 5.0
+#       assert costo.entregar == 6.0
+#       assert costo.total == 11.0
+#
+#
+#   def test_cloudflare_redondea_hacia_arriba_la_capacidad_guardada():
+#       assert c.costo_cloudflare(1001, 0).guardar == 10.0
+#
+#
+#   def test_bunny_en_sudamerica_cuesta_mas_que_en_europa_y_norteamerica():
+#       sur = c.costo_bunny(120, 6000, 3, "sudamerica")
+#       norte = c.costo_bunny(120, 6000, 3, "europa-norteamerica")
+#       assert sur.entregar == pytest.approx(135 * 0.045)
+#       assert norte.entregar == pytest.approx(135 * 0.010)
+#       assert sur.total > norte.total
+#
+#
+#   def test_bunny_multiplica_lo_guardado_por_las_copias():
+#       una = c.costo_bunny(120, 0, 3, "sudamerica", copias=1)
+#       tres = c.costo_bunny(120, 0, 3, "sudamerica", copias=3)
+#       assert tres.guardar == pytest.approx(una.guardar * 3)
+#
+#
+#   def test_bunny_nunca_cobra_menos_del_minimo_mensual():
+#       assert c.costo_bunny(120, 0, 3, "sudamerica").total == c.BUNNY_MINIMO_MENSUAL
+#
+#
+#   def test_una_region_desconocida_da_error_claro():
+#       with pytest.raises(ValueError, match="Región desconocida"):
+#           c.costo_bunny(120, 6000, 3, "luna")
+#
+#
+#   def test_el_servidor_propio_necesita_subir_los_megabits_de_todos_a_la_vez():
+#       assert c.subida_necesaria(10, 3) == 30
+#
+#
+#   def test_el_comando_muestra_todas_las_opciones(capsys):
+#       call_command("costo_videos", "--minutos", "120", "--alumnos", "50", "--minutos-por-alumno", "120", "--mbps", "3", "--simultaneos", "10")
+#       salida = capsys.readouterr().out
+#       assert "28 de diciembre de 2026" in salida
+#       assert "solo cursos gratis" in salida
+#       assert "= $11.00 al mes" in salida
+#       assert "Bunny Stream (sudamerica)" in salida
+#       assert "debe subir 30 Mbps" in salida
+python -m pytest -q tests/test_costos_video.py
+# Deberias ver: 10 passed.
+python -m pytest -q
+# Deberias ver: 167 passed (157 + 10).
+
+==================================================
+6. SEXTO PASO: PROBARLO CON NUMEROS
+==================================================
+# CONCEPTO: un curso de EJEMPLO (ejemplo, no el tuyo): 120 minutos de video, 50 alumnos que ven todo (120 minutos cada uno), video de 3,74 Mbps (el bitrate real del video 31), alumnos en Sudamerica, 10 viendo a la vez.
+python manage.py costo_videos --minutos 120 --alumnos 50 --minutos-por-alumno 120 --mbps 3.74 --simultaneos 10
+# Deberias ver estas lineas (los precios son los publicados el 28 de diciembre de 2026):
+#   Precios publicados, consultados el 28 de diciembre de 2026 (compruébalos antes de decidir).
+#   Minutos guardados: 120. Minutos vistos en el mes: 6000.
+#   YouTube: sin costo en las páginas leídas, pero NO para cobrar el acceso: solo cursos gratis.
+#   Cloudflare Stream: guardar $5.00 + entregar $6.00 = $11.00 al mes.
+#   Bunny Stream (sudamerica): guardar $0.03 + entregar $7.57 = $7.61 al mes (mínimo $1.00).
+#   Servidor propio: tu internet debe subir 37.4 Mbps con 10 alumno(s) viendo a la vez.
+# CONCEPTO: sin alumnos, Cloudflare sigue cobrando lo guardado, y Bunny cobra su minimo mensual de 1 dolar. Cambia la region para ver como sube el precio de entregar (Sudamerica es mas cara que Europa y Norteamerica):
+python manage.py costo_videos --minutos 120 --alumnos 0 --minutos-por-alumno 0 --mbps 3.74 --region europa-norteamerica
+python manage.py costo_videos --minutos 120 --alumnos 50 --minutos-por-alumno 120 --mbps 3.74 --region europa-norteamerica
+# Deberias ver (sin alumnos): Cloudflare = $5.00 al mes y Bunny = $1.00 (su minimo). Con los 50 alumnos en Europa y Norteamerica: Bunny = $1.72 al mes, contra $7.61 en Sudamerica. Cloudflare no cambia por region.
+# Una region que no existe da error claro:
+python manage.py costo_videos --minutos 120 --alumnos 50 --minutos-por-alumno 120 --mbps 3.74 --region luna
+# Deberias ver: error: argument --region: invalid choice: 'luna' (choose from asia-oceania, europa-norteamerica, oriente-medio-africa, sudamerica)
+./verificar.sh
+# Deberias ver al final: TODO EN ORDEN.
+
+==================================================
+7. SEPTIMO PASO: GUARDAR CON GIT
+==================================================
+git status
+git add .
+git commit -m "Video 32: donde guardar los videos (decision, calculadora de costos y su comando)"
+git tag video-32
+git log --oneline
+# Deberias ver tu commit arriba, con la etiqueta video-32.
+
+==================================================
+8. TU PRACTICA: ELEGIR Y CALCULAR EL COSTO
+==================================================
+# 1. Mide uno de tus videos con ffprobe y anota su bitrate en Mbps.
+# 2. Decide: tu curso, es gratis o de pago? Si es de pago, no uses YouTube incrustado.
+# 3. Con tus numeros (minutos, alumnos, minutos por alumno, region) corre python manage.py costo_videos y anota el costo de cada opcion.
+# 4. Si tu curso de pago saldria mas barato en uno, lee ENTERA la pagina oficial del servicio (precios, proteccion de enlaces, condiciones) antes de contratar. Nada de contratar con una tarjeta sin leerla.
+# 5. Pidele a Claude que agregue al comando la opcion --meses y revisa con git diff que cambio.
+# Para pegar tus resultados en los comentarios, NO incluyas contrasenas, tarjetas ni datos personales.
+
+==================================================
+SI ALGO SALE MAL
+==================================================
+# Unknown command: 'costo_videos' -> faltan los archivos __init__.py de management y commands, o el archivo no esta en cursos/management/commands/.
+# error: the following arguments are required: --minutos... -> el comando necesita sus cuatro numeros: --minutos, --alumnos, --minutos-por-alumno y --mbps.
+# ffprobe: command not found -> falta ffmpeg: sudo apt install ffmpeg (lo corres tu).
+# Los precios no coinciden con los del servicio -> cambiaron: actualiza las constantes de cursos/costos_video.py y la fecha CONSULTADO.
+# Fallan pruebas de otro archivo -> recuerda que el proyecto parte del video 31 con 157 pruebas; corre git status para ver que tocaste.
