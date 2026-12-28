@@ -2,7 +2,7 @@
 import pytest
 from django.contrib.auth import get_user_model
 
-from cursos.models import Curso, Leccion, Modulo
+from cursos.models import Curso, Inscripcion, Leccion, Modulo
 
 
 @pytest.fixture
@@ -48,6 +48,14 @@ def alumno(db):
 @pytest.fixture
 def alumno_en_sesion(client, alumno):
     """El cliente de pruebas con `alumno` ya dentro (como si hubiera iniciado sesión)."""
+    client.force_login(alumno)
+    return client
+
+
+@pytest.fixture
+def inscrito_en_sesion(client, alumno, curso_publicado):
+    """El cliente con `alumno` dentro Y ya inscrito en `curso_publicado`: el que puede ver sus lecciones y bajar sus guías."""
+    Inscripcion.objects.create(alumno=alumno, curso=curso_publicado, origen="manual")
     client.force_login(alumno)
     return client
 

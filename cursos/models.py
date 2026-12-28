@@ -39,6 +39,34 @@ class Curso(models.Model):
         return self.precio == 0
 
 
+class Inscripcion(models.Model):
+    """Una persona inscrita en un curso: es lo que le da acceso a sus lecciones y guías.
+
+    Los cursos gratis se la dan al instante (botón «Inscribirme»); en los de pago la crea el dueño a mano, y más adelante la aprobación del pago.
+    """
+
+    ORIGENES = [
+        ("gratis", "Gratis (se inscribió sola)"),
+        ("manual", "Manual (la hizo el dueño)"),
+        ("pago", "Pago aprobado"),
+    ]
+
+    alumno = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name="alumno", related_name="inscripciones", on_delete=models.CASCADE)
+    # PROTECT: un curso con inscritos no se borra por accidente (se perdería quién se inscribió o pagó); primero se quitan sus inscripciones
+    curso = models.ForeignKey(Curso, verbose_name="curso", related_name="inscripciones", on_delete=models.PROTECT)
+    origen = models.CharField("origen", max_length=10, choices=ORIGENES, default="manual")
+    creada = models.DateTimeField("inscrita el", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-creada", "-id"]
+        verbose_name = "inscripción"
+        verbose_name_plural = "inscripciones"
+        constraints = [models.UniqueConstraint(fields=["alumno", "curso"], name="una_inscripcion_por_alumno_y_curso")]
+
+    def __str__(self):
+        return f"{self.alumno} en {self.curso}"
+
+
 class Modulo(models.Model):
     """Un bloque de un curso: agrupa lecciones del mismo tema (por ejemplo, «Primeros pasos»)."""
 

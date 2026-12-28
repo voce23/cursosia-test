@@ -1,11 +1,15 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.db.models import Count
 from django.http import FileResponse, Http404
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.views.decorators.cache import cache_control
+from django.views.decorators.http import require_POST
 
-from .models import Curso, Leccion
+from .acceso import es_de_la_casa, exigir_acceso, inscripcion_de
+from .models import Curso, Inscripcion, Leccion
 
 
 def publicados():
@@ -22,11 +26,36 @@ def catalogo(request):
 def detalle(request, slug):
     # un borrador (o una dirección que no existe) da 404; los módulos y las lecciones se traen de una vez
     curso = get_object_or_404(publicados().prefetch_related("modulos__lecciones"), slug=slug)
-    return render(request, "cursos/detalle.html", {"curso": curso})
+    inscripcion = inscripcion_de(request.user, curso)
+    contexto = {
+        "curso": curso,
+        "inscrita": inscripcion is not None,
+        "tiene_acceso": inscripcion is not None or es_de_la_casa(request.user, curso),  # solo con acceso las lecciones son enlaces
+    }
+    return render(request, "cursos/detalle.html", contexto)
+
+
+@require_POST
+def inscribirse(request, slug):
+    """El botón «Inscribirme» de un curso GRATIS. Un curso de pago no se inscribe solo: lo hace el dueño (o, más adelante, el pago aprobado)."""
+    curso = get_object_or_404(publicados(), slug=slug)
+    if not request.user.is_authenticated:
+        return redirect_to_login(curso.get_absolute_url())  # entra y vuelve a la página del curso, donde está el botón
+    if not curso.es_gratis:
+        messages.info(request, "Este curso es de pago: no se puede inscribir uno mismo. Abajo te decimos cómo pedir acceso.")
+        return redirect(curso.get_absolute_url())
+    # get_or_create: un doble clic no duplica (y la restricción única de la base lo garantiza aunque lleguen dos pedidos a la vez)
+    _, creada = Inscripcion.objects.get_or_create(alumno=request.user, curso=curso, defaults={"origen": "gratis"})
+    if creada:
+        messages.success(request, f"Listo: te inscribiste en «{curso.titulo}».")
+    return redirect(curso.get_absolute_url())
 
 
 def leccion(request, slug, pk):
     curso = get_object_or_404(publicados(), slug=slug)
+    sin_acceso = exigir_acceso(request, curso)
+    if sin_acceso:
+        return sin_acceso
     # todas las lecciones del curso, en su orden, en UNA consulta: de ahí salen la actual, la anterior y la siguiente
     lecciones = list(Leccion.objects.filter(modulo__curso=curso).select_related("modulo__curso").order_by("modulo__orden", "modulo__id", "orden", "id"))
     lugar = next((i for i, una in enumerate(lecciones) if una.pk == pk), None)
@@ -50,7 +79,7 @@ GUIAS = {"pdf": "guia_pdf", "epub": "guia_epub"}
 @login_required
 @cache_control(private=True)
 def descargar_guia(request, slug, pk, formato):
-    """Entrega la guía de una lección como descarga. Solo con sesión iniciada: un anónimo va a entrar y vuelve aquí.
+    """Entrega la guía de una lección como descarga. Solo con acceso al curso (inscrito, instructor del curso o dueño): un anónimo va a entrar y vuelve aquí.
 
     Los archivos viven en media/, que NO se publica (docs/ARCHIVOS.md): esta es la única puerta. Nunca se arma una ruta
     con lo que llega en la dirección; el archivo se abre por el campo de la lección.
@@ -59,6 +88,9 @@ def descargar_guia(request, slug, pk, formato):
     if campo is None:
         raise Http404
     curso = get_object_or_404(publicados(), slug=slug)
+    sin_acceso = exigir_acceso(request, curso)  # antes de mirar la lección: quien no tiene acceso no averigua qué lecciones tienen guía
+    if sin_acceso:
+        return sin_acceso
     leccion = get_object_or_404(Leccion, pk=pk, modulo__curso=curso)  # una lección de otro curso da 404
     guia = getattr(leccion, campo)
     if not guia:

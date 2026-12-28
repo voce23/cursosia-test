@@ -14,13 +14,31 @@
     {{ curso.descripcion|linebreaks }}
   {% endif %}
 
+  {% if tiene_acceso %}
+    <p class="acceso">{% if inscrita %}Estás inscrito en este curso.{% else %}Estás viendo este curso como {% if user.is_superuser %}dueño{% else %}instructor{% endif %}: no necesitas inscribirte.{% endif %}</p>
+  {% elif curso.es_gratis %}
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'cursos:inscribirse' curso.slug %}">
+        {% csrf_token %}
+        <button class="boton" type="submit">Inscribirme gratis</button>
+      </form>
+    {% else %}
+      <p class="sin-video">Para ver las lecciones, <a href="{% url 'cuentas:entrar' %}?next={{ request.path|urlencode }}">inicia sesión</a> o <a href="{% url 'cuentas:registro' %}">crea tu cuenta</a>, y después inscríbete gratis.</p>
+    {% endif %}
+  {% else %}
+    <section class="sin-video aviso-pago">
+      {{ ajustes.aviso_curso_de_pago|linebreaks }}
+      <p><a class="boton" href="{% url 'paginas:contacto' %}">Escríbenos</a></p>
+    </section>
+  {% endif %}
+
   <h2>Contenido del curso</h2>
   {% for modulo in curso.modulos.all %}
     <section class="modulo">
       <h3>{{ forloop.counter }}. {{ modulo.titulo }}</h3>
       <ul>
         {% for leccion in modulo.lecciones.all %}
-          <li><a href="{{ leccion.get_absolute_url }}">{{ leccion.titulo }}</a>{% if leccion.minutos %} <span class="minutos">· {{ leccion.minutos }} min</span>{% endif %}</li>
+          <li>{% if tiene_acceso %}<a href="{{ leccion.get_absolute_url }}">{{ leccion.titulo }}</a>{% else %}{{ leccion.titulo }}{% endif %}{% if leccion.minutos %} <span class="minutos">· {{ leccion.minutos }} min</span>{% endif %}</li>
         {% endfor %}
       </ul>
     </section>

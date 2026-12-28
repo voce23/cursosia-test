@@ -109,6 +109,8 @@ a.boton { display: inline-block; text-decoration: none; }
 .sin-video { padding: 1rem 1.25rem; background: #fff; border: 1px dashed var(--color-borde); border-radius: 0.75rem; color: var(--color-suave); }
 .paso-a-paso { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--color-borde); font-weight: 600; }
 
+.acceso { color: #14532d; font-weight: 600; }
+.aviso-pago p:last-child { margin-bottom: 0; }
 .guias { margin-top: 2rem; }
 .guias h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
 .guias .boton { margin: 0 0.5rem 0.5rem 0; }

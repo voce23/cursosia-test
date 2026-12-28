@@ -29,6 +29,12 @@ class AjustesSitio(models.Model):
     instagram = models.URLField("Instagram", blank=True, help_text="La dirección completa, con https://.")
     youtube = models.URLField("YouTube", blank=True, help_text="La dirección completa, con https://.")
 
+    aviso_curso_de_pago = models.TextField(
+        "aviso de los cursos de pago", blank=True,
+        default="Este curso es de pago. Para inscribirte, escríbenos desde la página de contacto y te decimos cómo pagar.",
+        help_text="Lo ve quien mira un curso de pago sin estar inscrito. Texto normal, sin formato.",
+    )
+
     logo = models.ImageField(
         "logo", upload_to=ruta_logo, max_length=100, blank=True, validators=[validar_logo],
         help_text="PNG, JPG o WebP, hasta 2 MB y 2000 × 2000 píxeles. Si lo dejas vacío, se usa el logo de siempre.",

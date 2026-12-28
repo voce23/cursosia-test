@@ -1,6 +1,6 @@
 import pytest
 
-from cursos.models import Curso, Leccion
+from cursos.models import Curso, Inscripcion, Leccion
 from paginas.models import AjustesSitio
 
 ID = "jNQXAC9IVRw"
@@ -30,19 +30,19 @@ def pagina(client, leccion, curso="python-desde-cero"):
     return client.get(f"/cursos/{curso}/leccion/{leccion.pk}/")
 
 
-def test_la_leccion_muestra_su_titulo_su_modulo_y_su_lugar(client, curso_publicado):
+def test_la_leccion_muestra_su_titulo_su_modulo_y_su_lugar(inscrito_en_sesion, curso_publicado):
     una = primera(curso_publicado)
-    html = pagina(client, una).content.decode()
+    html = pagina(inscrito_en_sesion, una).content.decode()
     assert una.titulo in html
     assert "Primeros pasos" in html
     assert "Lección 1 de 4" in html
 
 
-def test_con_enlace_de_youtube_se_incrusta_el_video_de_forma_segura(client, curso_publicado):
+def test_con_enlace_de_youtube_se_incrusta_el_video_de_forma_segura(inscrito_en_sesion, curso_publicado):
     una = primera(curso_publicado)
     una.url_video = f"https://www.youtube.com/watch?v={ID}"
     una.save()
-    html = pagina(client, una).content.decode()
+    html = pagina(inscrito_en_sesion, una).content.decode()
     assert f'src="https://www.youtube-nocookie.com/embed/{ID}"' in html
     assert 'title="Video de la lección:' in html
     assert 'loading="lazy"' in html
@@ -50,63 +50,63 @@ def test_con_enlace_de_youtube_se_incrusta_el_video_de_forma_segura(client, curs
     assert 'referrerpolicy="no-referrer"' not in html  # sin Referer, YouTube muestra un error
 
 
-def test_un_enlace_de_otro_servicio_se_ofrece_como_enlace_y_no_se_incrusta(client, curso_publicado):
+def test_un_enlace_de_otro_servicio_se_ofrece_como_enlace_y_no_se_incrusta(inscrito_en_sesion, curso_publicado):
     una = primera(curso_publicado)
     una.url_video = "https://vimeo.com/123456789"
     una.save()
-    html = pagina(client, una).content.decode()
+    html = pagina(inscrito_en_sesion, una).content.decode()
     assert "<iframe" not in html
     assert 'href="https://vimeo.com/123456789"' in html
     assert 'rel="noopener noreferrer"' in html
 
 
-def test_sin_enlace_la_leccion_lo_dice(client, curso_publicado):
-    html = pagina(client, primera(curso_publicado)).content.decode()
+def test_sin_enlace_la_leccion_lo_dice(inscrito_en_sesion, curso_publicado):
+    html = pagina(inscrito_en_sesion, primera(curso_publicado)).content.decode()
     assert "Esta lección todavía no tiene video." in html
     assert "<iframe" not in html
 
 
-def test_el_texto_de_la_leccion_se_muestra_en_parrafos(client, curso_publicado):
+def test_el_texto_de_la_leccion_se_muestra_en_parrafos(inscrito_en_sesion, curso_publicado):
     una = primera(curso_publicado)
     una.contenido = "Primer párrafo.\n\nSegundo párrafo."
     una.save()
-    html = pagina(client, una).content.decode()
+    html = pagina(inscrito_en_sesion, una).content.decode()
     assert "<p>Primer párrafo.</p>" in html
     assert "<p>Segundo párrafo.</p>" in html
 
 
-def test_el_texto_de_una_leccion_no_se_ejecuta_como_html(client, curso_publicado):
+def test_el_texto_de_una_leccion_no_se_ejecuta_como_html(inscrito_en_sesion, curso_publicado):
     una = primera(curso_publicado)
     una.titulo = "<b>Titulo</b>"
     una.contenido = "<script>alert(1)</script>"
     una.url_video = "https://www.youtube.com/watch?v=<script>x</script>"
     una.save()
-    html = pagina(client, una).content.decode()
+    html = pagina(inscrito_en_sesion, una).content.decode()
     assert "<script>alert(1)</script>" not in html
     assert "&lt;script&gt;" in html
     assert "<b>Titulo</b>" not in html
     assert "<iframe" not in html  # un identificador con código no es un video: no se incrusta
 
 
-def test_la_primera_leccion_no_tiene_anterior_y_la_ultima_no_tiene_siguiente(client, curso_publicado):
+def test_la_primera_leccion_no_tiene_anterior_y_la_ultima_no_tiene_siguiente(inscrito_en_sesion, curso_publicado):
     todas = list(Leccion.objects.filter(modulo__curso=curso_publicado).order_by("modulo__orden", "orden"))
-    primera_html = pagina(client, todas[0]).content.decode()
-    ultima_html = pagina(client, todas[-1]).content.decode()
+    primera_html = pagina(inscrito_en_sesion, todas[0]).content.decode()
+    ultima_html = pagina(inscrito_en_sesion, todas[-1]).content.decode()
     assert "←" not in primera_html.split('class="paso-a-paso"')[1]
     assert f'href="{todas[1].get_absolute_url()}"' in primera_html
     assert "→" not in ultima_html.split('class="paso-a-paso"')[1]
     assert f'href="{todas[-2].get_absolute_url()}"' in ultima_html
 
 
-def test_el_siguiente_de_la_ultima_leccion_de_un_modulo_es_la_primera_del_siguiente(client, curso_publicado):
+def test_el_siguiente_de_la_ultima_leccion_de_un_modulo_es_la_primera_del_siguiente(inscrito_en_sesion, curso_publicado):
     todas = list(Leccion.objects.filter(modulo__curso=curso_publicado).order_by("modulo__orden", "orden"))
-    html = pagina(client, todas[1]).content.decode()  # la última del módulo 1
+    html = pagina(inscrito_en_sesion, todas[1]).content.decode()  # la última del módulo 1
     assert f'href="{todas[2].get_absolute_url()}"' in html
     assert todas[2].modulo != todas[1].modulo
 
 
-def test_la_pagina_del_curso_enlaza_a_cada_leccion(client, curso_publicado):
-    html = client.get("/cursos/python-desde-cero/").content.decode()
+def test_la_pagina_del_curso_enlaza_a_cada_leccion(inscrito_en_sesion, curso_publicado):
+    html = inscrito_en_sesion.get("/cursos/python-desde-cero/").content.decode()
     for una in Leccion.objects.filter(modulo__curso=curso_publicado):
         assert f'href="{una.get_absolute_url()}"' in html
 
@@ -120,21 +120,22 @@ def test_ni_el_dueno_ve_la_leccion_de_un_borrador_en_el_sitio(admin_client, curs
     assert pagina(admin_client, primera(curso_con_modulos)).status_code == 404
 
 
-def test_una_leccion_que_no_existe_da_404(client, curso_publicado):
-    assert client.get("/cursos/python-desde-cero/leccion/999999/").status_code == 404
+def test_una_leccion_que_no_existe_da_404(inscrito_en_sesion, curso_publicado):
+    assert inscrito_en_sesion.get("/cursos/python-desde-cero/leccion/999999/").status_code == 404
 
 
-def test_una_leccion_con_la_direccion_de_otro_curso_da_404(client, curso_publicado):
+def test_una_leccion_con_la_direccion_de_otro_curso_da_404(inscrito_en_sesion, alumno, curso_publicado):
     una = primera(curso_publicado)
     otro = Curso.objects.create(titulo="Otro curso", slug="otro-curso", resumen="x", publicado=True)
-    assert client.get(f"/cursos/{otro.slug}/leccion/{una.pk}/").status_code == 404
+    Inscripcion.objects.create(alumno=alumno, curso=otro)  # con acceso a ese curso, la lección ajena da 404 (sin acceso, antes lo mandan a inscribirse)
+    assert inscrito_en_sesion.get(f"/cursos/{otro.slug}/leccion/{una.pk}/").status_code == 404
 
 
-def test_la_pagina_de_una_leccion_hace_pocas_consultas(client, django_assert_num_queries, curso_publicado):
+def test_la_pagina_de_una_leccion_hace_pocas_consultas(inscrito_en_sesion, django_assert_num_queries, curso_publicado):
     AjustesSitio.cargar()
     una = primera(curso_publicado)
-    with django_assert_num_queries(5):  # los ajustes, el menú, el pie, el curso y todas sus lecciones
-        assert pagina(client, una).status_code == 200
+    with django_assert_num_queries(8):  # los ajustes, el menú, el pie, la sesión, el usuario, el curso, la inscripción y todas sus lecciones
+        assert pagina(inscrito_en_sesion, una).status_code == 200
 
 
 def test_la_pagina_del_curso_hace_6_consultas_con_los_enlaces_a_las_lecciones(client, django_assert_num_queries, curso_publicado):

@@ -1,7 +1,8 @@
 from django.contrib import admin
 from django.db import models
+from django.db.models import Count
 
-from .models import Curso, Leccion, Modulo
+from .models import Curso, Inscripcion, Leccion, Modulo
 from .widgets import ArchivoPrivado
 
 
@@ -47,7 +48,7 @@ class SoloLoSuyo:
 
 @admin.register(Curso)
 class CursoAdmin(SoloLoSuyo, admin.ModelAdmin):
-    list_display = ("titulo", "instructor", "precio", "publicado", "actualizado")
+    list_display = ("titulo", "instructor", "precio", "publicado", "inscritos", "actualizado")
     search_fields = ("titulo", "resumen")
     prepopulated_fields = {"slug": ("titulo",)}  # el panel escribe la dirección corta mientras escribes el título
     inlines = [ModuloInline]
@@ -56,8 +57,12 @@ class CursoAdmin(SoloLoSuyo, admin.ModelAdmin):
         return curso
 
     def get_queryset(self, request):
-        cursos = super().get_queryset(request)
+        cursos = super().get_queryset(request).annotate(total_inscritos=Count("inscripciones"))  # una consulta para toda la lista
         return cursos if _es_dueno(request) else cursos.filter(instructor=request.user)
+
+    @admin.display(description="inscritos", ordering="total_inscritos")
+    def inscritos(self, curso):
+        return curso.total_inscritos
 
     def get_list_filter(self, request):
         return ("publicado", "instructor") if _es_dueno(request) else ("publicado",)
@@ -92,3 +97,18 @@ class ModuloAdmin(SoloLoSuyo, admin.ModelAdmin):
         if db_field.name == "curso" and not _es_dueno(request):
             kwargs["queryset"] = Curso.objects.filter(instructor=request.user)  # un módulo solo se agrega a un curso propio
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+
+@admin.register(Inscripcion)
+class InscripcionAdmin(admin.ModelAdmin):
+    """Quién está inscrito en qué curso. Solo el dueño (el grupo Instructor no tiene permisos sobre esto).
+
+    Así se da acceso a mano a un curso de pago: «Agregar inscripción», elegir la persona y el curso. Quitarla le quita el acceso.
+    """
+
+    list_display = ("alumno", "curso", "origen", "creada")
+    list_filter = ("origen", "curso")
+    search_fields = ("alumno__username", "alumno__email", "curso__titulo")
+    autocomplete_fields = ("alumno", "curso")
+    list_select_related = ("alumno", "curso")  # sin una consulta por fila para mostrar el nombre del alumno y del curso
+    date_hierarchy = "creada"
