@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect
 from django.urls import reverse
 
@@ -25,7 +26,9 @@ class AjustesSitioAdmin(admin.ModelAdmin):
         return False
 
     def changelist_view(self, request, extra_context=None):
-        # con una sola fila, la lista no sirve de nada: vamos directo a la ficha para editarla
+        # con una sola fila, la lista no sirve de nada: vamos directo a la ficha para editarla (pero antes, el permiso)
+        if not self.has_view_or_change_permission(request):
+            raise PermissionDenied
         ajustes = AjustesSitio.cargar()
         return redirect(reverse("admin:paginas_ajustessitio_change", args=[ajustes.pk]))
 

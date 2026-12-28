@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.validators import FileExtensionValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
@@ -13,6 +14,10 @@ class Curso(models.Model):
     slug = models.SlugField("dirección corta", max_length=140, unique=True, help_text="Va en la dirección web: solo letras, números y guiones.")
     resumen = models.CharField("resumen", max_length=200, help_text="Una frase para el catálogo.")
     descripcion = models.TextField("descripción", blank=True)
+    instructor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name="instructor", null=True, blank=True, on_delete=models.SET_NULL, related_name="cursos_que_dicta",
+        help_text="Quien arma y edita este curso. Un instructor solo ve sus cursos; el dueño los ve todos.",
+    )
     precio = models.DecimalField("precio", max_digits=8, decimal_places=2, default=0, validators=[MinValueValidator(0)], help_text="0 significa que el curso es gratis.")
     publicado = models.BooleanField("publicado", default=False, help_text="Un curso sin publicar es un borrador: el público no lo ve.")
     creado = models.DateTimeField("creado el", auto_now_add=True)
