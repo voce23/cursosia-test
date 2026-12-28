@@ -1,0 +1,390 @@
+COMANDOS DEL VIDEO 28: PRUEBAS CON PYTEST, A FONDO
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 27 de diciembre de 2026 con Python 3.13.5, Django 6.0.11, pytest 9.2.0, pytest-django 4.14.0 y PostgreSQL 17.11 en Debian 13. Los tiempos ("passed in 11.8s") cambian en cada computadora; lo importante es el numero de pruebas.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones o el CONTENIDO de un archivo: no las copies a la terminal. Para los archivos, copia el texto (sin el "#   " del principio) y pegalo en el archivo.
+- Todo se hace dentro de la carpeta lms, con el entorno virtual activo (source .venv/bin/activate).
+
+==================================================
+0. ANTES DE EMPEZAR
+==================================================
+sudo systemctl start postgresql
+python comprobar_bd.py
+python -m pytest
+# Deberias ver: 86 passed (el proyecto del video 27, sano).
+git status
+# Deberias ver: nothing to commit, working tree clean (tu punto de guardado).
+
+==================================================
+1. PRIMER PASO: COMO ES UNA PRUEBA Y COMO LA CORRE PYTEST
+==================================================
+python -m pytest -v tests/test_paginas.py
+# Deberias ver una linea por prueba, cada una con PASSED, y al final: 5 passed.
+python -m pytest -q tests/test_paginas.py
+# Con -q (quiet) sale lo minimo: un punto por prueba que pasa y el resumen: 5 passed.
+# Una prueba tiene tres partes: PREPARAR lo que necesita, ACTUAR (llamar a lo que se prueba) y COMPROBAR (assert). Mira esta, de tests/test_paginas.py:
+sed -n 11,15p tests/test_paginas.py
+
+==================================================
+2. SEGUNDO PASO: UNA PRUEBA QUE FALLA, A PROPOSITO
+==================================================
+# Crea el archivo tests/test_falla.py con este contenido:
+#   from decimal import Decimal
+#
+#   from cursos.models import Curso
+#
+#
+#   def test_un_precio_de_49_90_es_gratis():
+#       curso = Curso(titulo="Prueba", slug="prueba", resumen="x", precio=Decimal("49.90"))
+#       assert curso.es_gratis
+#
+#
+#   def test_esta_si_pasa():
+#       assert 1 + 1 == 2
+python -m pytest tests/test_falla.py
+# Deberias ver: ". F" ... y un informe: la linea ">" marca el assert que fallo, "E assert False" y "where False = <Curso: Prueba>.es_gratis" (pytest te muestra el valor real). Al final: 1 failed, 1 passed.
+python -m pytest -q --tb=short tests/test_falla.py
+# --tb=short acorta el informe (solo la linea del error).
+python -m pytest -q -ra tests/test_falla.py
+# -ra agrega un resumen de lo que no paso: FAILED tests/test_falla.py::test_un_precio_de_49_90_es_gratis
+# La prueba estaba mal (49.90 no es gratis). Borra el archivo:
+rm tests/test_falla.py
+
+==================================================
+3. TERCER PASO: MARCADORES PROPIOS
+==================================================
+# Reemplaza el contenido de pytest.ini con:
+#   [pytest]
+#   DJANGO_SETTINGS_MODULE = config.settings
+#   python_files = test_*.py
+#   testpaths = tests
+#   addopts = --strict-markers
+#   markers =
+#       panel: pruebas del panel de administración
+# En tests/test_admin.py cambia la linea  pytestmark = pytest.mark.django_db  por:
+#   pytestmark = [pytest.mark.django_db, pytest.mark.panel]
+python -m pytest -q -m panel
+# Deberias ver: 11 passed, 75 deselected (solo las pruebas de tests/test_admin.py llevan la marca por ahora; con tests/test_cursos.py seran 18).
+# Prueba que un marcador mal escrito da error:
+# Crea el archivo tests/test_marca_mal.py con este contenido:
+#   import pytest
+#
+#
+#   @pytest.mark.panl
+#   def test_con_la_marca_mal_escrita():
+#       assert True
+python -m pytest -q tests/test_marca_mal.py
+# Deberias ver: 'panl' not found in `markers` configuration option (sin --strict-markers, la prueba pasaria y pytest solo daria un aviso: PytestUnknownMarkWarning ... is this a typo?). Borra el archivo:
+rm tests/test_marca_mal.py
+
+==================================================
+4. CUARTO PASO: FIXTURES Y conftest.py
+==================================================
+# En tests/test_cursos.py hay datos que se repiten (un curso y un modulo). Una fixture es una funcion que prepara datos: la prueba la pide poniendo su nombre como parametro.
+# Crea el archivo conftest.py (junto a manage.py y pytest.ini) con este contenido:
+#   """Datos de prueba compartidos: pytest encuentra este archivo solo y ofrece estas fixtures a todos los archivos de tests/."""
+#   import pytest
+#
+#   from cursos.models import Curso, Leccion, Modulo
+#
+#
+#   @pytest.fixture
+#   def curso(db):
+#       """Un curso nuevo: borrador y gratis. Pide `db` porque guarda en la base."""
+#       return Curso.objects.create(titulo="Python desde cero", slug="python-desde-cero", resumen="Para empezar")
+#
+#
+#   @pytest.fixture
+#   def modulo(curso):
+#       return Modulo.objects.create(curso=curso, titulo="Primeros pasos", orden=1)
+#
+#
+#   @pytest.fixture
+#   def leccion(modulo):
+#       return Leccion.objects.create(modulo=modulo, titulo="Bienvenida", orden=1, minutos=3)
+#
+#
+#   @pytest.fixture
+#   def curso_con_modulos(curso):
+#       """El mismo curso, con dos módulos y dos lecciones en cada uno."""
+#       for orden, titulo in ((1, "Primeros pasos"), (2, "Tu primera página")):
+#           modulo = Modulo.objects.create(curso=curso, titulo=titulo, orden=orden)
+#           for numero in (1, 2):
+#               Leccion.objects.create(modulo=modulo, titulo=f"{titulo}: lección {numero}", orden=numero)
+#       return curso
+# Reemplaza el contenido de tests/test_cursos.py con:
+#   from decimal import Decimal
+#
+#   import pytest
+#   from django.core.exceptions import ValidationError
+#   from django.core.management import call_command
+#   from django.db import IntegrityError, transaction
+#
+#   from cursos.models import Curso, Leccion, Modulo
+#
+#   pytestmark = pytest.mark.django_db
+#
+#
+#   # ---------- modelos ----------
+#
+#   def test_un_curso_nuevo_es_un_borrador_gratis(curso):
+#       assert curso.publicado is False
+#       assert curso.precio == 0
+#       assert curso.es_gratis is True
+#
+#
+#   @pytest.mark.parametrize("precio, gratis", [
+#       pytest.param("0", True, id="cero"),
+#       pytest.param("0.00", True, id="cero-con-decimales"),
+#       pytest.param("0.01", False, id="un-centavo"),
+#       pytest.param("49.90", False, id="con-precio"),
+#   ])
+#   def test_un_curso_es_gratis_solo_si_su_precio_es_cero(curso, precio, gratis):
+#       curso.precio = Decimal(precio)
+#       assert curso.es_gratis is gratis
+#
+#
+#   @pytest.mark.parametrize("precio", ["-0.01", "-1", "-49.90"])
+#   def test_un_precio_negativo_no_pasa_la_validacion(curso, precio):
+#       curso.precio = Decimal(precio)
+#       with pytest.raises(ValidationError) as error:
+#           curso.full_clean()
+#       assert "precio" in error.value.message_dict
+#
+#
+#   def test_la_direccion_corta_no_se_repite(curso):
+#       with pytest.raises(IntegrityError), transaction.atomic():
+#           Curso.objects.create(titulo="Otro", slug="python-desde-cero", resumen="x")
+#
+#
+#   def test_los_nombres_en_texto_se_leen_bien(curso, modulo, leccion):
+#       assert str(curso) == "Python desde cero"
+#       assert str(modulo) == "Python desde cero: Primeros pasos"
+#       assert str(leccion) == "Bienvenida"
+#
+#
+#   def test_los_modulos_y_las_lecciones_salen_en_su_orden(curso):
+#       segundo = Modulo.objects.create(curso=curso, titulo="Segundo", orden=2)
+#       primero = Modulo.objects.create(curso=curso, titulo="Primero", orden=1)
+#       Leccion.objects.create(modulo=primero, titulo="B", orden=2)
+#       Leccion.objects.create(modulo=primero, titulo="A", orden=1)
+#       assert list(curso.modulos.all()) == [primero, segundo]
+#       assert [le.titulo for le in primero.lecciones.all()] == ["A", "B"]
+#
+#
+#   def test_las_lecciones_se_alcanzan_desde_el_modulo_y_el_curso_desde_la_leccion(curso, modulo, leccion):
+#       assert modulo.lecciones.get() == leccion
+#       assert leccion.modulo.curso == curso
+#
+#
+#   def test_un_curso_con_modulos_trae_todo_su_contenido_en_orden(curso_con_modulos):
+#       modulos = list(curso_con_modulos.modulos.all())
+#       assert [m.titulo for m in modulos] == ["Primeros pasos", "Tu primera página"]
+#       assert [m.lecciones.count() for m in modulos] == [2, 2]
+#
+#
+#   def test_borrar_un_curso_borra_sus_modulos_y_lecciones(curso, leccion):
+#       curso.delete()
+#       assert Modulo.objects.count() == 0
+#       assert Leccion.objects.count() == 0
+#
+#
+#   def test_borrar_un_modulo_no_borra_el_curso(curso, modulo):
+#       modulo.delete()
+#       assert Curso.objects.filter(pk=curso.pk).exists()
+#
+#
+#   def test_el_enlace_del_video_debe_ser_un_enlace(modulo):
+#       leccion = Leccion(modulo=modulo, titulo="Bienvenida", url_video="no es un enlace")
+#       with pytest.raises(ValidationError) as error:
+#           leccion.full_clean()
+#       assert "url_video" in error.value.message_dict
+#
+#
+#   # ---------- curso de prueba (fixture) ----------
+#
+#   def test_el_curso_de_prueba_se_carga_completo():
+#       call_command("loaddata", "curso_demo", verbosity=0)
+#       assert (Curso.objects.count(), Modulo.objects.count(), Leccion.objects.count()) == (2, 3, 6)
+#       demo = Curso.objects.get(slug="curso-de-prueba")
+#       assert demo.publicado and demo.es_gratis
+#       assert [m.titulo for m in demo.modulos.all()] == ["Primeros pasos", "Tu primera página"]
+#       assert Leccion.objects.filter(modulo__curso=demo).count() == 5
+#
+#
+#   def test_cargar_el_curso_de_prueba_dos_veces_no_duplica():
+#       call_command("loaddata", "curso_demo", verbosity=0)
+#       call_command("loaddata", "curso_demo", verbosity=0)
+#       assert (Curso.objects.count(), Modulo.objects.count(), Leccion.objects.count()) == (2, 3, 6)
+#
+#
+#   def test_el_curso_de_prueba_incluye_un_borrador_de_pago():
+#       call_command("loaddata", "curso_demo", verbosity=0)
+#       borrador = Curso.objects.get(slug="curso-de-pago-borrador")
+#       assert not borrador.publicado
+#       assert not borrador.es_gratis
+#
+#
+#   # ---------- panel ----------
+#
+#   @pytest.mark.panel
+#   def test_el_panel_muestra_la_seccion_cursos(admin_client):
+#       html = admin_client.get("/admin/").content.decode()
+#       assert "Cursos" in html
+#       assert "Módulos" in html
+#
+#
+#   @pytest.mark.panel
+#   def test_la_lista_de_cursos_muestra_titulo_precio_y_estado(admin_client, curso):
+#       html = admin_client.get("/admin/cursos/curso/").content.decode()
+#       assert "Python desde cero" in html
+#       assert "Publicado" in html
+#
+#
+#   @pytest.mark.panel
+#   def test_la_lista_de_cursos_se_filtra_por_publicado(admin_client, curso):
+#       Curso.objects.create(titulo="Ya publicado", slug="ya-publicado", resumen="x", publicado=True)
+#       html = admin_client.get("/admin/cursos/curso/?publicado__exact=1").content.decode()
+#       assert "Ya publicado" in html
+#       assert "Python desde cero" not in html
+#
+#
+#   @pytest.mark.panel
+#   def test_la_ficha_del_curso_trae_sus_modulos_y_la_direccion_automatica(admin_client, curso, modulo):
+#       html = admin_client.get(f"/admin/cursos/curso/{curso.pk}/change/").content.decode()
+#       assert "Primeros pasos" in html
+#       assert "data-prepopulated-fields" in html
+#       assert "id_slug" in html
+#
+#
+#   @pytest.mark.panel
+#   def test_la_ficha_del_modulo_trae_sus_lecciones(admin_client, modulo):
+#       Leccion.objects.create(modulo=modulo, titulo="Bienvenida")
+#       html = admin_client.get(f"/admin/cursos/modulo/{modulo.pk}/change/").content.decode()
+#       assert "Bienvenida" in html
+#
+#
+#   @pytest.mark.panel
+#   def test_el_dueno_crea_un_curso_con_un_modulo_desde_el_panel(admin_client):
+#       datos = {
+#           "titulo": "Curso nuevo", "slug": "curso-nuevo", "resumen": "Resumen", "descripcion": "",
+#           "precio": "0", "publicado": "on",
+#           "modulos-TOTAL_FORMS": "1", "modulos-INITIAL_FORMS": "0",
+#           "modulos-MIN_NUM_FORMS": "0", "modulos-MAX_NUM_FORMS": "1000",
+#           "modulos-0-titulo": "Primer módulo", "modulos-0-orden": "1",
+#       }
+#       respuesta = admin_client.post("/admin/cursos/curso/add/", datos)
+#       assert respuesta.status_code == 302
+#       curso = Curso.objects.get(slug="curso-nuevo")
+#       assert curso.publicado
+#       assert curso.modulos.get().titulo == "Primer módulo"
+#
+#
+#   @pytest.mark.panel
+#   def test_sin_iniciar_sesion_no_se_ve_el_panel_de_cursos(client):
+#       respuesta = client.get("/admin/cursos/curso/")
+#       assert respuesta.status_code == 302
+#       assert respuesta["Location"].startswith("/admin/login/")
+python -m pytest -q tests/test_cursos.py
+# Deberias ver: 26 passed.
+python -m pytest -q -m panel
+# Ahora: 18 passed, 74 deselected (las 11 de tests/test_admin.py y las 7 del panel de tests/test_cursos.py).
+
+==================================================
+5. QUINTO PASO: MUCHOS CASOS CON UNA SOLA PRUEBA (parametrize)
+==================================================
+python -m pytest -v -k "gratis and not nuevo"
+# Deberias ver 4 lineas, una por caso, con el nombre del caso entre corchetes: [cero], [cero-con-decimales], [un-centavo], [con-precio]. Al final: 4 passed, 88 deselected.
+
+==================================================
+6. SEXTO PASO: LA BASE DE DATOS EN LAS PRUEBAS
+==================================================
+# Crea el archivo tests/test_base_de_datos.py con este contenido:
+#   """La base de datos en las pruebas: quién puede tocarla y por qué cada prueba empieza limpia."""
+#   import pytest
+#
+#   from cursos.models import Curso
+#
+#
+#   def test_sin_la_marca_django_db_la_base_no_se_puede_tocar():
+#       with pytest.raises(RuntimeError, match="Database access not allowed"):
+#           Curso.objects.count()
+#
+#
+#   @pytest.mark.django_db
+#   def test_primero_una_prueba_crea_un_curso():
+#       Curso.objects.create(titulo="Solo para esta prueba", slug="solo-para-esta-prueba", resumen="x")
+#       assert Curso.objects.count() == 1
+#
+#
+#   @pytest.mark.django_db
+#   def test_despues_la_base_esta_vacia_otra_vez():
+#       # el curso de la prueba anterior ya no existe: cada prueba corre en una transacción que se revierte
+#       assert Curso.objects.count() == 0
+#
+#
+#   def test_la_fixture_db_tambien_da_acceso(db):
+#       assert Curso.objects.count() == 0
+python -m pytest -v tests/test_base_de_datos.py
+# Deberias ver: 4 passed.
+# Fijate en tres cosas: (1) sin la marca django_db, tocar la base da un error. (2) Una prueba crea un curso y la siguiente encuentra la base vacia: cada prueba corre en una transaccion que se revierte. (3) La fixture "db" da el mismo acceso que la marca.
+
+==================================================
+7. SEPTIMO PASO: ELEGIR QUE CORRER (y comprobar que las pruebas protegen)
+==================================================
+python -m pytest -q -k precio
+# Deberias ver: 8 passed, 88 deselected  (-k elige por nombre).
+python -m pytest -q tests/test_cursos.py::test_un_curso_nuevo_es_un_borrador_gratis
+# Deberias ver: 1 passed  (archivo::nombre elige UNA prueba).
+python -m pytest -q --durations=3
+# Muestra las 3 pruebas mas lentas.
+# Ahora rompe una regla a proposito. En cursos/models.py cambia la linea  return self.precio == 0  por  return self.precio != 0
+python -m pytest -q
+# Deberias ver varias pruebas en F: las pruebas te avisan que rompiste algo.
+python -m pytest -q -x
+# -x se detiene en el PRIMER fallo.
+python -m pytest -q --lf
+# --lf (last failed) corre solo las que fallaron la vez anterior.
+# Deshaz el cambio con Git (video 24):
+git restore cursos/models.py
+python -m pytest -q
+# Deberias ver: 96 passed.
+
+==================================================
+8. OCTAVO PASO: GUARDAR
+==================================================
+./verificar.sh
+# TODO EN ORDEN.
+git status
+# Deberias ver (M): pytest.ini, tests/test_admin.py, tests/test_cursos.py; y nuevos (??): conftest.py y tests/test_base_de_datos.py
+git add .
+git commit -m "Video 28: pytest a fondo"
+git tag video-28
+# Opcional: en CLAUDE.md, en "Reglas", agrega una linea con tu regla de pruebas (por ejemplo: cada prueba comprueba una sola cosa, los datos repetidos van en conftest.py).
+
+==================================================
+9. SI ALGO SALE MAL
+==================================================
+# fixture 'curso' not found -> falta conftest.py, o no esta junto a manage.py y pytest.ini.
+# Database access not allowed, use the "django_db" mark -> la prueba toca la base sin la marca django_db ni la fixture db.
+# 'panl' not found in `markers` configuration option -> el marcador esta mal escrito, o falta registrarlo en pytest.ini.
+# no tests ran / 0 selected -> el -k o el -m no coincide con ninguna prueba (revisa el nombre).
+# La prueba pasa aunque rompi el codigo -> esa prueba no comprueba lo que crees: rompe el codigo a proposito para verla fallar.
+# connection refused -> PostgreSQL apagado: sudo systemctl start postgresql
+
+==================================================
+TU PRACTICA
+==================================================
+# 1. Corre python -m pytest -v tests/test_paginas.py y lee los nombres de las pruebas: cada uno dice que pasa.
+# 2. Crea una prueba que falle a proposito, lee el informe (la linea con >, la linea E) y arreglala.
+# 3. Crea conftest.py con las fixtures y comprueba que 26 pruebas de tests/test_cursos.py siguen pasando.
+# 4. Corre con -v la prueba parametrizada y anota los nombres de los 4 casos.
+# 5. Rompe es_gratis a proposito, corre pytest, -x y --lf, y deshaz el cambio con git restore. Anota cuantas pruebas fallaron.
+# 6. Pide a Claude (dentro de Claude): "Escribe una prueba parametrizada para Modulo.__str__ con tres titulos distintos, usando la fixture curso de conftest.py. Corre ./verificar.sh y pegame la salida tal cual." Revisa su cambio con git diff.
+
+==================================================
+SIGUIENTE VIDEO
+==================================================
+# Video 29: cuando Claude se equivoca: pedir de nuevo, rebobinar y empezar limpio.
