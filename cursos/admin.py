@@ -1,6 +1,8 @@
 from django.contrib import admin
+from django.db import models
 
 from .models import Curso, Leccion, Modulo
+from .widgets import ArchivoPrivado
 
 
 class ModuloInline(admin.TabularInline):
@@ -12,6 +14,7 @@ class ModuloInline(admin.TabularInline):
 class LeccionInline(admin.StackedInline):
     model = Leccion
     extra = 1
+    formfield_overrides = {models.FileField: {"widget": ArchivoPrivado}}  # las guías son privadas: sin enlace hacia /media/
 
 
 @admin.register(Curso)

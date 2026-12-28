@@ -139,3 +139,8 @@ STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
     'staticfiles': {'BACKEND': 'config.almacenamiento.EstaticosConHuella'},
 }
+
+# Archivos que sube el dueño desde el panel (guías en PDF y EPUB). Son PRIVADOS: no hay ninguna ruta pública hacia esta carpeta (ver docs/ARCHIVOS.md).
+# En el servidor, ajustes_servidor.py la cambia a /srv/cursosia/media.
+MEDIA_URL = 'media/'
+MEDIA_ROOT = BASE_DIR / 'media'

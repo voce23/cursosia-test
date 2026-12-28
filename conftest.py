@@ -42,3 +42,9 @@ def curso_publicado(curso_con_modulos):
 def estaticos_sin_publicar(settings, tmp_path):
     """Las pruebas no dependen de si corriste `collectstatic` en tu computadora: aquí la carpeta de publicados está vacía."""
     settings.STATIC_ROOT = tmp_path / "staticfiles"
+
+
+@pytest.fixture(autouse=True)
+def archivos_en_carpeta_temporal(settings, tmp_path):
+    """Los archivos que suben las pruebas van a una carpeta temporal: nunca ensucian la carpeta media/ de verdad."""
+    settings.MEDIA_ROOT = tmp_path / "media"

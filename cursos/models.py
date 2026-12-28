@@ -1,7 +1,8 @@
-from django.core.validators import MinValueValidator
+from django.core.validators import FileExtensionValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
 
+from .archivos import ruta_guia, validar_epub, validar_pdf, validar_tamano
 from .videos import id_de_youtube
 
 
@@ -58,6 +59,16 @@ class Leccion(models.Model):
     url_video = models.URLField("enlace del video", blank=True, help_text="El enlace de YouTube (público o no listado).")
     contenido = models.TextField("texto de la lección", blank=True)
     minutos = models.PositiveSmallIntegerField("duración (minutos)", default=0)
+    guia_pdf = models.FileField(
+        "guía en PDF", upload_to=ruta_guia, max_length=200, blank=True,
+        validators=[FileExtensionValidator(["pdf"]), validar_tamano, validar_pdf],
+        help_text="Máximo 20 MB. Es privada: el público no la ve por su dirección.",
+    )
+    guia_epub = models.FileField(
+        "guía en EPUB", upload_to=ruta_guia, max_length=200, blank=True,
+        validators=[FileExtensionValidator(["epub"]), validar_tamano, validar_epub],
+        help_text="Máximo 20 MB. Es privada: el público no la ve por su dirección.",
+    )
 
     class Meta:
         ordering = ["orden", "id"]
