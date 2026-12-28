@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block titulo %}Cursos · {{ nombre_sitio }}{% endblock %}
+
+{% block contenido %}
+  <h1>Cursos</h1>
+
+  {% if cursos %}
+    <div class="tarjetas">
+      {% for curso in cursos %}
+        <article class="tarjeta">
+          <h2><a href="{{ curso.get_absolute_url }}">{{ curso.titulo }}</a></h2>
+          <p>{{ curso.resumen }}</p>
+          <p class="datos">
+            <span class="etiqueta{% if curso.es_gratis %} gratis{% endif %}">{% if curso.es_gratis %}Gratis{% else %}Precio: {{ curso.precio }}{% endif %}</span>
+            <span>{{ curso.total_modulos }} módulo{{ curso.total_modulos|pluralize }}</span>
+          </p>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p>Todavía no hay cursos publicados. Vuelve pronto.</p>
+  {% endif %}
+{% endblock %}

@@ -15,6 +15,7 @@
     </a>
     <nav class="menu">
       <a href="{% url 'paginas:inicio' %}">Inicio</a>
+      <a href="{% url 'cursos:catalogo' %}">Cursos</a>
       <a href="{% url 'paginas:acerca' %}">Acerca de</a>
       <a href="{% url 'paginas:contacto' %}">Contacto</a>
       {% if user.is_authenticated %}

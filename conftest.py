@@ -28,3 +28,11 @@ def curso_con_modulos(curso):
         for numero in (1, 2):
             Leccion.objects.create(modulo=modulo, titulo=f"{titulo}: lección {numero}", orden=numero)
     return curso
+
+
+@pytest.fixture
+def curso_publicado(curso_con_modulos):
+    """El curso con módulos, ya publicado: el único que el público puede ver."""
+    curso_con_modulos.publicado = True
+    curso_con_modulos.save()
+    return curso_con_modulos

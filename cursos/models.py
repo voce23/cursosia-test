@@ -1,5 +1,6 @@
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.urls import reverse
 
 
 class Curso(models.Model):
@@ -21,6 +22,9 @@ class Curso(models.Model):
 
     def __str__(self):
         return self.titulo
+
+    def get_absolute_url(self):
+        return reverse("cursos:detalle", args=[self.slug])  # el panel muestra el botón «Ver en el sitio»
 
     @property
     def es_gratis(self):

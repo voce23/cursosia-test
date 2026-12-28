@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ curso.titulo }} · {{ nombre_sitio }}{% endblock %}
+
+{% block contenido %}
+  <p><a href="{% url 'cursos:catalogo' %}">← Todos los cursos</a></p>
+  <h1>{{ curso.titulo }}</h1>
+  <p class="lema">{{ curso.resumen }}</p>
+  <p class="datos">
+    <span class="etiqueta{% if curso.es_gratis %} gratis{% endif %}">{% if curso.es_gratis %}Gratis{% else %}Precio: {{ curso.precio }}{% endif %}</span>
+  </p>
+
+  {% if curso.descripcion %}
+    {{ curso.descripcion|linebreaks }}
+  {% endif %}
+
+  <h2>Contenido del curso</h2>
+  {% for modulo in curso.modulos.all %}
+    <section class="modulo">
+      <h3>{{ forloop.counter }}. {{ modulo.titulo }}</h3>
+      <ul>
+        {% for leccion in modulo.lecciones.all %}
+          <li>{{ leccion.titulo }}{% if leccion.minutos %} <span class="minutos">· {{ leccion.minutos }} min</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% empty %}
+    <p>Este curso todavía no tiene módulos.</p>
+  {% endfor %}
+{% endblock %}

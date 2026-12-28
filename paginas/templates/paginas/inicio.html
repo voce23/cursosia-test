@@ -4,5 +4,6 @@
   <h1>{{ nombre_sitio }}</h1>
   <p class="lema">{{ lema }}</p>
   <p>{{ texto_inicio }}</p>
+  <p><a class="boton" href="{% url 'cursos:catalogo' %}">Ver los cursos</a></p>
   <p><a href="{% url 'paginas:acerca' %}">¿Qué es {{ nombre_sitio }}?</a></p>
 {% endblock %}

@@ -92,3 +92,15 @@ h1 { font-size: 2.25rem; margin: 0 0 0.25rem; }
 .menu .salir { display: inline; margin: 0; }
 .menu .salir button { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--color-suave); cursor: pointer; }
 .menu .salir button:hover { color: var(--color-marca); }
+
+a.boton { display: inline-block; text-decoration: none; }
+.tarjetas { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); margin-top: 1.5rem; }
+.tarjeta { padding: 1rem 1.25rem; background: #fff; border: 1px solid var(--color-borde); border-radius: 0.75rem; }
+.tarjeta h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
+.datos { display: flex; gap: 0.75rem; align-items: center; color: var(--color-suave); font-size: 0.9rem; }
+.etiqueta { padding: 0.1rem 0.6rem; border-radius: 999px; background: #eef1ff; color: var(--color-marca); font-weight: 700; }
+.etiqueta.gratis { background: #e7f8ee; color: #14532d; }
+.modulo { margin-top: 1rem; padding: 0.75rem 1.25rem; background: #fff; border: 1px solid var(--color-borde); border-radius: 0.75rem; }
+.modulo h3 { margin: 0 0 0.25rem; }
+.modulo ul { margin: 0; padding-left: 1.25rem; }
+.minutos { color: var(--color-suave); font-size: 0.9rem; }
