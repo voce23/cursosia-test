@@ -15,6 +15,7 @@
 - Cada video del curso deja un commit y una etiqueta `video-NN`.
 - Antes de pedirle a Claude un cambio de varios archivos: guardar con `git commit` (el punto de guardado). Si sale mal, volver atrás con Git: `git restore` para lo que no guardaste, `git revert` para un commit. Nunca `git reset --hard` ni `git restore .` sin mirar antes `git status` y `git diff`.
 - Cambios que toquen varios archivos o la base de datos: primero en plan mode (Shift+Tab hasta ver «plan mode on»), leer el plan y solo entonces aprobar.
+- Cuando Claude se equivoque: pararlo con `Esc`; mirar qué cambió (`git status` y `git diff`); deshacer (`/rewind` para lo que editó Claude; `git restore .` para los archivos guardados; los archivos nuevos que Git marca con `??` se borran a mano, mirando antes con `git clean -n`); y pedir de nuevo con más detalle (el archivo, qué debe pasar y qué no tocar). Si dos correcciones no arreglan lo mismo, `/clear` y un solo pedido mejor que incluya lo aprendido.
 - Las pruebas: cada una prepara, actúa y comprueba una sola cosa; su nombre dice qué pasa («un precio negativo no pasa la validación»); los datos que se repiten van como fixtures en `conftest.py`; los marcadores propios se registran en `pytest.ini` (con `--strict-markers`, uno mal escrito da error).
 - Todo lo que ve el público se administra desde el panel del dueño, sin tocar código. Cada función nueva se registra en el panel.
 - El proyecto es independiente: nada de rutas ni importaciones hacia otros proyectos; su propio `.venv`, su `requirements.txt`, su base y su `.env`.
@@ -26,4 +27,4 @@
 - Los videos de las lecciones: YouTube público (cursos gratis) o no listado (cursos de pago).
 
 ## Estado
-- Video 28: pytest a fondo: `conftest.py` con fixtures compartidas (una que usa a otra), casos con nombre con `parametrize`, `pytest.raises`, la marca `django_db` y la fixture `db` (cada prueba corre en una transacción que se revierte), el marcador propio `panel` y `--strict-markers`; cómo elegir qué correr (`-k`, `-m`, ruta `::`, `-x`, `--lf`); sin migraciones; 96 pruebas. Sigue recuperarse de un error de Claude (video 29).
+- Video 29: cuando Claude se equivoca (sin código nuevo: la regla de arriba y la guía): parar (`Esc`), mirar (`git status`, `git diff`), deshacer (`/rewind`, `git restore .`, `git clean -n` para los archivos nuevos), pedir de nuevo con más detalle y `/clear` tras dos correcciones que no arreglan lo mismo; 96 pruebas. Sigue el catálogo público (video 30).
