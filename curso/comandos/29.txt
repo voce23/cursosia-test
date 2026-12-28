@@ -1,0 +1,141 @@
+COMANDOS DEL VIDEO 29: CUANDO CLAUDE SE EQUIVOCA (pedir de nuevo, rebobinar y empezar limpio)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 28 de diciembre de 2026 con Claude Code 2.1.358, Python 3.13.5, Django 6.0.11 y PostgreSQL 17.11 en Debian 13. Claude responde distinto cada vez: lo que veas puede cambiar en las palabras, no en la idea.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones: no las copies a la terminal.
+- Los textos que dicen "En Claude escribe:" son pedidos para Claude Code (dentro de la sesion de Claude), no comandos de la terminal.
+- Todo se hace dentro de la carpeta lms, con el entorno virtual activo (source .venv/bin/activate).
+
+==================================================
+0. ANTES DE EMPEZAR
+==================================================
+sudo systemctl start postgresql
+python comprobar_bd.py
+python -m pytest
+# Deberias ver: 96 passed (el proyecto del video 28, sano).
+git status
+# Deberias ver: nothing to commit, working tree clean (tu punto de guardado, video 24). SIN ESTO NO EMPIECES: es lo que te permite deshacer.
+claude
+# Abre Claude Code en la carpeta lms.
+
+==================================================
+1. PRIMER PASO: UN PEDIDO VAGO
+==================================================
+# En Claude escribe:
+#   Agrega la duracion al curso. Hazlo ya, sin preguntarme: no quiero un plan.
+# Espera a que termine. En mi prueba Claude cambio 3 archivos y dijo: "Se calcula sumando los minutos de sus lecciones ... Si buscabas un campo para escribir la duracion tu (por ejemplo, 6 semanas), dimelo y lo cambio."
+# OJO: funciona y pasan las pruebas, pero NO es lo que yo queria (yo queria escribir "6 semanas" a mano). Ese es el error mas comun: no es un fallo, es una suposicion.
+# Sin el "hazlo ya", mi Claude no toco nada: siguio la regla de CLAUDE.md (plan primero) y propuso un plan con una pregunta. Si te pasa, tambien esta bien: responde la pregunta y sigue.
+# Si Claude se va por mal camino MIENTRAS trabaja, pulsa Esc: se detiene y conserva lo que ya hizo (para volver atras, mira el paso 3).
+
+==================================================
+2. SEGUNDO PASO: MIRAR QUE CAMBIO
+==================================================
+# En otra terminal (o despues de salir de Claude con /exit), dentro de lms:
+git status --short
+# Deberias ver algo como:
+#    M cursos/admin.py
+#    M cursos/models.py
+#    M tests/test_cursos.py
+git diff --stat
+# Deberias ver algo como: 3 files changed, 56 insertions(+), 1 deletion(-)
+git diff
+# Lee los cambios: la "M" es modificado; las lineas con + son nuevas y las de - se quitaron.
+
+==================================================
+3. TERCER PASO: DESHACER
+==================================================
+# Dentro de Claude hay dos formas de volver atras (segun la documentacion oficial; no las pude grabar):
+#   /rewind          (tambien /undo) o pulsar Esc dos veces con el campo vacio: abre una lista de puntos. Elige "Restore code and conversation" para volver el codigo y la conversacion a ese punto.
+#   Ojo: rewind solo rastrea lo que Claude edita con sus herramientas de edicion de archivos. Lo que cambie un comando de la terminal, no. Y NO reemplaza a Git.
+# La forma que si probe, con Git (la de siempre, video 24):
+git restore .
+# Deshace TODOS los cambios de archivos guardados por Git. Ya no hay nada modificado:
+git status --short
+# Deberias ver: (nada, vacio)
+python -m pytest -q
+# Deberias ver: 96 passed (como al principio).
+
+==================================================
+4. CUARTO PASO: PEDIR DE NUEVO, CON MAS DETALLE
+==================================================
+claude
+# En Claude escribe (un solo pedido, con el archivo, lo que debe pasar y lo que NO debe tocar):
+#   En cursos/models.py agrega a la clase Curso un campo de texto opcional llamado duracion (hasta 40 letras, puede quedar vacio) para escribir a mano cosas como "6 semanas". Crea su migracion, muestralo como una columna en la lista de cursos del panel y agrega una prueba. No calcules nada a partir de las lecciones. Corre ./verificar.sh y pegame la salida tal cual.
+# En mi prueba: lo hizo bien a la primera: cambio 3 archivos (10 lineas), creo una migracion nueva y la salida fue 97 passed.
+git status --short
+# Deberias ver:
+#    M cursos/admin.py
+#    M cursos/models.py
+#    M tests/test_cursos.py
+#   ?? cursos/migrations/0002_curso_duracion.py
+
+==================================================
+5. QUINTO PASO: LOS ARCHIVOS NUEVOS (la trampa)
+==================================================
+# Imagina que tampoco queria esto y lo deshaces igual que antes:
+git restore .
+git status --short
+# Deberias ver (el archivo NUEVO sigue ahi, porque git restore solo deshace archivos que Git ya conocia):
+#   ?? cursos/migrations/0002_curso_duracion.py
+git clean -n
+# -n = "solo muestra": no borra nada. Deberias ver: Sera borrado cursos/migrations/0002_curso_duracion.py
+git clean -f cursos/migrations/0002_curso_duracion.py
+# Ahora si lo borra (solo ese archivo). Comprueba:
+git status --short
+# Deberias ver: (nada, vacio)
+python -m pytest -q
+# Deberias ver: 96 passed.
+# CUIDADO: "git clean -f" sin nombre de archivo borra TODOS los archivos nuevos sin seguimiento. Mira siempre antes con git clean -n.
+
+==================================================
+6. SEXTO PASO: EMPEZAR LIMPIO
+==================================================
+# Si le corriges a Claude dos veces lo mismo y sigue mal, la documentacion oficial recomienda NO hacer una tercera correccion: empezar de nuevo.
+# En Claude escribe:
+#   /clear
+# Empieza una conversacion nueva con el contexto vacio. CLAUDE.md se sigue leyendo (la memoria del proyecto se conserva). Tu codigo no se toca.
+# Luego, UN solo pedido mejor, que incluya lo que aprendiste (como en el paso 4).
+# Otras dos que conviene conocer (segun la documentacion; no las grabe):
+#   /compact     resume la conversacion para liberar espacio, sin empezar de cero (puedes decirle en que fijarse).
+#   /resume      (o "claude --resume" en la terminal) elige una conversacion anterior para seguirla. "claude --continue" retoma la mas reciente de la carpeta.
+
+==================================================
+7. SEPTIMO PASO: GUARDAR LA REGLA
+==================================================
+# Abre CLAUDE.md y, en la seccion "Reglas", agrega esta linea (antes de la regla "Las pruebas:"):
+#   - Cuando Claude se equivoque: pararlo con `Esc`; mirar que cambio (`git status` y `git diff`); deshacer (`/rewind` para lo que edito Claude; `git restore .` para los archivos guardados; los archivos nuevos que Git marca con `??` se borran a mano, mirando antes con `git clean -n`); y pedir de nuevo con mas detalle (el archivo, que debe pasar y que no tocar). Si dos correcciones no arreglan lo mismo, `/clear` y un solo pedido mejor que incluya lo aprendido.
+./verificar.sh
+# TODO EN ORDEN (96 passed).
+git status
+# Deberias ver (M): CLAUDE.md
+git add .
+git commit -m "Video 29: cuando Claude se equivoca"
+git tag video-29
+
+==================================================
+8. SI ALGO SALE MAL
+==================================================
+# Claude no hizo ningun cambio y propuso un plan -> es la regla de CLAUDE.md (plan primero). Responde su pregunta o dile "aplicalo".
+# Claude hizo algo distinto a lo que ves aqui -> es normal: responde distinto cada vez. Lo que importa es el metodo: parar, mirar, deshacer, pedir mejor.
+# git restore . "no hizo nada" con un archivo nuevo -> es un archivo sin seguimiento (??). Usa git clean -n y luego git clean -f <archivo>.
+# Me arrepenti de un git restore . -> no se puede recuperar (por eso se hace commit ANTES de pedirle cosas a Claude, video 24).
+# Esc dos veces borra mi texto en vez de abrir el menu -> con texto escrito en el campo, Esc doble lo borra; vacia el campo primero (o escribe /rewind).
+# connection refused -> PostgreSQL apagado: sudo systemctl start postgresql
+
+==================================================
+TU PRACTICA
+==================================================
+# 1. Con la carpeta limpia (git status), pide a Claude algo vago (por ejemplo, "Agrega la duracion al curso") y mira que hizo con git status y git diff --stat.
+# 2. Deshaz todo con git restore . y comprueba que vuelven las 96 pruebas.
+# 3. Pidelo de nuevo con mas detalle (archivo, que debe pasar, que no tocar) y compara.
+# 4. Si Claude creo un archivo nuevo (??), borralo con git clean -n y git clean -f <archivo>.
+# 5. Practica /clear y escribe un solo pedido mejor. Prueba /rewind (o Esc dos veces) y anota que opciones ves.
+# 6. Agrega la regla a CLAUDE.md, corre ./verificar.sh y guarda con commit y la etiqueta video-29.
+
+==================================================
+SIGUIENTE VIDEO
+==================================================
+# Video 30: el catalogo de cursos (ver tus cursos en la pagina).

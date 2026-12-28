@@ -41,6 +41,7 @@ Los videos 1 a 11 son de preparación y conceptos (qué es Claude Code, instalac
 | 26 | Cuentas (registro, inicio de sesión y salida, con seguridad) | [guía](guias/26.md) | [comandos](comandos/26.txt) | — | `video-26` |
 | 27 | Cursos, módulos y lecciones (el modelo de datos) | [guía](guias/27.md) | [comandos](comandos/27.txt) | — | `video-27` |
 | 28 | Pruebas con pytest, a fondo | [guía](guias/28.md) | [comandos](comandos/28.txt) | — | `video-28` |
+| 29 | Cuando Claude se equivoca (pedir de nuevo, rebobinar y empezar limpio) | [guía](guias/29.md) | [comandos](comandos/29.txt) | — | `video-29` |
 
 ## Cómo seguirlo
 1. Mira el video, y abre su guía y su archivo de comandos.
