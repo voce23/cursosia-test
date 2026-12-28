@@ -24,7 +24,7 @@ git status
 # CONCEPTO: tu proyecto tiene TRES clases de archivos, y cada una vive en un "estante" distinto. (1) El CODIGO: lo escribes tu y va a Git. (2) Los ESTATICOS (CSS, logo): tambien los pones tu, y cualquiera los ve en /static/. (3) Los ARCHIVOS SUBIDOS: los sube el dueno ya con el sitio funcionando (hoy, la guia en PDF y EPUB de cada leccion). A los terceros Django los llama "media".
 # CONCEPTO: dos ajustes dicen donde van los archivos subidos. MEDIA_ROOT es la CARPETA en tu disco (como la direccion de una bodega). MEDIA_URL es la DIRECCION WEB que usaria alguien para pedirlos (como el letrero de la puerta). Los dos terminan en una carpeta/direccion distinta a las de los estaticos: si fueran la misma, quien suba un archivo podria reemplazar tu CSS.
 # CONCEPTO: PRIVADOS. Aqui MEDIA_URL existe, pero NO vamos a agregar ninguna ruta que sirva esa carpeta. Los PDF y EPUB seran del curso: un anonimo no debe poder abrir /media/... y bajarlos. En el servidor, nginx tampoco publica /media/. La descarga con permiso es el video 34.
-# CONCEPTO: la carpeta media/ ya esta en .gitignore (desde el video 18): los archivos del dueno NUNCA van a Git. Se comprueba con "git check-ignore -v":
+# CONCEPTO: la carpeta media/ ya esta en .gitignore (desde el video 12): los archivos del dueno NUNCA van a Git. Se comprueba con "git check-ignore -v":
 git check-ignore -v media/prueba.pdf
 # Deberias ver: .gitignore:10:media/	media/prueba.pdf  (la linea 10 de .gitignore la ignora).
 # Agrega AL FINAL de config/settings.py este bloque (deja UNA linea en blanco antes):
