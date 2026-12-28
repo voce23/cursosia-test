@@ -4,7 +4,7 @@ from django.contrib.auth.models import Group, Permission
 
 from paginas.models import AjustesSitio
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.panel]
 
 FICHA = "/admin/paginas/ajustessitio/1/change/"
 

@@ -1,0 +1,30 @@
+"""Datos de prueba compartidos: pytest encuentra este archivo solo y ofrece estas fixtures a todos los archivos de tests/."""
+import pytest
+
+from cursos.models import Curso, Leccion, Modulo
+
+
+@pytest.fixture
+def curso(db):
+    """Un curso nuevo: borrador y gratis. Pide `db` porque guarda en la base."""
+    return Curso.objects.create(titulo="Python desde cero", slug="python-desde-cero", resumen="Para empezar")
+
+
+@pytest.fixture
+def modulo(curso):
+    return Modulo.objects.create(curso=curso, titulo="Primeros pasos", orden=1)
+
+
+@pytest.fixture
+def leccion(modulo):
+    return Leccion.objects.create(modulo=modulo, titulo="Bienvenida", orden=1, minutos=3)
+
+
+@pytest.fixture
+def curso_con_modulos(curso):
+    """El mismo curso, con dos módulos y dos lecciones en cada uno."""
+    for orden, titulo in ((1, "Primeros pasos"), (2, "Tu primera página")):
+        modulo = Modulo.objects.create(curso=curso, titulo=titulo, orden=orden)
+        for numero in (1, 2):
+            Leccion.objects.create(modulo=modulo, titulo=f"{titulo}: lección {numero}", orden=numero)
+    return curso

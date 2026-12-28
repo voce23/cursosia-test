@@ -10,16 +10,6 @@ from cursos.models import Curso, Leccion, Modulo
 pytestmark = pytest.mark.django_db
 
 
-@pytest.fixture
-def curso():
-    return Curso.objects.create(titulo="Python desde cero", slug="python-desde-cero", resumen="Para empezar")
-
-
-@pytest.fixture
-def modulo(curso):
-    return Modulo.objects.create(curso=curso, titulo="Primeros pasos", orden=1)
-
-
 # ---------- modelos ----------
 
 def test_un_curso_nuevo_es_un_borrador_gratis(curso):
@@ -28,13 +18,20 @@ def test_un_curso_nuevo_es_un_borrador_gratis(curso):
     assert curso.es_gratis is True
 
 
-def test_un_curso_con_precio_no_es_gratis(curso):
-    curso.precio = Decimal("49.90")
-    assert curso.es_gratis is False
+@pytest.mark.parametrize("precio, gratis", [
+    pytest.param("0", True, id="cero"),
+    pytest.param("0.00", True, id="cero-con-decimales"),
+    pytest.param("0.01", False, id="un-centavo"),
+    pytest.param("49.90", False, id="con-precio"),
+])
+def test_un_curso_es_gratis_solo_si_su_precio_es_cero(curso, precio, gratis):
+    curso.precio = Decimal(precio)
+    assert curso.es_gratis is gratis
 
 
-def test_el_precio_no_puede_ser_negativo(curso):
-    curso.precio = Decimal("-1")
+@pytest.mark.parametrize("precio", ["-0.01", "-1", "-49.90"])
+def test_un_precio_negativo_no_pasa_la_validacion(curso, precio):
+    curso.precio = Decimal(precio)
     with pytest.raises(ValidationError) as error:
         curso.full_clean()
     assert "precio" in error.value.message_dict
@@ -45,8 +42,7 @@ def test_la_direccion_corta_no_se_repite(curso):
         Curso.objects.create(titulo="Otro", slug="python-desde-cero", resumen="x")
 
 
-def test_los_nombres_en_texto_se_leen_bien(curso, modulo):
-    leccion = Leccion.objects.create(modulo=modulo, titulo="Bienvenida")
+def test_los_nombres_en_texto_se_leen_bien(curso, modulo, leccion):
     assert str(curso) == "Python desde cero"
     assert str(modulo) == "Python desde cero: Primeros pasos"
     assert str(leccion) == "Bienvenida"
@@ -61,14 +57,18 @@ def test_los_modulos_y_las_lecciones_salen_en_su_orden(curso):
     assert [le.titulo for le in primero.lecciones.all()] == ["A", "B"]
 
 
-def test_las_lecciones_se_alcanzan_desde_el_modulo_y_el_curso_desde_la_leccion(curso, modulo):
-    leccion = Leccion.objects.create(modulo=modulo, titulo="Bienvenida")
+def test_las_lecciones_se_alcanzan_desde_el_modulo_y_el_curso_desde_la_leccion(curso, modulo, leccion):
     assert modulo.lecciones.get() == leccion
     assert leccion.modulo.curso == curso
 
 
-def test_borrar_un_curso_borra_sus_modulos_y_lecciones(curso, modulo):
-    Leccion.objects.create(modulo=modulo, titulo="Bienvenida")
+def test_un_curso_con_modulos_trae_todo_su_contenido_en_orden(curso_con_modulos):
+    modulos = list(curso_con_modulos.modulos.all())
+    assert [m.titulo for m in modulos] == ["Primeros pasos", "Tu primera página"]
+    assert [m.lecciones.count() for m in modulos] == [2, 2]
+
+
+def test_borrar_un_curso_borra_sus_modulos_y_lecciones(curso, leccion):
     curso.delete()
     assert Modulo.objects.count() == 0
     assert Leccion.objects.count() == 0
@@ -112,18 +112,21 @@ def test_el_curso_de_prueba_incluye_un_borrador_de_pago():
 
 # ---------- panel ----------
 
+@pytest.mark.panel
 def test_el_panel_muestra_la_seccion_cursos(admin_client):
     html = admin_client.get("/admin/").content.decode()
     assert "Cursos" in html
     assert "Módulos" in html
 
 
+@pytest.mark.panel
 def test_la_lista_de_cursos_muestra_titulo_precio_y_estado(admin_client, curso):
     html = admin_client.get("/admin/cursos/curso/").content.decode()
     assert "Python desde cero" in html
     assert "Publicado" in html
 
 
+@pytest.mark.panel
 def test_la_lista_de_cursos_se_filtra_por_publicado(admin_client, curso):
     Curso.objects.create(titulo="Ya publicado", slug="ya-publicado", resumen="x", publicado=True)
     html = admin_client.get("/admin/cursos/curso/?publicado__exact=1").content.decode()
@@ -131,6 +134,7 @@ def test_la_lista_de_cursos_se_filtra_por_publicado(admin_client, curso):
     assert "Python desde cero" not in html
 
 
+@pytest.mark.panel
 def test_la_ficha_del_curso_trae_sus_modulos_y_la_direccion_automatica(admin_client, curso, modulo):
     html = admin_client.get(f"/admin/cursos/curso/{curso.pk}/change/").content.decode()
     assert "Primeros pasos" in html
@@ -138,12 +142,14 @@ def test_la_ficha_del_curso_trae_sus_modulos_y_la_direccion_automatica(admin_cli
     assert "id_slug" in html
 
 
+@pytest.mark.panel
 def test_la_ficha_del_modulo_trae_sus_lecciones(admin_client, modulo):
     Leccion.objects.create(modulo=modulo, titulo="Bienvenida")
     html = admin_client.get(f"/admin/cursos/modulo/{modulo.pk}/change/").content.decode()
     assert "Bienvenida" in html
 
 
+@pytest.mark.panel
 def test_el_dueno_crea_un_curso_con_un_modulo_desde_el_panel(admin_client):
     datos = {
         "titulo": "Curso nuevo", "slug": "curso-nuevo", "resumen": "Resumen", "descripcion": "",
@@ -159,6 +165,7 @@ def test_el_dueno_crea_un_curso_con_un_modulo_desde_el_panel(admin_client):
     assert curso.modulos.get().titulo == "Primer módulo"
 
 
+@pytest.mark.panel
 def test_sin_iniciar_sesion_no_se_ve_el_panel_de_cursos(client):
     respuesta = client.get("/admin/cursos/curso/")
     assert respuesta.status_code == 302
