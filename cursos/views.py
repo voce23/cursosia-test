@@ -2,14 +2,15 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from django.db.models import Count
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_POST
 
 from .acceso import es_de_la_casa, exigir_acceso, inscripcion_de
-from .models import Curso, Inscripcion, Leccion
+from .models import Curso, Inscripcion, Leccion, LeccionCompletada
+from .progreso import resumen
 
 
 def publicados():
@@ -27,11 +28,15 @@ def detalle(request, slug):
     # un borrador (o una dirección que no existe) da 404; los módulos y las lecciones se traen de una vez
     curso = get_object_or_404(publicados().prefetch_related("modulos__lecciones"), slug=slug)
     inscripcion = inscripcion_de(request.user, curso)
+    hechas = set(inscripcion.completadas.values_list("leccion_id", flat=True)) if inscripcion else set()
     contexto = {
         "curso": curso,
         "inscrita": inscripcion is not None,
         "tiene_acceso": inscripcion is not None or es_de_la_casa(request.user, curso),  # solo con acceso las lecciones son enlaces
+        "hechas": hechas,
     }
+    if inscripcion:  # el dueño y el instructor miran sin inscripción: no tienen progreso que mostrar
+        contexto["progreso"] = resumen(curso, hechas)
     return render(request, "cursos/detalle.html", contexto)
 
 
@@ -53,7 +58,7 @@ def inscribirse(request, slug):
 
 def leccion(request, slug, pk):
     curso = get_object_or_404(publicados(), slug=slug)
-    sin_acceso = exigir_acceso(request, curso)
+    sin_acceso, inscripcion = exigir_acceso(request, curso)
     if sin_acceso:
         return sin_acceso
     # todas las lecciones del curso, en su orden, en UNA consulta: de ahí salen la actual, la anterior y la siguiente
@@ -68,8 +73,34 @@ def leccion(request, slug, pk):
         "siguiente": lecciones[lugar + 1] if lugar + 1 < len(lecciones) else None,
         "numero": lugar + 1,
         "total": len(lecciones),
+        "inscrita": inscripcion is not None,  # el dueño y el instructor entran sin inscripción: su progreso no se guarda
     }
+    if inscripcion:
+        hechas = set(inscripcion.completadas.values_list("leccion_id", flat=True))  # una consulta: todo el avance en este curso
+        contexto["completada"] = pk in hechas
+        contexto["hechas"] = sum(1 for una in lecciones if una.pk in hechas)
     return render(request, "cursos/leccion.html", contexto)
+
+
+@require_POST
+def completar(request, slug, pk):
+    """Marca o desmarca una lección como completada. El formulario manda `marcar=si` o `marcar=no`: repetirlo no cambia nada (no es un interruptor)."""
+    curso = get_object_or_404(publicados(), slug=slug)
+    sin_acceso, inscripcion = exigir_acceso(request, curso)
+    if sin_acceso:
+        return sin_acceso
+    leccion = get_object_or_404(Leccion, pk=pk, modulo__curso=curso)
+    if inscripcion is None:  # el dueño o el instructor miran sin inscripción
+        messages.info(request, "Estás viendo el curso como parte del equipo: tu progreso no se guarda.")
+        return redirect(leccion.get_absolute_url())
+    marcar = request.POST.get("marcar")
+    if marcar == "si":
+        LeccionCompletada.objects.get_or_create(inscripcion=inscripcion, leccion=leccion)
+    elif marcar == "no":
+        LeccionCompletada.objects.filter(inscripcion=inscripcion, leccion=leccion).delete()
+    else:
+        return HttpResponseBadRequest("Falta decir si se marca o se desmarca.")
+    return redirect(leccion.get_absolute_url())
 
 
 # formato de la dirección → campo de la lección que guarda ese archivo
@@ -88,7 +119,7 @@ def descargar_guia(request, slug, pk, formato):
     if campo is None:
         raise Http404
     curso = get_object_or_404(publicados(), slug=slug)
-    sin_acceso = exigir_acceso(request, curso)  # antes de mirar la lección: quien no tiene acceso no averigua qué lecciones tienen guía
+    sin_acceso, _ = exigir_acceso(request, curso)  # antes de mirar la lección: quien no tiene acceso no averigua qué lecciones tienen guía
     if sin_acceso:
         return sin_acceso
     leccion = get_object_or_404(Leccion, pk=pk, modulo__curso=curso)  # una lección de otro curso da 404

@@ -18,19 +18,16 @@ def inscripcion_de(usuario, curso):
     return Inscripcion.objects.filter(alumno=usuario, curso=curso).first()
 
 
-def tiene_acceso(usuario, curso):
-    """Pueden entrar el dueño, el instructor de ese curso y quien esté inscrito. Todos los demás, no."""
-    return es_de_la_casa(usuario, curso) or inscripcion_de(usuario, curso) is not None
-
-
 def exigir_acceso(request, curso):
-    """Devuelve None si la persona puede pasar; si no, la respuesta que la manda a donde corresponde.
+    """Devuelve (respuesta, inscripcion). Con acceso, `respuesta` es None; si no, es la que manda a la persona a donde corresponde.
 
+    Pueden entrar el dueño, el instructor de ese curso y quien esté inscrito (la inscripción es None para el dueño y el instructor).
     Un anónimo va a entrar y vuelve a donde estaba. Quien ya entró pero no está inscrito vuelve a la página del curso, con un aviso.
     """
-    if tiene_acceso(request.user, curso):
-        return None
+    inscripcion = inscripcion_de(request.user, curso)
+    if inscripcion is not None or es_de_la_casa(request.user, curso):
+        return None, inscripcion
     if not request.user.is_authenticated:
-        return redirect_to_login(request.get_full_path())
+        return redirect_to_login(request.get_full_path()), None
     messages.info(request, "Para ver las lecciones y descargar las guías, primero inscríbete en el curso.")
-    return redirect(curso.get_absolute_url())
+    return redirect(curso.get_absolute_url()), None

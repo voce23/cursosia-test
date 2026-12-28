@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count
 from django.shortcuts import redirect, render
 
 from .forms import RegistroForm
@@ -23,4 +24,12 @@ def registro(request):
 
 @login_required
 def mi_cuenta(request):
-    return render(request, "cuentas/mi_cuenta.html")
+    # los cursos en los que está inscrita, con su avance: una sola consulta para todos (distinct: las dos uniones no se multiplican entre sí)
+    inscripciones = (
+        request.user.inscripciones.filter(curso__publicado=True)
+        .select_related("curso")
+        .annotate(total=Count("curso__modulos__lecciones", distinct=True), hechas=Count("completadas", distinct=True))
+        .order_by("curso__titulo")
+    )
+    mis_cursos = [{"curso": i.curso, "total": i.total, "hechas": i.hechas, "porcentaje": round(100 * i.hechas / i.total) if i.total else 0} for i in inscripciones]
+    return render(request, "cuentas/mi_cuenta.html", {"mis_cursos": mis_cursos})

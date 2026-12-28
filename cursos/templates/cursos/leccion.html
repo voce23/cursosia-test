@@ -30,6 +30,23 @@
     {{ leccion.contenido|linebreaks }}
   {% endif %}
 
+  {% if inscrita %}
+    <form class="completar" method="post" action="{% url 'cursos:completar' curso.slug leccion.pk %}">
+      {% csrf_token %}
+      {% if completada %}
+        <input type="hidden" name="marcar" value="no">
+        <p class="acceso">✓ Lección completada</p>
+        <button class="boton secundario" type="submit">Marcar como pendiente</button>
+      {% else %}
+        <input type="hidden" name="marcar" value="si">
+        <button class="boton" type="submit">Marcar como completada</button>
+      {% endif %}
+      <span class="llevas">Llevas {{ hechas }} de {{ total }} lecci{{ total|pluralize:"ón,ones" }}.</span>
+    </form>
+  {% else %}
+    <p class="sin-video">Estás viendo este curso como parte del equipo: tu progreso no se guarda.</p>
+  {% endif %}
+
   {% if leccion.guia_pdf or leccion.guia_epub %}
     <section class="guias">
       <h2>Guía de la lección</h2>

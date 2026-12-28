@@ -134,7 +134,7 @@ def test_una_leccion_con_la_direccion_de_otro_curso_da_404(inscrito_en_sesion, a
 def test_la_pagina_de_una_leccion_hace_pocas_consultas(inscrito_en_sesion, django_assert_num_queries, curso_publicado):
     AjustesSitio.cargar()
     una = primera(curso_publicado)
-    with django_assert_num_queries(8):  # los ajustes, el menú, el pie, la sesión, el usuario, el curso, la inscripción y todas sus lecciones
+    with django_assert_num_queries(9):  # los ajustes, el menú, el pie, la sesión, el usuario, el curso, la inscripción, todas sus lecciones y las que ya completó
         assert pagina(inscrito_en_sesion, una).status_code == 200
 
 

@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.db import models
 from django.db.models import Count
 
-from .models import Curso, Inscripcion, Leccion, Modulo
+from .models import Curso, Inscripcion, Leccion, LeccionCompletada, Modulo
 from .widgets import ArchivoPrivado
 
 
@@ -99,6 +99,19 @@ class ModuloAdmin(SoloLoSuyo, admin.ModelAdmin):
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
 
+class LeccionCompletadaInline(admin.TabularInline):
+    """Las lecciones que esta persona ya completó. Solo se leen o se quitan (para reiniciar su avance): marcarlas es cosa de ella."""
+
+    model = LeccionCompletada
+    extra = 0
+    fields = ("leccion", "creada")
+    readonly_fields = ("leccion", "creada")
+    can_delete = True
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Inscripcion)
 class InscripcionAdmin(admin.ModelAdmin):
     """Quién está inscrito en qué curso. Solo el dueño (el grupo Instructor no tiene permisos sobre esto).
@@ -106,9 +119,22 @@ class InscripcionAdmin(admin.ModelAdmin):
     Así se da acceso a mano a un curso de pago: «Agregar inscripción», elegir la persona y el curso. Quitarla le quita el acceso.
     """
 
-    list_display = ("alumno", "curso", "origen", "creada")
+    list_display = ("alumno", "curso", "origen", "progreso", "creada")
     list_filter = ("origen", "curso")
     search_fields = ("alumno__username", "alumno__email", "curso__titulo")
     autocomplete_fields = ("alumno", "curso")
     list_select_related = ("alumno", "curso")  # sin una consulta por fila para mostrar el nombre del alumno y del curso
     date_hierarchy = "creada"
+
+    def get_inlines(self, request, obj):
+        return [LeccionCompletadaInline] if obj else []  # al crear una inscripción todavía no hay avance que mostrar
+
+    def get_queryset(self, request):
+        # el avance de cada fila se cuenta en la misma consulta (distinct: las dos uniones no se multiplican entre sí)
+        return super().get_queryset(request).annotate(
+            total_lecciones=Count("curso__modulos__lecciones", distinct=True), lecciones_hechas=Count("completadas", distinct=True)
+        )
+
+    @admin.display(description="progreso")
+    def progreso(self, inscripcion):
+        return f"{inscripcion.lecciones_hechas} de {inscripcion.total_lecciones}"

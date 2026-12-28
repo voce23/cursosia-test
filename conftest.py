@@ -60,6 +60,24 @@ def inscrito_en_sesion(client, alumno, curso_publicado):
     return client
 
 
+@pytest.fixture
+def formulario_de():
+    """Devuelve una función que saca de un HTML el formulario que apunta a una dirección.
+
+    Para comprobar lo que lleva ADENTRO de ese formulario: «el token CSRF está en la página» no basta, porque el botón «Salir» de
+    todas las páginas con sesión iniciada ya trae uno.
+    """
+    import re
+
+    def buscar(html, accion):
+        formularios = re.findall(r"<form\b[^>]*>.*?</form>", html, flags=re.S)
+        elegidos = [f for f in formularios if f'action="{accion}"' in f]
+        assert len(elegidos) == 1, f"debe haber un formulario hacia {accion}; hay {len(elegidos)}"
+        return elegidos[0]
+
+    return buscar
+
+
 @pytest.fixture(autouse=True)
 def estaticos_sin_publicar(settings, tmp_path):
     """Las pruebas no dependen de si corriste `collectstatic` en tu computadora: aquí la carpeta de publicados está vacía."""

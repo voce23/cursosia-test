@@ -332,11 +332,11 @@ def test_un_anonimo_ve_las_lecciones_sin_enlace_y_la_invitacion_a_entrar(client,
     assert f"{reverse('cuentas:entrar')}?next={curso_publicado.get_absolute_url()}" in html
 
 
-def test_quien_entro_y_no_esta_inscrito_ve_el_boton_de_inscribirme_gratis(client, alumno, curso_publicado):
+def test_quien_entro_y_no_esta_inscrito_ve_el_boton_de_inscribirme_gratis(client, alumno, curso_publicado, formulario_de):
     html = pagina_del_curso(entrar_como(client, alumno), curso_publicado)
-    assert "Inscribirme gratis" in html
-    assert f'action="{reverse("cursos:inscribirse", args=[curso_publicado.slug])}"' in html
-    assert "csrfmiddlewaretoken" in html
+    formulario = formulario_de(html, reverse("cursos:inscribirse", args=[curso_publicado.slug]))
+    assert "Inscribirme gratis" in formulario
+    assert "csrfmiddlewaretoken" in formulario  # dentro de ESE formulario (el de «Salir» ya trae uno propio)
     assert f'href="{primera_leccion(curso_publicado).get_absolute_url()}"' not in html
 
 

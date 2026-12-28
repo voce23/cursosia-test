@@ -16,6 +16,15 @@
 
   {% if tiene_acceso %}
     <p class="acceso">{% if inscrita %}Estás inscrito en este curso.{% else %}Estás viendo este curso como {% if user.is_superuser %}dueño{% else %}instructor{% endif %}: no necesitas inscribirte.{% endif %}</p>
+    {% if progreso %}
+      <div class="progreso">
+        <progress max="{{ progreso.total }}" value="{{ progreso.hechas }}">{{ progreso.porcentaje }} %</progress>
+        <p>{{ progreso.hechas }} de {{ progreso.total }} lecci{{ progreso.total|pluralize:"ón,ones" }} · {{ progreso.porcentaje }} %</p>
+        {% if progreso.siguiente %}
+          <a class="boton" href="{{ progreso.siguiente.get_absolute_url }}">{% if progreso.terminado %}¡Curso terminado! Repasar desde el principio{% elif progreso.hechas %}Continuar con «{{ progreso.siguiente.titulo }}»{% else %}Empezar el curso{% endif %}</a>
+        {% endif %}
+      </div>
+    {% endif %}
   {% elif curso.es_gratis %}
     {% if user.is_authenticated %}
       <form method="post" action="{% url 'cursos:inscribirse' curso.slug %}">
@@ -38,7 +47,7 @@
       <h3>{{ forloop.counter }}. {{ modulo.titulo }}</h3>
       <ul>
         {% for leccion in modulo.lecciones.all %}
-          <li>{% if tiene_acceso %}<a href="{{ leccion.get_absolute_url }}">{{ leccion.titulo }}</a>{% else %}{{ leccion.titulo }}{% endif %}{% if leccion.minutos %} <span class="minutos">· {{ leccion.minutos }} min</span>{% endif %}</li>
+          <li>{% if tiene_acceso %}<a href="{{ leccion.get_absolute_url }}">{{ leccion.titulo }}</a>{% if leccion.pk in hechas %} <span class="hecha" title="Completada">✓</span>{% endif %}{% else %}{{ leccion.titulo }}{% endif %}{% if leccion.minutos %} <span class="minutos">· {{ leccion.minutos }} min</span>{% endif %}</li>
         {% endfor %}
       </ul>
     </section>

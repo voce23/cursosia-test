@@ -67,6 +67,23 @@ class Inscripcion(models.Model):
         return f"{self.alumno} en {self.curso}"
 
 
+class LeccionCompletada(models.Model):
+    """Una lección que una persona marcó como completada. Cuelga de su inscripción: si la inscripción se borra, su progreso también."""
+
+    inscripcion = models.ForeignKey(Inscripcion, verbose_name="inscripción", related_name="completadas", on_delete=models.CASCADE)
+    leccion = models.ForeignKey("Leccion", verbose_name="lección", related_name="completadas", on_delete=models.CASCADE)
+    creada = models.DateTimeField("completada el", auto_now_add=True)
+
+    class Meta:
+        ordering = ["creada", "id"]
+        verbose_name = "lección completada"
+        verbose_name_plural = "lecciones completadas"
+        constraints = [models.UniqueConstraint(fields=["inscripcion", "leccion"], name="una_marca_por_inscripcion_y_leccion")]
+
+    def __str__(self):
+        return f"{self.inscripcion.alumno}: {self.leccion}"
+
+
 class Modulo(models.Model):
     """Un bloque de un curso: agrupa lecciones del mismo tema (por ejemplo, «Primeros pasos»)."""
 

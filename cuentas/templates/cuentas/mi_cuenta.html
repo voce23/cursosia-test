@@ -6,4 +6,15 @@
   <h1>Mi cuenta</h1>
   <p>Usuario: <strong>{{ user.username }}</strong></p>
   <p>Correo: <strong>{{ user.email }}</strong></p>
+
+  <h2>Mis cursos</h2>
+  {% for una in mis_cursos %}
+    <article class="tarjeta mi-curso">
+      <h3><a href="{{ una.curso.get_absolute_url }}">{{ una.curso.titulo }}</a></h3>
+      <progress max="{{ una.total }}" value="{{ una.hechas }}">{{ una.porcentaje }} %</progress>
+      <p>{{ una.hechas }} de {{ una.total }} lecci{{ una.total|pluralize:"ón,ones" }} · {{ una.porcentaje }} %</p>
+    </article>
+  {% empty %}
+    <p>Todavía no estás inscrito en ningún curso. <a href="{% url 'cursos:catalogo' %}">Mira el catálogo</a>.</p>
+  {% endfor %}
 {% endblock %}
