@@ -1,0 +1,445 @@
+COMANDOS DEL VIDEO 30: EL CATALOGO DE CURSOS
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 28 de diciembre de 2026 con Python 3.13.5, Django 6.0.11 y PostgreSQL 17.11 en Debian 13. Los tiempos y los nombres de los mensajes pueden cambiar un poco; lo importante es lo que ves en esencia.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones o el CONTENIDO de un archivo: no las copies a la terminal. Para los archivos, copia el texto (sin el "#   " del principio) y pegalo en el archivo.
+- Todo se hace dentro de la carpeta lms, con el entorno virtual activo (source .venv/bin/activate).
+- Las partes del navegador (hacer clic) se describen con # porque no son comandos.
+
+==================================================
+0. ANTES DE EMPEZAR
+==================================================
+sudo systemctl start postgresql
+python comprobar_bd.py
+python -m pytest
+# Deberias ver: 96 passed (el proyecto del video 29, sano).
+git status
+# Deberias ver: nothing to commit, working tree clean (tu punto de guardado, video 24).
+python manage.py loaddata curso_demo
+# Deberias ver: Installed 11 object(s) from 1 fixture(s). Es el curso de prueba del video 27 (si ya lo cargaste, no pasa nada: se reemplaza).
+
+==================================================
+1. PRIMER PASO: LAS DIRECCIONES Y LAS VISTAS
+==================================================
+# Crea el archivo cursos/urls.py con este contenido:
+#   from django.urls import path
+#
+#   from . import views
+#
+#   app_name = "cursos"
+#
+#   urlpatterns = [
+#       path("cursos/", views.catalogo, name="catalogo"),
+#       path("cursos/<slug:slug>/", views.detalle, name="detalle"),
+#   ]
+# Reemplaza el contenido de cursos/views.py con:
+#   from django.db.models import Count
+#   from django.shortcuts import get_object_or_404, render
+#
+#   from paginas.views import textos_del_sitio
+#
+#   from .models import Curso
+#
+#
+#   def publicados():
+#       """Los cursos que el público puede ver: los borradores quedan fuera."""
+#       return Curso.objects.filter(publicado=True)
+#
+#
+#   def catalogo(request):
+#       # con annotate, Django ya no usa el orden del modelo: se pide el orden de forma explícita
+#       cursos = publicados().annotate(total_modulos=Count("modulos")).order_by("titulo")
+#       return render(request, "cursos/catalogo.html", {**textos_del_sitio(), "cursos": cursos})
+#
+#
+#   def detalle(request, slug):
+#       # un borrador (o una dirección que no existe) da 404; los módulos y las lecciones se traen de una vez
+#       curso = get_object_or_404(publicados().prefetch_related("modulos__lecciones"), slug=slug)
+#       return render(request, "cursos/detalle.html", {**textos_del_sitio(), "curso": curso})
+# En config/urls.py agrega la linea  path('', include('cursos.urls')),  ENTRE la de cuentas y la de paginas. Debe quedar asi:
+#   urlpatterns = [
+#       path('admin/', admin.site.urls),
+#       path('', include('cuentas.urls')),
+#       path('', include('cursos.urls')),
+#       path('', include('paginas.urls')),
+#   ]
+
+==================================================
+2. SEGUNDO PASO: LAS PLANTILLAS
+==================================================
+mkdir -p cursos/templates/cursos
+# Crea el archivo cursos/templates/cursos/catalogo.html con este contenido:
+#   {% extends "base.html" %}
+#
+#   {% block titulo %}Cursos · {{ nombre_sitio }}{% endblock %}
+#
+#   {% block contenido %}
+#     <h1>Cursos</h1>
+#
+#     {% if cursos %}
+#       <div class="tarjetas">
+#         {% for curso in cursos %}
+#           <article class="tarjeta">
+#             <h2><a href="{{ curso.get_absolute_url }}">{{ curso.titulo }}</a></h2>
+#             <p>{{ curso.resumen }}</p>
+#             <p class="datos">
+#               <span class="etiqueta{% if curso.es_gratis %} gratis{% endif %}">{% if curso.es_gratis %}Gratis{% else %}Precio: {{ curso.precio }}{% endif %}</span>
+#               <span>{{ curso.total_modulos }} módulo{{ curso.total_modulos|pluralize }}</span>
+#             </p>
+#           </article>
+#         {% endfor %}
+#       </div>
+#     {% else %}
+#       <p>Todavía no hay cursos publicados. Vuelve pronto.</p>
+#     {% endif %}
+#   {% endblock %}
+# Crea el archivo cursos/templates/cursos/detalle.html con este contenido:
+#   {% extends "base.html" %}
+#
+#   {% block titulo %}{{ curso.titulo }} · {{ nombre_sitio }}{% endblock %}
+#
+#   {% block contenido %}
+#     <p><a href="{% url 'cursos:catalogo' %}">← Todos los cursos</a></p>
+#     <h1>{{ curso.titulo }}</h1>
+#     <p class="lema">{{ curso.resumen }}</p>
+#     <p class="datos">
+#       <span class="etiqueta{% if curso.es_gratis %} gratis{% endif %}">{% if curso.es_gratis %}Gratis{% else %}Precio: {{ curso.precio }}{% endif %}</span>
+#     </p>
+#
+#     {% if curso.descripcion %}
+#       {{ curso.descripcion|linebreaks }}
+#     {% endif %}
+#
+#     <h2>Contenido del curso</h2>
+#     {% for modulo in curso.modulos.all %}
+#       <section class="modulo">
+#         <h3>{{ forloop.counter }}. {{ modulo.titulo }}</h3>
+#         <ul>
+#           {% for leccion in modulo.lecciones.all %}
+#             <li>{{ leccion.titulo }}{% if leccion.minutos %} <span class="minutos">· {{ leccion.minutos }} min</span>{% endif %}</li>
+#           {% endfor %}
+#         </ul>
+#       </section>
+#     {% empty %}
+#       <p>Este curso todavía no tiene módulos.</p>
+#     {% endfor %}
+#   {% endblock %}
+
+==================================================
+3. TERCER PASO: «VER EN EL SITIO» (get_absolute_url)
+==================================================
+# Reemplaza el contenido de cursos/models.py con:
+#   from django.core.validators import MinValueValidator
+#   from django.db import models
+#   from django.urls import reverse
+#
+#
+#   class Curso(models.Model):
+#       """Un curso del catálogo. Se arma con módulos, y cada módulo con lecciones."""
+#
+#       titulo = models.CharField("título", max_length=120)
+#       slug = models.SlugField("dirección corta", max_length=140, unique=True, help_text="Va en la dirección web: solo letras, números y guiones.")
+#       resumen = models.CharField("resumen", max_length=200, help_text="Una frase para el catálogo.")
+#       descripcion = models.TextField("descripción", blank=True)
+#       precio = models.DecimalField("precio", max_digits=8, decimal_places=2, default=0, validators=[MinValueValidator(0)], help_text="0 significa que el curso es gratis.")
+#       publicado = models.BooleanField("publicado", default=False, help_text="Un curso sin publicar es un borrador: el público no lo ve.")
+#       creado = models.DateTimeField("creado el", auto_now_add=True)
+#       actualizado = models.DateTimeField("actualizado el", auto_now=True)
+#
+#       class Meta:
+#           ordering = ["titulo"]
+#           verbose_name = "curso"
+#           verbose_name_plural = "cursos"
+#
+#       def __str__(self):
+#           return self.titulo
+#
+#       def get_absolute_url(self):
+#           return reverse("cursos:detalle", args=[self.slug])  # el panel muestra el botón «Ver en el sitio»
+#
+#       @property
+#       def es_gratis(self):
+#           return self.precio == 0
+#
+#
+#   class Modulo(models.Model):
+#       """Un bloque de un curso: agrupa lecciones del mismo tema (por ejemplo, «Primeros pasos»)."""
+#
+#       curso = models.ForeignKey(Curso, verbose_name="curso", related_name="modulos", on_delete=models.CASCADE)
+#       titulo = models.CharField("título", max_length=120)
+#       orden = models.PositiveSmallIntegerField("orden", default=1, help_text="El 1 sale primero.")
+#
+#       class Meta:
+#           ordering = ["orden", "id"]
+#           verbose_name = "módulo"
+#           verbose_name_plural = "módulos"
+#
+#       def __str__(self):
+#           return f"{self.curso}: {self.titulo}"
+#
+#
+#   class Leccion(models.Model):
+#       """Una clase: su video de YouTube, su texto y sus minutos."""
+#
+#       modulo = models.ForeignKey(Modulo, verbose_name="módulo", related_name="lecciones", on_delete=models.CASCADE)
+#       titulo = models.CharField("título", max_length=120)
+#       orden = models.PositiveSmallIntegerField("orden", default=1, help_text="El 1 sale primero.")
+#       url_video = models.URLField("enlace del video", blank=True, help_text="El enlace de YouTube (público o no listado).")
+#       contenido = models.TextField("texto de la lección", blank=True)
+#       minutos = models.PositiveSmallIntegerField("duración (minutos)", default=0)
+#
+#       class Meta:
+#           ordering = ["orden", "id"]
+#           verbose_name = "lección"
+#           verbose_name_plural = "lecciones"
+#
+#       def __str__(self):
+#           return self.titulo
+python manage.py check
+# Deberias ver: System check identified no issues (0 silenced).
+python manage.py makemigrations --check --dry-run
+# Deberias ver: No changes detected (agregar un metodo no cambia la base de datos: no hay migracion).
+
+==================================================
+4. CUARTO PASO: EL MENU, EL INICIO Y LOS ESTILOS
+==================================================
+# En templates/base.html, dentro del <nav class="menu">, agrega esta linea ANTES del enlace "Acerca de":
+#       <a href="{% url 'cursos:catalogo' %}">Cursos</a>
+# En paginas/templates/paginas/inicio.html agrega esta linea ANTES del parrafo que enlaza a "Acerca de":
+#   <p><a class="boton" href="{% url 'cursos:catalogo' %}">Ver los cursos</a></p>
+# Agrega AL FINAL de static/css/estilos.css este contenido:
+#   a.boton { display: inline-block; text-decoration: none; }
+#   .tarjetas { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); margin-top: 1.5rem; }
+#   .tarjeta { padding: 1rem 1.25rem; background: #fff; border: 1px solid var(--color-borde); border-radius: 0.75rem; }
+#   .tarjeta h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
+#   .datos { display: flex; gap: 0.75rem; align-items: center; color: var(--color-suave); font-size: 0.9rem; }
+#   .etiqueta { padding: 0.1rem 0.6rem; border-radius: 999px; background: #eef1ff; color: var(--color-marca); font-weight: 700; }
+#   .etiqueta.gratis { background: #e7f8ee; color: #14532d; }
+#   .modulo { margin-top: 1rem; padding: 0.75rem 1.25rem; background: #fff; border: 1px solid var(--color-borde); border-radius: 0.75rem; }
+#   .modulo h3 { margin: 0 0 0.25rem; }
+#   .modulo ul { margin: 0; padding-left: 1.25rem; }
+#   .minutos { color: var(--color-suave); font-size: 0.9rem; }
+
+==================================================
+5. QUINTO PASO: PROBARLO EN EL NAVEGADOR
+==================================================
+python manage.py runserver
+# Prueba 1: abre http://127.0.0.1:8000/ . El menu tiene "Cursos" y el inicio un boton "Ver los cursos".
+# Prueba 2: pulsa "Ver los cursos" (o abre /cursos/). Ves UN curso: "Curso de prueba: tu primer sitio con Django", con "Gratis" y "2 modulos". El curso de pago es un borrador y NO aparece.
+# Prueba 3: pulsa el titulo del curso. Ves su pagina (/cursos/curso-de-prueba/): resumen, descripcion y "Contenido del curso" con los modulos numerados y sus lecciones, en orden.
+# Prueba 4: abre http://127.0.0.1:8000/cursos/curso-de-pago-borrador/ . Da 404 (pagina no encontrada): un borrador no se ve.
+# Prueba 5: en el panel (http://127.0.0.1:8000/admin/), abre "Curso de pago (borrador)", marca "Publicado" y guarda. Vuelve a /cursos/: ahora aparecen DOS cursos, el de pago con "Precio: 49,90".
+# Prueba 6: en el panel, abre un curso publicado: arriba a la derecha hay un boton "Ver en el sitio" que lleva a su pagina.
+# Control + C detiene el servidor.
+
+==================================================
+6. SEXTO PASO: MIRAR CUANTAS CONSULTAS HACE CADA PAGINA
+==================================================
+python manage.py shell
+# Dentro del shell escribe (linea por linea):
+from django.test import Client
+from django.test.utils import CaptureQueriesContext
+from django.db import connection
+c = Client(HTTP_HOST="127.0.0.1")
+with CaptureQueriesContext(connection) as q: c.get("/cursos/")
+len(q)
+# Deberias ver: 2   (los ajustes del sitio y la lista de cursos)
+with CaptureQueriesContext(connection) as q: c.get("/cursos/curso-de-prueba/")
+len(q)
+# Deberias ver: 4   (el curso, sus modulos, sus lecciones y los ajustes del sitio). Son 4 aunque el curso tenga 2 modulos o 200.
+exit()
+
+==================================================
+7. SEPTIMO PASO: LAS PRUEBAS
+==================================================
+python -m pytest
+# Deberias ver: 96 passed (nada se rompio).
+# Agrega AL FINAL de conftest.py este contenido:
+#   @pytest.fixture
+#   def curso_publicado(curso_con_modulos):
+#       """El curso con módulos, ya publicado: el único que el público puede ver."""
+#       curso_con_modulos.publicado = True
+#       curso_con_modulos.save()
+#       return curso_con_modulos
+# Crea el archivo tests/test_catalogo.py con este contenido:
+#   import pytest
+#   from django.core.management import call_command
+#
+#   from cursos.models import Curso, Leccion, Modulo
+#   from paginas.models import AjustesSitio
+#
+#   pytestmark = pytest.mark.django_db
+#
+#
+#   def publicar(titulo, slug, **datos):
+#       return Curso.objects.create(titulo=titulo, slug=slug, resumen=f"Resumen de {titulo}", publicado=True, **datos)
+#
+#
+#   # ---------- el catálogo ----------
+#
+#   def test_sin_cursos_publicados_el_catalogo_lo_dice(client):
+#       respuesta = client.get("/cursos/")
+#       assert respuesta.status_code == 200
+#       assert "Todavía no hay cursos publicados" in respuesta.content.decode()
+#
+#
+#   def test_el_catalogo_muestra_los_publicados_y_oculta_los_borradores(client, curso):
+#       publicar("Curso visible", "curso-visible")
+#       html = client.get("/cursos/").content.decode()
+#       assert "Curso visible" in html
+#       assert curso.titulo not in html  # el fixture `curso` es un borrador
+#
+#
+#   def test_el_catalogo_ordena_por_titulo(client):
+#       publicar("Zorro", "zorro")
+#       publicar("Abeja", "abeja")
+#       html = client.get("/cursos/").content.decode()
+#       assert html.index("Abeja") < html.index("Zorro")
+#
+#
+#   def test_el_catalogo_dice_si_es_gratis_o_cuanto_cuesta(client):
+#       publicar("Gratis para todos", "gratis")
+#       publicar("De pago", "de-pago", precio="49.90")
+#       html = client.get("/cursos/").content.decode()
+#       assert html.count(">Gratis<") == 1
+#       assert "Precio: 49,90" in html
+#
+#
+#   def test_el_catalogo_cuenta_los_modulos_con_su_plural(client, curso_publicado):
+#       publicar("Sin modulos", "sin-modulos")
+#       html = client.get("/cursos/").content.decode()
+#       assert "2 módulos" in html
+#       assert "0 módulos" in html
+#       Modulo.objects.filter(curso=curso_publicado).exclude(orden=1).delete()
+#       assert "1 módulo<" in client.get("/cursos/").content.decode()
+#
+#
+#   def test_cada_curso_del_catalogo_enlaza_a_su_pagina(client):
+#       publicar("Con enlace", "con-enlace")
+#       assert 'href="/cursos/con-enlace/"' in client.get("/cursos/").content.decode()
+#
+#
+#   def test_el_menu_y_el_inicio_llevan_al_catalogo(client):
+#       inicio = client.get("/").content.decode()
+#       assert inicio.count('href="/cursos/"') == 2  # el menú y el botón «Ver los cursos»
+#
+#
+#   def test_el_catalogo_hace_pocas_consultas_aunque_haya_muchos_cursos(client, django_assert_num_queries):
+#       AjustesSitio.cargar()  # la fila de ajustes se crea la primera vez: aquí ya existe
+#       for n in range(5):
+#           publicar(f"Curso {n}", f"curso-{n}")
+#       with django_assert_num_queries(2):  # los ajustes del sitio y la lista de cursos
+#           client.get("/cursos/")
+#
+#
+#   def test_el_texto_de_un_curso_no_se_ejecuta_como_html(client):
+#       publicar("<script>alert(1)</script>", "trampa")
+#       html = client.get("/cursos/").content.decode()
+#       assert "<script>alert(1)</script>" not in html
+#       assert "&lt;script&gt;" in html
+#
+#
+#   # ---------- la página de un curso ----------
+#
+#   def test_la_pagina_del_curso_muestra_sus_modulos_y_lecciones_en_orden(client, curso_publicado):
+#       html = client.get("/cursos/python-desde-cero/").content.decode()
+#       assert "Python desde cero" in html
+#       assert html.index("1. Primeros pasos") < html.index("2. Tu primera página")
+#       assert html.index("Primeros pasos: lección 1") < html.index("Primeros pasos: lección 2")
+#
+#
+#   def test_la_pagina_del_curso_muestra_los_minutos_solo_si_los_hay(client, curso_publicado):
+#       leccion = Leccion.objects.filter(modulo__curso=curso_publicado).first()
+#       leccion.minutos = 12
+#       leccion.save()
+#       html = client.get("/cursos/python-desde-cero/").content.decode()
+#       assert html.count("min</span>") == 1
+#       assert "· 12 min" in html
+#
+#
+#   def test_un_borrador_da_404_en_su_pagina(client, curso):
+#       assert client.get("/cursos/python-desde-cero/").status_code == 404
+#
+#
+#   def test_ni_el_dueno_ve_un_borrador_en_el_sitio(admin_client, curso):
+#       assert admin_client.get("/cursos/python-desde-cero/").status_code == 404  # para revisarlo existe el panel
+#
+#
+#   def test_una_direccion_que_no_existe_da_404(client):
+#       assert client.get("/cursos/no-existe/").status_code == 404
+#
+#
+#   def test_un_curso_sin_modulos_lo_dice(client):
+#       publicar("Vacio", "vacio")
+#       assert "todavía no tiene módulos" in client.get("/cursos/vacio/").content.decode()
+#
+#
+#   def test_la_pagina_del_curso_hace_las_mismas_consultas_con_pocas_o_muchas_lecciones(client, django_assert_num_queries, curso_publicado):
+#       AjustesSitio.cargar()
+#       for numero in range(3, 9):
+#           Leccion.objects.create(modulo=Modulo.objects.filter(curso=curso_publicado).first(), titulo=f"Extra {numero}", orden=numero)
+#       with django_assert_num_queries(4):  # el curso, sus módulos, sus lecciones y los ajustes del sitio
+#           assert client.get("/cursos/python-desde-cero/").status_code == 200
+#
+#
+#   def test_get_absolute_url_lleva_a_la_pagina_del_curso(curso):
+#       assert curso.get_absolute_url() == "/cursos/python-desde-cero/"
+#
+#
+#   @pytest.mark.panel
+#   def test_el_panel_ofrece_ver_el_curso_en_el_sitio(admin_client, curso_publicado):
+#       html = admin_client.get(f"/admin/cursos/curso/{curso_publicado.pk}/change/").content.decode()
+#       assert "Ver en el sitio" in html
+#
+#
+#   # ---------- con el curso de prueba ----------
+#
+#   def test_con_el_curso_de_prueba_solo_se_ve_el_publicado(client):
+#       call_command("loaddata", "curso_demo", verbosity=0)
+#       html = client.get("/cursos/").content.decode()
+#       assert "Curso de prueba: tu primer sitio con Django" in html
+#       assert "Curso de pago (borrador)" not in html
+#       assert client.get("/cursos/curso-de-pago-borrador/").status_code == 404
+#       assert client.get("/cursos/curso-de-prueba/").status_code == 200
+python -m pytest
+# Deberias ver: 115 passed (96 de antes y 19 nuevas).
+./verificar.sh
+# TODO EN ORDEN.
+
+==================================================
+8. OCTAVO PASO: GUARDAR
+==================================================
+git status
+# Deberias ver (M): config/urls.py, cursos/models.py, cursos/views.py, estilos.css, base.html, inicio.html, conftest.py; y nuevos (??): cursos/urls.py, cursos/templates/ y tests/test_catalogo.py
+git add .
+git commit -m "Video 30: el catalogo de cursos"
+git tag video-30
+
+==================================================
+9. SI ALGO SALE MAL
+==================================================
+# NoReverseMatch: 'cursos' is not a registered namespace -> falta la linea include('cursos.urls') en config/urls.py, o app_name = "cursos" en cursos/urls.py.
+# TemplateDoesNotExist: cursos/catalogo.html -> la carpeta debe ser cursos/templates/cursos/ (dos veces "cursos").
+# Veo el catalogo vacio -> falta cargar el curso de prueba (python manage.py loaddata curso_demo) o ningun curso esta marcado como "Publicado" en el panel.
+# El curso de pago aparece aunque es un borrador -> revisa que la vista use Curso.objects.filter(publicado=True).
+# Page not found (404) en un curso que SI existe -> no esta publicado (los borradores dan 404, ni siquiera el dueño los ve en el sitio).
+# Los cursos no salen por orden alfabetico -> falta .order_by("titulo") en el catalogo: con annotate, Django ignora el orden del modelo.
+# Failed: Expected to perform 4 queries but 7 were done (en las pruebas) -> la primera vez se crea la fila de ajustes del sitio y cuenta como consultas extra; llama a AjustesSitio.cargar() antes de medir.
+# connection refused -> PostgreSQL apagado: sudo systemctl start postgresql
+
+==================================================
+TU PRACTICA
+==================================================
+# 1. Crea las direcciones, las vistas y las plantillas, carga el curso de prueba y abre /cursos/.
+# 2. Haz las seis pruebas del navegador y anota lo que dice cada una (la 4 debe dar 404).
+# 3. En el shell cuenta las consultas del catalogo (2) y de la pagina de un curso (4).
+# 4. Marca "Publicado" en el curso de pago, mira que aparece, y desmarcalo: desaparece otra vez.
+# 5. Corre ./verificar.sh y anota cuantas pruebas pasan (115).
+# 6. Pide a Claude (dentro de Claude): "En la pagina de cada curso muestra la suma de los minutos de sus lecciones (por ejemplo, 42 min). Pide el archivo, que debe pasar y que no tocar; haz una prueba y corre ./verificar.sh, pegame la salida tal cual." Revisa su cambio con git diff (video 29).
+
+==================================================
+SIGUIENTE VIDEO
+==================================================
+# Video 31: la pagina de una leccion (video y contenido escrito).
