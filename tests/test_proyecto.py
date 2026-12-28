@@ -15,6 +15,6 @@ def test_se_puede_crear_un_usuario():
     assert ana.check_password("clave-de-prueba-123")
 
 
-def test_la_pagina_de_acceso_del_panel_carga(client):
+def test_la_pagina_de_acceso_del_panel_carga(client, db):  # lee el nombre del sitio, por eso pide la base
     respuesta = client.get("/admin/login/")
     assert respuesta.status_code == 200
