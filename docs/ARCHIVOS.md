@@ -8,6 +8,7 @@
 - Con la forma `guias/<dirección corta del curso>/<título de la lección>-<código de 8 letras>.<pdf|epub>`. El nombre que trae el navegador no se usa (`cursos/archivos.py: ruta_guia`).
 
 ## Son privados
+- **Excepción (etapa 38): el logo del sitio** es público, pero solo por la vista `/logo/`; no se publica ninguna carpeta (`docs/APARIENCIA.md`).
 - **No hay ninguna ruta pública hacia `media/`:** ni con `DEBUG` encendido (el libro L6 cap. 8 propone `static(settings.MEDIA_URL, ...)` solo para desarrollo; aquí NO se agrega) ni en el servidor (nginx no publica `/media/`).
 - Dos pruebas lo vigilan (`tests/test_archivos.py`). Si alguna vez falla, alguien publicó la carpeta.
 - La única puerta hacia estos archivos es la descarga con permiso (siguiente sección).

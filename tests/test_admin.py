@@ -7,6 +7,7 @@ from paginas.models import AjustesSitio
 pytestmark = [pytest.mark.django_db, pytest.mark.panel]
 
 FICHA = "/admin/paginas/ajustessitio/1/change/"
+COLORES = {"color_marca": "#2a62ee", "color_fondo": "#f6f7fb"}  # el selector de color del navegador siempre los manda
 
 
 def test_sin_iniciar_sesion_el_panel_manda_al_acceso(client):
@@ -42,7 +43,7 @@ def test_la_ficha_se_muestra_en_dos_grupos_y_con_el_boton_ver_en_el_sitio(admin_
 
 def test_un_cambio_hecho_en_el_panel_se_ve_en_el_sitio(admin_client, client):
     AjustesSitio.cargar()
-    datos = {"nombre_sitio": "Academia Andina", "lema": "Aprende a tu ritmo", "texto_inicio": "Pronto abrimos las inscripciones."}
+    datos = {"nombre_sitio": "Academia Andina", "lema": "Aprende a tu ritmo", "texto_inicio": "Pronto abrimos las inscripciones.", **COLORES}
     respuesta = admin_client.post(FICHA, datos)
     assert respuesta.status_code == 302
     html = client.get("/").content.decode()
@@ -54,7 +55,7 @@ def test_un_cambio_hecho_en_el_panel_se_ve_en_el_sitio(admin_client, client):
 
 def test_el_aviso_al_guardar_esta_bien_escrito_en_espanol(admin_client):
     AjustesSitio.cargar()
-    datos = {"nombre_sitio": "Academia Andina", "lema": "Aprende a tu ritmo", "texto_inicio": "Hola"}
+    datos = {"nombre_sitio": "Academia Andina", "lema": "Aprende a tu ritmo", "texto_inicio": "Hola", **COLORES}
     html = admin_client.post(FICHA, datos, follow=True).content.decode()
     assert "El ajuste del sitio" in html
     assert "se cambió correctamente" in html

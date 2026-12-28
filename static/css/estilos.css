@@ -2,7 +2,7 @@
 :root {
   --color-texto: #1d1b34;
   --color-suave: #5b5780;
-  --color-marca: #2f6bff;
+  --color-marca: #2a62ee;
   --color-fondo: #f6f7fb;
   --color-borde: #e3e5f0;
 }
@@ -81,7 +81,7 @@ h1 { font-size: 2.25rem; margin: 0 0 0.25rem; }
   border: 0;
   border-radius: 0.5rem;
   background: var(--color-marca);
-  color: #fff;
+  color: var(--color-sobre-marca, #fff);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -121,3 +121,5 @@ a.boton { display: inline-block; text-decoration: none; }
 .testimonio footer { color: var(--color-suave); font-size: 0.9rem; font-weight: 600; }
 .pregunta { margin: 0.75rem 0; padding: 0.75rem 1rem; background: #fff; border: 1px solid var(--color-borde); border-radius: 0.5rem; }
 .pregunta summary { cursor: pointer; font-weight: 700; }
+
+.marca .logo-propio { width: auto; max-width: 180px; height: 36px; object-fit: contain; }

@@ -6,12 +6,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}{{ nombre_sitio }}{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
+  <style>:root { --color-marca: {{ color_marca }}; --color-fondo: {{ color_fondo }}; --color-sobre-marca: {{ color_sobre_marca }}; }</style>
+  {% if ajustes.logo %}<link rel="icon" href="{{ ajustes.logo_url }}">{% endif %}
 </head>
 <body>
   <header class="cabecera">
     <a class="marca" href="{% url 'paginas:inicio' %}">
-      <img src="{% static 'img/logo.svg' %}" alt="" width="36" height="36">
-      <span>{{ nombre_sitio }}</span>
+      {% if ajustes.logo %}
+        <img class="logo-propio" src="{{ ajustes.logo_url }}" alt="" height="36">
+      {% else %}
+        <img src="{% static 'img/logo.svg' %}" alt="" width="36" height="36">
+      {% endif %}
+      {% if ajustes.nombre_junto_al_logo or not ajustes.logo %}<span>{{ nombre_sitio }}</span>{% endif %}
     </a>
     <nav class="menu">
       {% for item in menu %}

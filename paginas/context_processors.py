@@ -1,3 +1,4 @@
+from .apariencia import COLOR_FONDO_POR_DEFECTO, COLOR_MARCA_POR_DEFECTO, color_o_defecto, color_sobre
 from .models import AjustesSitio, ItemMenu, Pagina
 
 
@@ -7,12 +8,16 @@ def sitio(request):
     Son tres consultas pequeñas por página: los ajustes, el menú (con su página) y las páginas del pie.
     """
     ajustes = AjustesSitio.cargar()
+    marca = color_o_defecto(ajustes.color_marca, COLOR_MARCA_POR_DEFECTO)  # un color mal escrito en la base nunca llega al CSS
     menu = [item for item in ItemMenu.objects.filter(visible=True).select_related("pagina") if item.se_muestra]
     return {
         "ajustes": ajustes,
         "nombre_sitio": ajustes.nombre_sitio,
         "lema": ajustes.lema,
         "texto_inicio": ajustes.texto_inicio,
+        "color_marca": marca,
+        "color_fondo": color_o_defecto(ajustes.color_fondo, COLOR_FONDO_POR_DEFECTO),
+        "color_sobre_marca": color_sobre(marca),  # el texto de los botones: blanco u oscuro, el que se lea mejor
         "menu": menu,
         "paginas_del_pie": Pagina.objects.filter(publicada=True, en_pie=True),
     }

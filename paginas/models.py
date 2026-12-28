@@ -1,7 +1,11 @@
+from pathlib import PurePosixPath
+
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 from django.urls import reverse
+
+from .apariencia import COLOR_FONDO_POR_DEFECTO, COLOR_MARCA_POR_DEFECTO, ruta_logo, validar_color, validar_logo
 
 
 class AjustesSitio(models.Model):
@@ -25,6 +29,14 @@ class AjustesSitio(models.Model):
     instagram = models.URLField("Instagram", blank=True, help_text="La dirección completa, con https://.")
     youtube = models.URLField("YouTube", blank=True, help_text="La dirección completa, con https://.")
 
+    logo = models.ImageField(
+        "logo", upload_to=ruta_logo, max_length=100, blank=True, validators=[validar_logo],
+        help_text="PNG, JPG o WebP, hasta 2 MB y 2000 × 2000 píxeles. Si lo dejas vacío, se usa el logo de siempre.",
+    )
+    nombre_junto_al_logo = models.BooleanField("mostrar el nombre del sitio junto al logo", default=True, help_text="Desmárcalo si tu logo ya trae el nombre escrito.")
+    color_marca = models.CharField("color de la marca", max_length=7, default=COLOR_MARCA_POR_DEFECTO, validators=[validar_color], help_text="Botones, enlaces y detalles.")
+    color_fondo = models.CharField("color de fondo", max_length=7, default=COLOR_FONDO_POR_DEFECTO, validators=[validar_color], help_text="El fondo de todas las páginas. Mejor uno claro.")
+
     class Meta:
         verbose_name = "ajuste del sitio"
         verbose_name_plural = "ajustes del sitio"
@@ -34,6 +46,11 @@ class AjustesSitio(models.Model):
 
     def get_absolute_url(self):
         return reverse("paginas:inicio")  # el panel muestra el botón «Ver en el sitio»
+
+    @property
+    def logo_url(self):
+        """La dirección pública del logo (la vista /logo/), con el código del archivo: un logo nuevo cambia la dirección y el navegador no muestra el viejo."""
+        return f"{reverse('paginas:logo')}?v={PurePosixPath(self.logo.name).stem}" if self.logo else ""
 
     def save(self, *args, **kwargs):
         # Una sola fila: guardar siempre escribe en la fila 1. Ojo: un objeto NUEVO reemplaza la fila entera

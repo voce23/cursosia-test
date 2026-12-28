@@ -1,18 +1,36 @@
-from django.contrib import admin
+from django import forms
+from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect
 from django.urls import reverse
 
+from .apariencia import avisos_de_contraste
 from .models import AjustesSitio, ItemMenu, MensajeContacto, Pagina, PreguntaFrecuente, Testimonio
+from .widgets import LogoActual
+
+
+class AjustesSitioForm(forms.ModelForm):
+    class Meta:
+        model = AjustesSitio
+        fields = "__all__"
+        widgets = {
+            "logo": LogoActual,
+            # el selector de color del navegador: siempre entrega #rrggbb, que es lo único que el sitio acepta
+            "color_marca": forms.TextInput(attrs={"type": "color"}),
+            "color_fondo": forms.TextInput(attrs={"type": "color"}),
+        }
 
 
 @admin.register(AjustesSitio)
 class AjustesSitioAdmin(admin.ModelAdmin):
     """Los ajustes del sitio tienen una sola fila: no se agregan ni se borran, solo se editan."""
 
+    form = AjustesSitioForm
+
     fieldsets = (
         ("Textos principales", {"fields": ("nombre_sitio", "lema")}),
         ("Página de inicio", {"fields": ("texto_inicio",)}),
+        ("Apariencia", {"fields": ("logo", "nombre_junto_al_logo", "color_marca", "color_fondo")}),
         ("Contacto y redes (salen en el pie de página)", {"fields": ("correo_contacto", "whatsapp", "facebook", "instagram", "youtube")}),
     )
 
@@ -21,6 +39,11 @@ class AjustesSitioAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        for aviso in avisos_de_contraste(obj.color_marca, obj.color_fondo):  # no bloquea: avisa
+            messages.warning(request, aviso)
 
     def changelist_view(self, request, extra_context=None):
         # con una sola fila, la lista no sirve de nada: vamos directo a la ficha para editarla (pero antes, el permiso)
