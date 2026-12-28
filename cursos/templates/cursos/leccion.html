@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ leccion.titulo }} · {{ curso.titulo }} · {{ nombre_sitio }}{% endblock %}
+
+{% block contenido %}
+  <p><a href="{{ curso.get_absolute_url }}">← {{ curso.titulo }}</a></p>
+  <h1>{{ leccion.titulo }}</h1>
+  <p class="datos">
+    <span>{{ leccion.modulo.titulo }}</span>
+    <span>Lección {{ numero }} de {{ total }}</span>
+    {% if leccion.minutos %}<span>{{ leccion.minutos }} min</span>{% endif %}
+  </p>
+
+  {% if leccion.video_id %}
+    <div class="video">
+      <iframe src="https://www.youtube-nocookie.com/embed/{{ leccion.video_id }}"
+              title="Video de la lección: {{ leccion.titulo }}"
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen></iframe>
+    </div>
+  {% elif leccion.url_video %}
+    <p><a class="boton" href="{{ leccion.url_video }}" target="_blank" rel="noopener noreferrer">Ver el video</a></p>
+  {% else %}
+    <p class="sin-video">Esta lección todavía no tiene video.</p>
+  {% endif %}
+
+  {% if leccion.contenido %}
+    {{ leccion.contenido|linebreaks }}
+  {% endif %}
+
+  <nav class="paso-a-paso">
+    {% if anterior %}<a href="{{ anterior.get_absolute_url }}">← {{ anterior.titulo }}</a>{% else %}<span></span>{% endif %}
+    {% if siguiente %}<a href="{{ siguiente.get_absolute_url }}">{{ siguiente.titulo }} →</a>{% else %}<span></span>{% endif %}
+  </nav>
+{% endblock %}

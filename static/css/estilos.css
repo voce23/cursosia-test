@@ -104,3 +104,7 @@ a.boton { display: inline-block; text-decoration: none; }
 .modulo h3 { margin: 0 0 0.25rem; }
 .modulo ul { margin: 0; padding-left: 1.25rem; }
 .minutos { color: var(--color-suave); font-size: 0.9rem; }
+.video { position: relative; width: 100%; aspect-ratio: 16 / 9; margin: 1rem 0; background: #000; border-radius: 0.75rem; overflow: hidden; }
+.video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.sin-video { padding: 1rem 1.25rem; background: #fff; border: 1px dashed var(--color-borde); border-radius: 0.75rem; color: var(--color-suave); }
+.paso-a-paso { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--color-borde); font-weight: 600; }

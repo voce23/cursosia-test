@@ -36,3 +36,9 @@ def curso_publicado(curso_con_modulos):
     curso_con_modulos.publicado = True
     curso_con_modulos.save()
     return curso_con_modulos
+
+
+@pytest.fixture(autouse=True)
+def estaticos_sin_publicar(settings, tmp_path):
+    """Las pruebas no dependen de si corriste `collectstatic` en tu computadora: aquí la carpeta de publicados está vacía."""
+    settings.STATIC_ROOT = tmp_path / "staticfiles"

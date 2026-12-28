@@ -2,6 +2,8 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.urls import reverse
 
+from .videos import id_de_youtube
+
 
 class Curso(models.Model):
     """Un curso del catálogo. Se arma con módulos, y cada módulo con lecciones."""
@@ -64,3 +66,11 @@ class Leccion(models.Model):
 
     def __str__(self):
         return self.titulo
+
+    def get_absolute_url(self):
+        return reverse("cursos:leccion", args=[self.modulo.curso.slug, self.pk])
+
+    @property
+    def video_id(self):
+        """El identificador del video si el enlace es de YouTube; si no, un texto vacío."""
+        return id_de_youtube(self.url_video)

@@ -20,7 +20,7 @@
       <h3>{{ forloop.counter }}. {{ modulo.titulo }}</h3>
       <ul>
         {% for leccion in modulo.lecciones.all %}
-          <li>{{ leccion.titulo }}{% if leccion.minutos %} <span class="minutos">· {{ leccion.minutos }} min</span>{% endif %}</li>
+          <li><a href="{{ leccion.get_absolute_url }}">{{ leccion.titulo }}</a>{% if leccion.minutos %} <span class="minutos">· {{ leccion.minutos }} min</span>{% endif %}</li>
         {% endfor %}
       </ul>
     </section>
