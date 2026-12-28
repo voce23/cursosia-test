@@ -1,0 +1,621 @@
+COMANDOS DEL VIDEO 31: LA PAGINA DE UNA LECCION (video y contenido escrito)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 28 de diciembre de 2026 con Python 3.13.5, Django 6.0.11 y PostgreSQL 17.11 en Debian 13. Los tiempos y algunos mensajes cambian un poco; lo importante es lo que ves en esencia.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones o el CONTENIDO de un archivo: no las copies a la terminal. Para los archivos, copia el texto (sin el "#   " del principio) y pegalo en el archivo.
+- Antes de cada paso hay un CONCEPTO: lee primero que es lo que vas a hacer y para que sirve, y despues los comandos.
+- Todo se hace dentro de la carpeta lms, con el entorno virtual activo (source .venv/bin/activate).
+- Las partes del navegador (hacer clic) se describen con # porque no son comandos.
+
+==================================================
+0. ANTES DE EMPEZAR
+==================================================
+sudo systemctl start postgresql
+python comprobar_bd.py
+python -m pytest
+# Deberias ver: 115 passed (el proyecto del video 30, sano).
+git status
+# Deberias ver: nothing to commit, working tree clean (tu punto de guardado, video 24).
+python manage.py loaddata curso_demo
+# Deberias ver: Installed 11 object(s) from 1 fixture(s). Es el curso de prueba del video 27.
+
+==================================================
+1. PRIMER PASO: UN ARREGLO ANTES DE EMPEZAR (el CSS viejo que se queda pegado)
+==================================================
+# CONCEPTO: tu navegador guarda una copia de los archivos "estaticos" (el CSS, el logo) para no pedirlos otra vez. Nuestro servidor le dice que la guarde 7 dias. Si cambias el CSS, quien ya visito el sitio sigue viendo el viejo. La solucion se llama "huella": a cada archivo se le agrega al nombre un codigo calculado de su contenido (estilos.655aabdb809e.css). Si el archivo cambia, el codigo cambia, el nombre es otro y el navegador pide el nuevo.
+# Crea el archivo config/almacenamiento.py con este contenido:
+#   from django.contrib.staticfiles.storage import ManifestStaticFilesStorage
+#
+#
+#   class EstaticosConHuella(ManifestStaticFilesStorage):
+#       """Cada estático se publica con una «huella» en su nombre (estilos.3f9a1c7b2d4e.css).
+#
+#       Si el archivo cambia, la huella cambia: el navegador pide el nuevo y nunca muestra una copia vieja.
+#       Sin `collectstatic` (en desarrollo y en las pruebas) todavía no hay huellas: se usa el nombre normal, sin error.
+#       """
+#
+#       manifest_strict = False
+#
+#       def stored_name(self, name):
+#           try:
+#               return super().stored_name(name)
+#           except ValueError:  # el archivo aún no se publicó con collectstatic
+#               return name
+# Agrega DEBAJO DE STATIC_ROOT en config/settings.py este contenido (justo debajo de la linea  STATIC_ROOT = BASE_DIR / 'staticfiles'):
+#   # Los estáticos se publican con huella en el nombre: una copia vieja en el navegador ya no se queda pegada (ver config/almacenamiento.py).
+#   STORAGES = {
+#       'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+#       'staticfiles': {'BACKEND': 'config.almacenamiento.EstaticosConHuella'},
+#   }
+# Crea el archivo tests/test_huella_estaticos.py con este contenido:
+#   import re
+#
+#   from django.contrib.staticfiles.storage import staticfiles_storage
+#   from django.core.management import call_command
+#
+#   HUELLA = re.compile(r"^/static/css/estilos\.[0-9a-f]{12}\.css$")
+#
+#
+#   def publicar(settings, destino, carpetas=None):
+#       settings.STATIC_ROOT = destino
+#       if carpetas is not None:
+#           settings.STATICFILES_DIRS = carpetas
+#       call_command("collectstatic", interactive=False, verbosity=0)
+#
+#
+#   def test_sin_collectstatic_el_enlace_es_el_normal(settings, tmp_path):
+#       settings.STATIC_ROOT = tmp_path  # una carpeta vacía: todavía no se corrió collectstatic
+#       assert staticfiles_storage.url("css/estilos.css") == "/static/css/estilos.css"
+#
+#
+#   def test_con_collectstatic_el_nombre_lleva_huella(settings, tmp_path):
+#       publicar(settings, tmp_path)
+#       enlace = staticfiles_storage.url("css/estilos.css")
+#       assert HUELLA.match(enlace), enlace
+#       assert (tmp_path / enlace.removeprefix("/static/")).exists()  # el archivo con huella existe de verdad
+#
+#
+#   def test_si_el_archivo_cambia_la_huella_cambia(settings, tmp_path):
+#       origen = tmp_path / "origen"
+#       (origen / "css").mkdir(parents=True)
+#       estilo = origen / "css" / "prueba.css"
+#       estilo.write_text("body { color: black; }", encoding="utf-8")
+#       publicar(settings, tmp_path / "publicado_1", [origen])
+#       antes = staticfiles_storage.url("css/prueba.css")
+#       estilo.write_text("body { color: red; }", encoding="utf-8")
+#       publicar(settings, tmp_path / "publicado_2", [origen])
+#       despues = staticfiles_storage.url("css/prueba.css")
+#       assert antes != despues  # otro contenido, otro nombre: el navegador pide el nuevo
+#       assert re.match(r"^/static/css/prueba\.[0-9a-f]{12}\.css$", despues)
+# CONCEPTO: una "fixture automatica" (autouse=True) se aplica a TODAS las pruebas sin pedirla. Esta deja vacia la carpeta de estaticos publicados durante cada prueba, para que las pruebas den el mismo resultado hayas corrido collectstatic o no (sin ella, despues de collectstatic las paginas enlazarian el CSS con huella y dos pruebas del video 20 fallarian).
+# Agrega AL FINAL de conftest.py este contenido:
+#   @pytest.fixture(autouse=True)
+#   def estaticos_sin_publicar(settings, tmp_path):
+#       """Las pruebas no dependen de si corriste `collectstatic` en tu computadora: aquí la carpeta de publicados está vacía."""
+#       settings.STATIC_ROOT = tmp_path / "staticfiles"
+python -m pytest -q tests/test_huella_estaticos.py
+# Deberias ver: 3 passed.
+# Mira la huella en accion (esto crea la carpeta staticfiles/, que Git ignora):
+DEBUG=False python manage.py collectstatic --noinput
+ls staticfiles/css
+python -m pytest -q
+# Deberias ver: 118 passed (115 + 3), AUNQUE hayas corrido collectstatic: gracias a la fixture automatica.
+# Deberias ver DOS archivos de estilos: estilos.css y otro con huella, por ejemplo estilos.655aabdb809e.css. En el servidor, las paginas apuntan al que tiene huella.
+
+==================================================
+2. SEGUNDO PASO: RECONOCER EL VIDEO DE YOUTUBE DENTRO DE UN ENLACE
+==================================================
+# CONCEPTO: en el panel se pega el enlace de YouTube tal como lo copias (hay varias formas: youtube.com/watch?v=..., youtu.be/..., /embed/...). Para mostrar el video dentro de la pagina hace falta solo su identificador (11 letras). Una "funcion" es un trozo de codigo con nombre que recibe algo (el enlace) y devuelve algo (el identificador, o un texto vacio si no es de YouTube). Es importante comprobar el servidor del enlace: un enlace de otro sitio NO se debe incrustar.
+# Crea el archivo cursos/videos.py con este contenido:
+#   import re
+#   from urllib.parse import parse_qs, urlparse
+#
+#   SERVIDORES_DE_YOUTUBE = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtube-nocookie.com", "www.youtube-nocookie.com"}
+#   ID_DE_VIDEO = re.compile(r"^[A-Za-z0-9_-]{11}$")
+#
+#
+#   def id_de_youtube(enlace):
+#       """El identificador de 11 letras de un video de YouTube, o "" si el enlace no es de YouTube.
+#
+#       Entiende las formas comunes: youtube.com/watch?v=ID, youtu.be/ID, youtube.com/embed/ID y youtube.com/shorts/ID.
+#       """
+#       try:
+#           partes = urlparse((enlace or "").strip())
+#       except ValueError:
+#           return ""
+#       if partes.scheme not in ("http", "https"):
+#           return ""
+#       servidor = (partes.hostname or "").lower()
+#       if servidor == "youtu.be":
+#           candidato = partes.path.strip("/")
+#       elif servidor in SERVIDORES_DE_YOUTUBE:
+#           trozos = [t for t in partes.path.split("/") if t]
+#           if partes.path == "/watch":
+#               candidato = parse_qs(partes.query).get("v", [""])[0]
+#           elif len(trozos) == 2 and trozos[0] in ("embed", "shorts"):
+#               candidato = trozos[1]
+#           else:
+#               return ""
+#       else:
+#           return ""
+#       return candidato if ID_DE_VIDEO.match(candidato) else ""
+# CONCEPTO: una prueba de una funcion pura (que no usa la base de datos) no necesita la marca django_db (video 28). Esta prueba usa parametrize: una prueba, muchos enlaces, cada uno con su nombre.
+# Crea el archivo tests/test_videos.py con este contenido:
+#   """Reconocer el video de YouTube dentro de un enlace: es una función pura, no necesita la base de datos."""
+#   import pytest
+#
+#   from cursos.videos import id_de_youtube
+#
+#   ID = "jNQXAC9IVRw"
+#
+#
+#   # ---------- reconocer el video de YouTube ----------
+#
+#   @pytest.mark.parametrize("enlace", [
+#       pytest.param(f"https://www.youtube.com/watch?v={ID}", id="watch"),
+#       pytest.param(f"https://www.youtube.com/watch?v={ID}&t=42s", id="watch-con-tiempo"),
+#       pytest.param(f"https://www.youtube.com/watch?list=PL123&v={ID}", id="watch-v-despues"),
+#       pytest.param(f"https://youtu.be/{ID}", id="youtu-be"),
+#       pytest.param(f"https://youtu.be/{ID}?si=abc", id="youtu-be-con-parametros"),
+#       pytest.param(f"https://www.youtube.com/embed/{ID}", id="embed"),
+#       pytest.param(f"https://www.youtube.com/shorts/{ID}", id="shorts"),
+#       pytest.param(f"https://m.youtube.com/watch?v={ID}", id="movil"),
+#       pytest.param(f"https://www.youtube-nocookie.com/embed/{ID}", id="nocookie"),
+#       pytest.param(f"  https://www.youtube.com/watch?v={ID}  ", id="con-espacios"),
+#   ])
+#   def test_reconoce_las_formas_de_un_enlace_de_youtube(enlace):
+#       assert id_de_youtube(enlace) == ID
+#
+#
+#   @pytest.mark.parametrize("enlace", [
+#       pytest.param("", id="vacio"),
+#       pytest.param("no es un enlace", id="texto"),
+#       pytest.param("https://vimeo.com/123456789", id="otro-servicio"),
+#       pytest.param(f"https://sitio-malo.example/watch?v={ID}", id="otro-servidor"),
+#       pytest.param(f"https://youtube.com.sitio-malo.example/watch?v={ID}", id="servidor-parecido"),
+#       pytest.param("https://www.youtube.com/watch?v=corto", id="id-muy-corto"),
+#       pytest.param("https://www.youtube.com/watch?v=<script>alert(1)</script>", id="id-con-codigo"),
+#       pytest.param("https://www.youtube.com/watch", id="sin-id"),
+#       pytest.param("https://www.youtube.com/channel/UC1234567890", id="canal"),
+#       pytest.param(f"javascript:alert('{ID}')", id="javascript"),
+#       pytest.param(f"ftp://www.youtube.com/watch?v={ID}", id="otro-protocolo"),
+#   ])
+#   def test_un_enlace_que_no_es_un_video_de_youtube_da_texto_vacio(enlace):
+#       assert id_de_youtube(enlace) == ""
+#
+#
+#   def test_id_de_youtube_acepta_un_valor_nulo():
+#       assert id_de_youtube(None) == ""
+python -m pytest -q tests/test_videos.py
+# Deberias ver: 22 passed.
+
+==================================================
+3. TERCER PASO: LA LECCION SABE SU DIRECCION Y SU VIDEO
+==================================================
+# CONCEPTO: get_absolute_url le dice a Django cual es la pagina de un objeto (lo viste con el curso en el video 30). "Propiedad" (@property): un dato que no se guarda, se calcula cada vez: aqui, video_id sale del enlace guardado.
+# Reemplaza el contenido de cursos/models.py con:
+#   from django.core.validators import MinValueValidator
+#   from django.db import models
+#   from django.urls import reverse
+#
+#   from .videos import id_de_youtube
+#
+#
+#   class Curso(models.Model):
+#       """Un curso del catálogo. Se arma con módulos, y cada módulo con lecciones."""
+#
+#       titulo = models.CharField("título", max_length=120)
+#       slug = models.SlugField("dirección corta", max_length=140, unique=True, help_text="Va en la dirección web: solo letras, números y guiones.")
+#       resumen = models.CharField("resumen", max_length=200, help_text="Una frase para el catálogo.")
+#       descripcion = models.TextField("descripción", blank=True)
+#       precio = models.DecimalField("precio", max_digits=8, decimal_places=2, default=0, validators=[MinValueValidator(0)], help_text="0 significa que el curso es gratis.")
+#       publicado = models.BooleanField("publicado", default=False, help_text="Un curso sin publicar es un borrador: el público no lo ve.")
+#       creado = models.DateTimeField("creado el", auto_now_add=True)
+#       actualizado = models.DateTimeField("actualizado el", auto_now=True)
+#
+#       class Meta:
+#           ordering = ["titulo"]
+#           verbose_name = "curso"
+#           verbose_name_plural = "cursos"
+#
+#       def __str__(self):
+#           return self.titulo
+#
+#       def get_absolute_url(self):
+#           return reverse("cursos:detalle", args=[self.slug])  # el panel muestra el botón «Ver en el sitio»
+#
+#       @property
+#       def es_gratis(self):
+#           return self.precio == 0
+#
+#
+#   class Modulo(models.Model):
+#       """Un bloque de un curso: agrupa lecciones del mismo tema (por ejemplo, «Primeros pasos»)."""
+#
+#       curso = models.ForeignKey(Curso, verbose_name="curso", related_name="modulos", on_delete=models.CASCADE)
+#       titulo = models.CharField("título", max_length=120)
+#       orden = models.PositiveSmallIntegerField("orden", default=1, help_text="El 1 sale primero.")
+#
+#       class Meta:
+#           ordering = ["orden", "id"]
+#           verbose_name = "módulo"
+#           verbose_name_plural = "módulos"
+#
+#       def __str__(self):
+#           return f"{self.curso}: {self.titulo}"
+#
+#
+#   class Leccion(models.Model):
+#       """Una clase: su video de YouTube, su texto y sus minutos."""
+#
+#       modulo = models.ForeignKey(Modulo, verbose_name="módulo", related_name="lecciones", on_delete=models.CASCADE)
+#       titulo = models.CharField("título", max_length=120)
+#       orden = models.PositiveSmallIntegerField("orden", default=1, help_text="El 1 sale primero.")
+#       url_video = models.URLField("enlace del video", blank=True, help_text="El enlace de YouTube (público o no listado).")
+#       contenido = models.TextField("texto de la lección", blank=True)
+#       minutos = models.PositiveSmallIntegerField("duración (minutos)", default=0)
+#
+#       class Meta:
+#           ordering = ["orden", "id"]
+#           verbose_name = "lección"
+#           verbose_name_plural = "lecciones"
+#
+#       def __str__(self):
+#           return self.titulo
+#
+#       def get_absolute_url(self):
+#           return reverse("cursos:leccion", args=[self.modulo.curso.slug, self.pk])
+#
+#       @property
+#       def video_id(self):
+#           """El identificador del video si el enlace es de YouTube; si no, un texto vacío."""
+#           return id_de_youtube(self.url_video)
+python manage.py makemigrations --check --dry-run
+# Deberias ver: No changes detected (agregar metodos y propiedades no cambia la base de datos).
+
+==================================================
+4. CUARTO PASO: LA DIRECCION Y LA VISTA DE UNA LECCION
+==================================================
+# CONCEPTO: una direccion con DOS valores variables: <slug:slug> (la direccion corta del curso) y <int:pk> (el numero de la leccion). pk es la llave primaria: el numero unico de cada fila. La vista pide TODAS las lecciones del curso en una sola consulta (select_related trae el modulo y el curso junto con cada leccion, sin consultas extra), y de ahi saca la actual, la anterior y la siguiente. Si la leccion no existe o es de otro curso: 404.
+# Reemplaza el contenido de cursos/urls.py con:
+#   from django.urls import path
+#
+#   from . import views
+#
+#   app_name = "cursos"
+#
+#   urlpatterns = [
+#       path("cursos/", views.catalogo, name="catalogo"),
+#       path("cursos/<slug:slug>/", views.detalle, name="detalle"),
+#       path("cursos/<slug:slug>/leccion/<int:pk>/", views.leccion, name="leccion"),
+#   ]
+# Reemplaza el contenido de cursos/views.py con:
+#   from django.db.models import Count
+#   from django.http import Http404
+#   from django.shortcuts import get_object_or_404, render
+#
+#   from paginas.views import textos_del_sitio
+#
+#   from .models import Curso, Leccion
+#
+#
+#   def publicados():
+#       """Los cursos que el público puede ver: los borradores quedan fuera."""
+#       return Curso.objects.filter(publicado=True)
+#
+#
+#   def catalogo(request):
+#       # con annotate, Django ya no usa el orden del modelo: se pide el orden de forma explícita
+#       cursos = publicados().annotate(total_modulos=Count("modulos")).order_by("titulo")
+#       return render(request, "cursos/catalogo.html", {**textos_del_sitio(), "cursos": cursos})
+#
+#
+#   def detalle(request, slug):
+#       # un borrador (o una dirección que no existe) da 404; los módulos y las lecciones se traen de una vez
+#       curso = get_object_or_404(publicados().prefetch_related("modulos__lecciones"), slug=slug)
+#       return render(request, "cursos/detalle.html", {**textos_del_sitio(), "curso": curso})
+#
+#
+#   def leccion(request, slug, pk):
+#       curso = get_object_or_404(publicados(), slug=slug)
+#       # todas las lecciones del curso, en su orden, en UNA consulta: de ahí salen la actual, la anterior y la siguiente
+#       lecciones = list(Leccion.objects.filter(modulo__curso=curso).select_related("modulo__curso").order_by("modulo__orden", "modulo__id", "orden", "id"))
+#       lugar = next((i for i, una in enumerate(lecciones) if una.pk == pk), None)
+#       if lugar is None:  # no existe, o es de otro curso
+#           raise Http404
+#       contexto = {
+#           **textos_del_sitio(),
+#           "curso": curso,
+#           "leccion": lecciones[lugar],
+#           "anterior": lecciones[lugar - 1] if lugar > 0 else None,
+#           "siguiente": lecciones[lugar + 1] if lugar + 1 < len(lecciones) else None,
+#           "numero": lugar + 1,
+#           "total": len(lecciones),
+#       }
+#       return render(request, "cursos/leccion.html", contexto)
+
+==================================================
+5. QUINTO PASO: LAS PLANTILLAS Y LOS ESTILOS
+==================================================
+# CONCEPTO: un iframe es "una ventana a otra pagina dentro de la tuya": ahi vive el reproductor de YouTube. Cada atributo tiene su razon: src (que se muestra; usamos youtube-nocookie.com, el "modo de privacidad mejorada"), title (lo leen los lectores de pantalla), loading="lazy" (no carga hasta que se acerca), allow (los permisos del reproductor), referrerpolicy (que pagina te envia: YouTube la necesita; sin ella da un error), allowfullscreen (pantalla completa).
+# Crea el archivo cursos/templates/cursos/leccion.html con este contenido:
+#   {% extends "base.html" %}
+#
+#   {% block titulo %}{{ leccion.titulo }} · {{ curso.titulo }} · {{ nombre_sitio }}{% endblock %}
+#
+#   {% block contenido %}
+#     <p><a href="{{ curso.get_absolute_url }}">← {{ curso.titulo }}</a></p>
+#     <h1>{{ leccion.titulo }}</h1>
+#     <p class="datos">
+#       <span>{{ leccion.modulo.titulo }}</span>
+#       <span>Lección {{ numero }} de {{ total }}</span>
+#       {% if leccion.minutos %}<span>{{ leccion.minutos }} min</span>{% endif %}
+#     </p>
+#
+#     {% if leccion.video_id %}
+#       <div class="video">
+#         <iframe src="https://www.youtube-nocookie.com/embed/{{ leccion.video_id }}"
+#                 title="Video de la lección: {{ leccion.titulo }}"
+#                 loading="lazy"
+#                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+#                 referrerpolicy="strict-origin-when-cross-origin"
+#                 allowfullscreen></iframe>
+#       </div>
+#     {% elif leccion.url_video %}
+#       <p><a class="boton" href="{{ leccion.url_video }}" target="_blank" rel="noopener noreferrer">Ver el video</a></p>
+#     {% else %}
+#       <p class="sin-video">Esta lección todavía no tiene video.</p>
+#     {% endif %}
+#
+#     {% if leccion.contenido %}
+#       {{ leccion.contenido|linebreaks }}
+#     {% endif %}
+#
+#     <nav class="paso-a-paso">
+#       {% if anterior %}<a href="{{ anterior.get_absolute_url }}">← {{ anterior.titulo }}</a>{% else %}<span></span>{% endif %}
+#       {% if siguiente %}<a href="{{ siguiente.get_absolute_url }}">{{ siguiente.titulo }} →</a>{% else %}<span></span>{% endif %}
+#     </nav>
+#   {% endblock %}
+# Reemplaza el contenido de cursos/templates/cursos/detalle.html con:
+#   {% extends "base.html" %}
+#
+#   {% block titulo %}{{ curso.titulo }} · {{ nombre_sitio }}{% endblock %}
+#
+#   {% block contenido %}
+#     <p><a href="{% url 'cursos:catalogo' %}">← Todos los cursos</a></p>
+#     <h1>{{ curso.titulo }}</h1>
+#     <p class="lema">{{ curso.resumen }}</p>
+#     <p class="datos">
+#       <span class="etiqueta{% if curso.es_gratis %} gratis{% endif %}">{% if curso.es_gratis %}Gratis{% else %}Precio: {{ curso.precio }}{% endif %}</span>
+#     </p>
+#
+#     {% if curso.descripcion %}
+#       {{ curso.descripcion|linebreaks }}
+#     {% endif %}
+#
+#     <h2>Contenido del curso</h2>
+#     {% for modulo in curso.modulos.all %}
+#       <section class="modulo">
+#         <h3>{{ forloop.counter }}. {{ modulo.titulo }}</h3>
+#         <ul>
+#           {% for leccion in modulo.lecciones.all %}
+#             <li><a href="{{ leccion.get_absolute_url }}">{{ leccion.titulo }}</a>{% if leccion.minutos %} <span class="minutos">· {{ leccion.minutos }} min</span>{% endif %}</li>
+#           {% endfor %}
+#         </ul>
+#       </section>
+#     {% empty %}
+#       <p>Este curso todavía no tiene módulos.</p>
+#     {% endfor %}
+#   {% endblock %}
+# Agrega AL FINAL de static/css/estilos.css este contenido:
+#   .video { position: relative; width: 100%; aspect-ratio: 16 / 9; margin: 1rem 0; background: #000; border-radius: 0.75rem; overflow: hidden; }
+#   .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+#   .sin-video { padding: 1rem 1.25rem; background: #fff; border: 1px dashed var(--color-borde); border-radius: 0.75rem; color: var(--color-suave); }
+#   .paso-a-paso { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--color-borde); font-weight: 600; }
+python manage.py check
+# Deberias ver: System check identified no issues (0 silenced).
+
+==================================================
+6. SEXTO PASO: PROBARLO EN EL NAVEGADOR
+==================================================
+python manage.py runserver
+# Prueba 1: en el panel (http://127.0.0.1:8000/admin/) abre Cursos > "Curso de prueba...", pulsa "Modificar" en el modulo "Primeros pasos" y, en la primera leccion ("Bienvenida"), pega en "Enlace del video" un enlace de YouTube (por ejemplo https://www.youtube.com/watch?v=jNQXAC9IVRw, un video publico). Guarda.
+# Prueba 2: abre http://127.0.0.1:8000/cursos/curso-de-prueba/ . Los titulos de las lecciones ahora son enlaces. Pulsa "Bienvenida".
+# Prueba 3: ves la leccion: el curso arriba (para volver), el titulo, "Primeros pasos", "Leccion 1 de 5", "3 min", el reproductor de YouTube, el texto y abajo "Instalar Python →".
+# Prueba 4: pulsa "Instalar Python →": ves la leccion 2, sin video ("Esta leccion todavia no tiene video.") y con "← Bienvenida" y "Crear el proyecto →". Sigue hasta la ultima: la 5 solo tiene "←".
+# Prueba 5: pega en otra leccion un enlace que NO sea de YouTube (por ejemplo https://vimeo.com/123456789): aparece un boton "Ver el video" que abre el enlace en otra pestana; no se incrusta.
+# Prueba 6: en el panel, desmarca "Publicado" del curso y abre una de sus lecciones: da 404. Vuelve a marcarlo.
+# Control + C detiene el servidor.
+
+==================================================
+7. SEPTIMO PASO: LAS PRUEBAS
+==================================================
+python -m pytest
+# Deberias ver: 140 passed (115 de antes, 3 de la huella y 22 de los enlaces de video).
+# CONCEPTO: las pruebas de la leccion cubren la pagina completa: video, enlace de otro servicio, sin video, texto escapado, anterior y siguiente, borradores, direcciones de otro curso y el numero de consultas.
+# Crea el archivo tests/test_lecciones.py con este contenido:
+#   import pytest
+#
+#   from cursos.models import Curso, Leccion
+#   from paginas.models import AjustesSitio
+#
+#   ID = "jNQXAC9IVRw"
+#   pytestmark = pytest.mark.django_db
+#
+#
+#   # ---------- la lección en el modelo ----------
+#
+#   def test_get_absolute_url_lleva_a_la_pagina_de_la_leccion(leccion):
+#       assert leccion.get_absolute_url() == f"/cursos/python-desde-cero/leccion/{leccion.pk}/"
+#
+#
+#   def test_video_id_sale_del_enlace_de_la_leccion(leccion):
+#       leccion.url_video = f"https://youtu.be/{ID}"
+#       assert leccion.video_id == ID
+#       leccion.url_video = ""
+#       assert leccion.video_id == ""
+#
+#
+#   # ---------- la página de una lección ----------
+#
+#   def primera(curso):
+#       return Leccion.objects.filter(modulo__curso=curso).order_by("modulo__orden", "orden").first()
+#
+#
+#   def pagina(client, leccion, curso="python-desde-cero"):
+#       return client.get(f"/cursos/{curso}/leccion/{leccion.pk}/")
+#
+#
+#   def test_la_leccion_muestra_su_titulo_su_modulo_y_su_lugar(client, curso_publicado):
+#       una = primera(curso_publicado)
+#       html = pagina(client, una).content.decode()
+#       assert una.titulo in html
+#       assert "Primeros pasos" in html
+#       assert "Lección 1 de 4" in html
+#
+#
+#   def test_con_enlace_de_youtube_se_incrusta_el_video_de_forma_segura(client, curso_publicado):
+#       una = primera(curso_publicado)
+#       una.url_video = f"https://www.youtube.com/watch?v={ID}"
+#       una.save()
+#       html = pagina(client, una).content.decode()
+#       assert f'src="https://www.youtube-nocookie.com/embed/{ID}"' in html
+#       assert 'title="Video de la lección:' in html
+#       assert 'loading="lazy"' in html
+#       assert 'referrerpolicy="strict-origin-when-cross-origin"' in html
+#       assert 'referrerpolicy="no-referrer"' not in html  # sin Referer, YouTube muestra un error
+#
+#
+#   def test_un_enlace_de_otro_servicio_se_ofrece_como_enlace_y_no_se_incrusta(client, curso_publicado):
+#       una = primera(curso_publicado)
+#       una.url_video = "https://vimeo.com/123456789"
+#       una.save()
+#       html = pagina(client, una).content.decode()
+#       assert "<iframe" not in html
+#       assert 'href="https://vimeo.com/123456789"' in html
+#       assert 'rel="noopener noreferrer"' in html
+#
+#
+#   def test_sin_enlace_la_leccion_lo_dice(client, curso_publicado):
+#       html = pagina(client, primera(curso_publicado)).content.decode()
+#       assert "Esta lección todavía no tiene video." in html
+#       assert "<iframe" not in html
+#
+#
+#   def test_el_texto_de_la_leccion_se_muestra_en_parrafos(client, curso_publicado):
+#       una = primera(curso_publicado)
+#       una.contenido = "Primer párrafo.\n\nSegundo párrafo."
+#       una.save()
+#       html = pagina(client, una).content.decode()
+#       assert "<p>Primer párrafo.</p>" in html
+#       assert "<p>Segundo párrafo.</p>" in html
+#
+#
+#   def test_el_texto_de_una_leccion_no_se_ejecuta_como_html(client, curso_publicado):
+#       una = primera(curso_publicado)
+#       una.titulo = "<b>Titulo</b>"
+#       una.contenido = "<script>alert(1)</script>"
+#       una.url_video = "https://www.youtube.com/watch?v=<script>x</script>"
+#       una.save()
+#       html = pagina(client, una).content.decode()
+#       assert "<script>alert(1)</script>" not in html
+#       assert "&lt;script&gt;" in html
+#       assert "<b>Titulo</b>" not in html
+#       assert "<iframe" not in html  # un identificador con código no es un video: no se incrusta
+#
+#
+#   def test_la_primera_leccion_no_tiene_anterior_y_la_ultima_no_tiene_siguiente(client, curso_publicado):
+#       todas = list(Leccion.objects.filter(modulo__curso=curso_publicado).order_by("modulo__orden", "orden"))
+#       primera_html = pagina(client, todas[0]).content.decode()
+#       ultima_html = pagina(client, todas[-1]).content.decode()
+#       assert "←" not in primera_html.split('class="paso-a-paso"')[1]
+#       assert f'href="{todas[1].get_absolute_url()}"' in primera_html
+#       assert "→" not in ultima_html.split('class="paso-a-paso"')[1]
+#       assert f'href="{todas[-2].get_absolute_url()}"' in ultima_html
+#
+#
+#   def test_el_siguiente_de_la_ultima_leccion_de_un_modulo_es_la_primera_del_siguiente(client, curso_publicado):
+#       todas = list(Leccion.objects.filter(modulo__curso=curso_publicado).order_by("modulo__orden", "orden"))
+#       html = pagina(client, todas[1]).content.decode()  # la última del módulo 1
+#       assert f'href="{todas[2].get_absolute_url()}"' in html
+#       assert todas[2].modulo != todas[1].modulo
+#
+#
+#   def test_la_pagina_del_curso_enlaza_a_cada_leccion(client, curso_publicado):
+#       html = client.get("/cursos/python-desde-cero/").content.decode()
+#       for una in Leccion.objects.filter(modulo__curso=curso_publicado):
+#           assert f'href="{una.get_absolute_url()}"' in html
+#
+#
+#   def test_la_leccion_de_un_curso_borrador_da_404(client, curso_con_modulos):
+#       una = primera(curso_con_modulos)  # curso_con_modulos es un borrador
+#       assert pagina(client, una).status_code == 404
+#
+#
+#   def test_ni_el_dueno_ve_la_leccion_de_un_borrador_en_el_sitio(admin_client, curso_con_modulos):
+#       assert pagina(admin_client, primera(curso_con_modulos)).status_code == 404
+#
+#
+#   def test_una_leccion_que_no_existe_da_404(client, curso_publicado):
+#       assert client.get("/cursos/python-desde-cero/leccion/999999/").status_code == 404
+#
+#
+#   def test_una_leccion_con_la_direccion_de_otro_curso_da_404(client, curso_publicado):
+#       una = primera(curso_publicado)
+#       otro = Curso.objects.create(titulo="Otro curso", slug="otro-curso", resumen="x", publicado=True)
+#       assert client.get(f"/cursos/{otro.slug}/leccion/{una.pk}/").status_code == 404
+#
+#
+#   def test_la_pagina_de_una_leccion_hace_pocas_consultas(client, django_assert_num_queries, curso_publicado):
+#       AjustesSitio.cargar()
+#       una = primera(curso_publicado)
+#       with django_assert_num_queries(3):  # los ajustes del sitio, el curso y todas sus lecciones
+#           assert pagina(client, una).status_code == 200
+#
+#
+#   def test_la_pagina_del_curso_sigue_haciendo_4_consultas_con_los_enlaces_a_las_lecciones(client, django_assert_num_queries, curso_publicado):
+#       AjustesSitio.cargar()
+#       with django_assert_num_queries(4):
+#           assert client.get("/cursos/python-desde-cero/").status_code == 200
+python -m pytest
+# Deberias ver: 157 passed (96 + 19 del catalogo = 115; +3 de la huella; +22 de videos; +17 de lecciones).
+./verificar.sh
+# TODO EN ORDEN.
+
+==================================================
+8. OCTAVO PASO: GUARDAR
+==================================================
+git status
+# Deberias ver (M): config/settings.py, cursos/models.py, cursos/urls.py, cursos/views.py, estilos.css, detalle.html; y nuevos (??): config/almacenamiento.py, cursos/videos.py, leccion.html y las tres pruebas nuevas.
+git add .
+git commit -m "Video 31: la pagina de una leccion"
+git tag video-31
+
+==================================================
+9. SI ALGO SALE MAL
+==================================================
+# NoReverseMatch: 'leccion' ... not found -> falta la linea path("cursos/<slug:slug>/leccion/<int:pk>/", ...) en cursos/urls.py, o su name="leccion".
+# TemplateDoesNotExist: cursos/leccion.html -> el archivo debe estar en cursos/templates/cursos/.
+# La leccion no muestra el video y no dice nada -> el enlace de YouTube no es valido (por ejemplo un id de 10 letras). Prueba con el enlace tal como lo copia YouTube.
+# El reproductor dice "Error 153" -> falta la cabecera Referer: no uses referrerpolicy="no-referrer" en el iframe (la documentacion de YouTube dice que sin Referer da ese error).
+# Veo la pagina sin estilos nuevos -> tu navegador guarda el CSS: recarga con Control + Shift + R (con la huella del paso 1, ya no pasa al publicar).
+# 404 en una leccion que SI existe -> el curso no esta publicado, o la direccion tiene el curso equivocado.
+# Expected to perform 3 queries but N were done (en las pruebas) -> falta select_related("modulo__curso") en la vista (los enlaces de anterior y siguiente piden el curso de cada leccion).
+# connection refused -> PostgreSQL apagado: sudo systemctl start postgresql
+
+==================================================
+TU PRACTICA
+==================================================
+# 1. Haz el arreglo de la huella, corre collectstatic (con DEBUG=False) y mira los dos archivos de estilos.
+# 2. Crea la funcion que reconoce el video, sus pruebas, la vista y las plantillas.
+# 3. Pega un enlace de YouTube en una leccion y comprueba el reproductor, el texto, y el anterior y el siguiente.
+# 4. Prueba un enlace de otro servicio y una leccion sin video; prueba que el curso en borrador da 404.
+# 5. Corre ./verificar.sh y anota cuantas pruebas pasan (157).
+# 6. Pide a Claude (dentro de Claude): "En la pagina de una leccion agrega, debajo del titulo, una barra de progreso del curso (Leccion N de M) usando los datos que ya tiene la vista. Dime el archivo, que debe pasar y que no tocar; haz una prueba y corre ./verificar.sh, pegame la salida tal cual." Revisa su cambio con git diff (video 29).
+
+==================================================
+SIGUIENTE VIDEO
+==================================================
+# Video 32: donde guardar los videos (YouTube no listado, tu servidor o un servicio de video).
