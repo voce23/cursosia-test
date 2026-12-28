@@ -5,10 +5,6 @@ from django.urls import reverse
 
 from .models import AjustesSitio, MensajeContacto
 
-admin.site.site_header = "Cursosia · panel del dueño"
-admin.site.site_title = "Panel de Cursosia"
-admin.site.index_title = "Qué quieres administrar"
-
 
 @admin.register(AjustesSitio)
 class AjustesSitioAdmin(admin.ModelAdmin):

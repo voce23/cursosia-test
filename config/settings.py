@@ -33,7 +33,7 @@ ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='127.0.0.1,localhost', cast=Csv(
 # Application definition
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
+    'config.panel.PanelAdminConfig',  # el panel de django.contrib.admin, con el encabezado según el rol
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
