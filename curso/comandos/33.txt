@@ -1,0 +1,595 @@
+COMANDOS DEL VIDEO 33: GUARDAR ARCHIVOS (la guia en PDF y EPUB, subida desde el panel)
+Canal "Proyectos con Claude Code" - Curso para principiantes, paso a paso
+Datos probados el 28 de diciembre de 2026 con Python 3.13.5, Django 6.0.11 y PostgreSQL 17.11 en Debian 13 (navegador: Google Chrome). Lo que dicen las paginas oficiales de Django es el de su version 6.0.
+
+COMO USAR ESTE ARCHIVO
+- Los comandos se escriben en la terminal, una linea a la vez (Control + Shift + V para pegar).
+- Las lineas que empiezan con # son explicaciones o el CONTENIDO de un archivo: no las copies a la terminal. Para los archivos, copia el texto (sin el "#   " del principio) y pegalo en el archivo.
+- Antes de cada paso hay un CONCEPTO: lee primero que es lo que vas a hacer y para que sirve, y despues los comandos.
+- Todo se hace dentro de la carpeta lms, con el entorno virtual activo (source .venv/bin/activate).
+
+==================================================
+0. ANTES DE EMPEZAR
+==================================================
+sudo systemctl start postgresql
+python comprobar_bd.py
+python -m pytest
+# Deberias ver: 167 passed (el proyecto del video 32, sano).
+git status
+# Deberias ver: nothing to commit, working tree clean (tu punto de guardado).
+
+==================================================
+1. PRIMER PASO: LOS TRES ESTANTES Y LA CARPETA media
+==================================================
+# CONCEPTO: tu proyecto tiene TRES clases de archivos, y cada una vive en un "estante" distinto. (1) El CODIGO: lo escribes tu y va a Git. (2) Los ESTATICOS (CSS, logo): tambien los pones tu, y cualquiera los ve en /static/. (3) Los ARCHIVOS SUBIDOS: los sube el dueno ya con el sitio funcionando (hoy, la guia en PDF y EPUB de cada leccion). A los terceros Django los llama "media".
+# CONCEPTO: dos ajustes dicen donde van los archivos subidos. MEDIA_ROOT es la CARPETA en tu disco (como la direccion de una bodega). MEDIA_URL es la DIRECCION WEB que usaria alguien para pedirlos (como el letrero de la puerta). Los dos terminan en una carpeta/direccion distinta a las de los estaticos: si fueran la misma, quien suba un archivo podria reemplazar tu CSS.
+# CONCEPTO: PRIVADOS. Aqui MEDIA_URL existe, pero NO vamos a agregar ninguna ruta que sirva esa carpeta. Los PDF y EPUB seran del curso: un anonimo no debe poder abrir /media/... y bajarlos. En el servidor, nginx tampoco publica /media/. La descarga con permiso es el video 34.
+# CONCEPTO: la carpeta media/ ya esta en .gitignore (desde el video 18): los archivos del dueno NUNCA van a Git. Se comprueba con "git check-ignore -v":
+git check-ignore -v media/prueba.pdf
+# Deberias ver: .gitignore:10:media/	media/prueba.pdf  (la linea 10 de .gitignore la ignora).
+# Agrega AL FINAL de config/settings.py este bloque (deja UNA linea en blanco antes):
+#   # Archivos que sube el dueño desde el panel (guías en PDF y EPUB). Son PRIVADOS: no hay ninguna ruta pública hacia esta carpeta (ver docs/ARCHIVOS.md).
+#   # En el servidor, ajustes_servidor.py la cambia a /srv/cursosia/media.
+#   MEDIA_URL = 'media/'
+#   MEDIA_ROOT = BASE_DIR / 'media'
+python manage.py check
+# Deberias ver: System check identified no issues (0 silenced).
+
+==================================================
+2. SEGUNDO PASO: COMO SE GUARDAN Y COMO SE REVISAN (cursos/archivos.py)
+==================================================
+# CONCEPTO: lo que sube una persona NO es de fiar: el nombre y el "tipo" los escribe el navegador, y se pueden falsear. Un .exe al que le cambian el nombre a guia.pdf sigue siendo un .exe. La documentacion de Django lo dice asi: "Don't rely on validation of the file extension to determine a file's type. Files can be renamed to have any extension no matter what data they contain."
+# CONCEPTO: por eso hacemos TRES cosas. (1) El nombre del archivo lo ponemos nosotros: curso, titulo de la leccion y un codigo al azar (uuid). Del nombre original solo se usa la extension, y solo si es .pdf o .epub. (2) Se revisa el TAMANO: maximo 20 MB, el mismo limite que nginx pone en el servidor. (3) Se revisa el CONTENIDO: un PDF de verdad empieza con los cinco caracteres %PDF- ; un EPUB es un ZIP que trae un archivo llamado mimetype con el texto application/epub+zip.
+# CONCEPTO: una "validacion" es una funcion que recibe el archivo y, si algo esta mal, levanta un ValidationError con el aviso que vera el dueno. Si todo esta bien, no hace nada. Los avisos y los codigos (muy_grande, no_es_pdf, no_es_epub) estan escritos para que se puedan probar.
+# CONCEPTO: "uuid" es un generador de codigos al azar (aqui usamos 8 letras y numeros): dos guias con el mismo titulo nunca se pisan. "slugify" convierte un titulo en letras minusculas y guiones ("Mi leccion 1" -> "mi-leccion-1"). "zipfile" es la biblioteca de Python que abre ZIP, y un EPUB es un ZIP.
+# CONCEPTO: no usa la base de datos: son funciones sueltas, y por eso se prueban muy rapido.
+# Crea el archivo cursos/archivos.py con este contenido:
+#   """Las guías en PDF y EPUB que el dueño sube desde el panel: dónde se guardan con qué nombre y cómo se revisan antes de guardarlas.
+#
+#   No usa la base de datos: son funciones sueltas, y por eso se prueban muy rápido.
+#   """
+#   import uuid
+#   import zipfile
+#   from pathlib import PurePosixPath
+#
+#   from django.core.exceptions import ValidationError
+#   from django.utils.text import slugify
+#
+#   TAMANO_MAXIMO_MB = 20  # el mismo límite que pone nginx en el servidor (client_max_body_size 20m)
+#   TAMANO_MAXIMO = TAMANO_MAXIMO_MB * 1024 * 1024
+#   EXTENSIONES = {".pdf", ".epub"}
+#
+#
+#   def ruta_guia(leccion, nombre_original):
+#       """Dónde se guarda una guía: guias/<dirección corta del curso>/<título de la lección>-<código>.<extensión>.
+#
+#       El nombre que trae el navegador NO se usa: lo escribe quien sube el archivo y podría traer rutas raras (../../algo.pdf).
+#       Del nombre original solo se toma la extensión, y solo si es una de las permitidas.
+#       """
+#       extension = PurePosixPath(nombre_original.replace("\\", "/")).suffix.lower()
+#       if extension not in EXTENSIONES:
+#           extension = ""
+#       titulo = slugify(leccion.titulo)[:60] or "leccion"
+#       curso = leccion.modulo.curso.slug
+#       return f"guias/{curso}/{titulo}-{uuid.uuid4().hex[:8]}{extension}"
+#
+#
+#   def _ya_guardado(archivo):
+#       """Un archivo que ya está en el disco (no se acaba de subir) no se vuelve a revisar: se revisó cuando se subió."""
+#       return getattr(archivo, "_committed", False)
+#
+#
+#   def validar_tamano(archivo):
+#       if _ya_guardado(archivo):
+#           return
+#       if archivo.size > TAMANO_MAXIMO:
+#           raise ValidationError(f"El archivo pesa demasiado: el máximo son {TAMANO_MAXIMO_MB} MB.", code="muy_grande")
+#
+#
+#   def validar_pdf(archivo):
+#       """Un PDF de verdad empieza con «%PDF-». Un .exe al que le cambiaron el nombre a .pdf no."""
+#       if _ya_guardado(archivo):
+#           return
+#       archivo.seek(0)
+#       comienzo = archivo.read(5)
+#       archivo.seek(0)
+#       if comienzo != b"%PDF-":
+#           raise ValidationError("Este archivo no es un PDF: por dentro no empieza como un PDF.", code="no_es_pdf")
+#
+#
+#   def validar_epub(archivo):
+#       """Un EPUB es un ZIP cuyo primer archivo se llama «mimetype» y dice application/epub+zip."""
+#       if _ya_guardado(archivo):
+#           return
+#       archivo.seek(0)
+#       try:
+#           with zipfile.ZipFile(archivo) as zip_epub:
+#               es_epub = zip_epub.read("mimetype").strip() == b"application/epub+zip"
+#       except (zipfile.BadZipFile, KeyError):
+#           es_epub = False
+#       finally:
+#           archivo.seek(0)
+#       if not es_epub:
+#           raise ValidationError("Este archivo no es un EPUB: por dentro no tiene la forma de un EPUB.", code="no_es_epub")
+
+==================================================
+3. TERCER PASO: LOS CAMPOS EN LA LECCION Y LA MIGRACION
+==================================================
+# CONCEPTO: un campo FileField es una columna que NO guarda el archivo: guarda SU RUTA (un texto como guias/mi-curso/bienvenida-1a2b3c4d.pdf). El archivo en si se escribe en MEDIA_ROOT. Es como la ficha de una biblioteca: la ficha esta en la base y el libro en el estante.
+# CONCEPTO: las opciones del campo. upload_to=ruta_guia: la funcion que escribimos arriba decide la ruta. blank=True: la guia es opcional (una leccion puede no tenerla). max_length=200: el largo maximo de la ruta guardada. validators=[...]: la lista de revisiones (extension, tamano y contenido); corren cuando el panel guarda el formulario.
+# CONCEPTO: una revision que ya paso no se repite. Cuando el dueno guarda una leccion SIN cambiar su guia, el archivo ya esta en el disco y se reviso al subirlo: no se vuelve a abrir (la prueba lo vigila: aunque el archivo desaparezca del disco, guardar la leccion no falla).
+# Crea el archivo cursos/models.py con este contenido (es el mismo de antes, con los dos campos nuevos en Leccion):
+#   from django.core.validators import FileExtensionValidator, MinValueValidator
+#   from django.db import models
+#   from django.urls import reverse
+#
+#   from .archivos import ruta_guia, validar_epub, validar_pdf, validar_tamano
+#   from .videos import id_de_youtube
+#
+#
+#   class Curso(models.Model):
+#       """Un curso del catálogo. Se arma con módulos, y cada módulo con lecciones."""
+#
+#       titulo = models.CharField("título", max_length=120)
+#       slug = models.SlugField("dirección corta", max_length=140, unique=True, help_text="Va en la dirección web: solo letras, números y guiones.")
+#       resumen = models.CharField("resumen", max_length=200, help_text="Una frase para el catálogo.")
+#       descripcion = models.TextField("descripción", blank=True)
+#       precio = models.DecimalField("precio", max_digits=8, decimal_places=2, default=0, validators=[MinValueValidator(0)], help_text="0 significa que el curso es gratis.")
+#       publicado = models.BooleanField("publicado", default=False, help_text="Un curso sin publicar es un borrador: el público no lo ve.")
+#       creado = models.DateTimeField("creado el", auto_now_add=True)
+#       actualizado = models.DateTimeField("actualizado el", auto_now=True)
+#
+#       class Meta:
+#           ordering = ["titulo"]
+#           verbose_name = "curso"
+#           verbose_name_plural = "cursos"
+#
+#       def __str__(self):
+#           return self.titulo
+#
+#       def get_absolute_url(self):
+#           return reverse("cursos:detalle", args=[self.slug])  # el panel muestra el botón «Ver en el sitio»
+#
+#       @property
+#       def es_gratis(self):
+#           return self.precio == 0
+#
+#
+#   class Modulo(models.Model):
+#       """Un bloque de un curso: agrupa lecciones del mismo tema (por ejemplo, «Primeros pasos»)."""
+#
+#       curso = models.ForeignKey(Curso, verbose_name="curso", related_name="modulos", on_delete=models.CASCADE)
+#       titulo = models.CharField("título", max_length=120)
+#       orden = models.PositiveSmallIntegerField("orden", default=1, help_text="El 1 sale primero.")
+#
+#       class Meta:
+#           ordering = ["orden", "id"]
+#           verbose_name = "módulo"
+#           verbose_name_plural = "módulos"
+#
+#       def __str__(self):
+#           return f"{self.curso}: {self.titulo}"
+#
+#
+#   class Leccion(models.Model):
+#       """Una clase: su video de YouTube, su texto y sus minutos."""
+#
+#       modulo = models.ForeignKey(Modulo, verbose_name="módulo", related_name="lecciones", on_delete=models.CASCADE)
+#       titulo = models.CharField("título", max_length=120)
+#       orden = models.PositiveSmallIntegerField("orden", default=1, help_text="El 1 sale primero.")
+#       url_video = models.URLField("enlace del video", blank=True, help_text="El enlace de YouTube (público o no listado).")
+#       contenido = models.TextField("texto de la lección", blank=True)
+#       minutos = models.PositiveSmallIntegerField("duración (minutos)", default=0)
+#       guia_pdf = models.FileField(
+#           "guía en PDF", upload_to=ruta_guia, max_length=200, blank=True,
+#           validators=[FileExtensionValidator(["pdf"]), validar_tamano, validar_pdf],
+#           help_text="Máximo 20 MB. Es privada: el público no la ve por su dirección.",
+#       )
+#       guia_epub = models.FileField(
+#           "guía en EPUB", upload_to=ruta_guia, max_length=200, blank=True,
+#           validators=[FileExtensionValidator(["epub"]), validar_tamano, validar_epub],
+#           help_text="Máximo 20 MB. Es privada: el público no la ve por su dirección.",
+#       )
+#
+#       class Meta:
+#           ordering = ["orden", "id"]
+#           verbose_name = "lección"
+#           verbose_name_plural = "lecciones"
+#
+#       def __str__(self):
+#           return self.titulo
+#
+#       def get_absolute_url(self):
+#           return reverse("cursos:leccion", args=[self.modulo.curso.slug, self.pk])
+#
+#       @property
+#       def video_id(self):
+#           """El identificador del video si el enlace es de YouTube; si no, un texto vacío."""
+#           return id_de_youtube(self.url_video)
+# CONCEPTO: una "migracion" es la instruccion que le dice a la base de datos que cambio el modelo (aqui: dos columnas nuevas). makemigrations la escribe; migrate la aplica.
+python manage.py makemigrations cursos -n guias_pdf_y_epub
+# Deberias ver: Migrations for 'cursos': cursos/migrations/0002_guias_pdf_y_epub.py, con "+ Add field guia_epub to leccion" y "+ Add field guia_pdf to leccion".
+python manage.py migrate
+# Deberias ver: Applying cursos.0002_guias_pdf_y_epub... OK
+# OJO: la migracion guarda el NOMBRE de tus funciones (cursos.archivos.ruta_guia y las validaciones). Si algun dia les cambias el nombre, tambien hay que cambiarlo en la migracion.
+
+==================================================
+4. CUARTO PASO: EL PANEL (campo de archivo sin enlace)
+==================================================
+# CONCEPTO: los campos nuevos aparecen solos en el panel (el formulario de la leccion se arma desde el modelo) y el navegador sabe enviar archivos porque Django agrega enctype="multipart/form-data" al formulario. Es la forma de enviar archivos: el formulario se manda "en partes", una por campo y una por archivo.
+# CONCEPTO: un problema real que apareci probando: el panel muestra el archivo guardado con un enlace "Actualmente: guias/..." que va a /media/..., y ahi no hay nada (404, a proposito). Un enlace roto en el panel del dueno es una trampa. Lo resolvemos con un "widget" (la pieza que dibuja un campo) propio, que muestra el nombre sin enlace y dice (privado). El enlace de descarga con permiso llega en el video 34.
+# Crea la carpeta de la plantilla del widget (si no existe):
+mkdir -p cursos/templates/cursos/widgets
+# Crea el archivo cursos/widgets.py con este contenido:
+#   from django.contrib.admin.widgets import AdminFileWidget
+#
+#
+#   class ArchivoPrivado(AdminFileWidget):
+#       """El campo de archivo del panel, pero sin el enlace «Actualmente»: un archivo privado no se abre por su dirección."""
+#
+#       template_name = "cursos/widgets/archivo_privado.html"
+# Crea el archivo cursos/templates/cursos/widgets/archivo_privado.html con este contenido:
+#   {% comment %}Igual que el campo de archivo del panel, pero sin enlace: la guía es privada y en /media/ no hay nada que abrir (la descarga protegida llega en el video 34).{% endcomment %}
+#   {% if widget.is_initial %}<p class="file-upload">{{ widget.initial_text }}: <strong>{{ widget.value }}</strong> <small>(privado)</small>{% if not widget.required %}
+#   <span class="clearable-file-input">
+#   <input type="checkbox" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}"{% if widget.attrs.disabled %} disabled{% endif %}{% if widget.attrs.checked %} checked{% endif %}>
+#   <label for="{{ widget.checkbox_id }}">{{ widget.clear_checkbox_label }}</label></span>{% endif %}<br>
+#   {{ widget.input_text }}:{% endif %}
+#   <input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>{% if widget.is_initial %}</p>{% endif %}
+# Crea el archivo cursos/admin.py con este contenido (es el mismo de antes; cambian las tres primeras lineas y la clase LeccionInline):
+#   from django.contrib import admin
+#   from django.db import models
+#
+#   from .models import Curso, Leccion, Modulo
+#   from .widgets import ArchivoPrivado
+#
+#
+#   class ModuloInline(admin.TabularInline):
+#       model = Modulo
+#       extra = 1
+#       show_change_link = True  # el enlace «Cambiar» lleva a la ficha del módulo, donde se agregan sus lecciones
+#
+#
+#   class LeccionInline(admin.StackedInline):
+#       model = Leccion
+#       extra = 1
+#       formfield_overrides = {models.FileField: {"widget": ArchivoPrivado}}  # las guías son privadas: sin enlace hacia /media/
+#
+#
+#   @admin.register(Curso)
+#   class CursoAdmin(admin.ModelAdmin):
+#       list_display = ("titulo", "precio", "publicado", "actualizado")
+#       list_filter = ("publicado",)
+#       search_fields = ("titulo", "resumen")
+#       prepopulated_fields = {"slug": ("titulo",)}  # el panel escribe la dirección corta mientras escribes el título
+#       inlines = [ModuloInline]
+#
+#
+#   @admin.register(Modulo)
+#   class ModuloAdmin(admin.ModelAdmin):
+#       list_display = ("titulo", "curso", "orden")
+#       list_filter = ("curso",)
+#       search_fields = ("titulo",)
+#       inlines = [LeccionInline]
+python manage.py check
+# Deberias ver: System check identified no issues (0 silenced).
+
+==================================================
+5. QUINTO PASO: LAS PRUEBAS
+==================================================
+# CONCEPTO: cada prueba prepara, actua y comprueba UNA sola cosa, y su nombre dice que pasa. Las pruebas de archivos usan una carpeta temporal en lugar de media/: asi nunca ensucian tu carpeta de verdad. Eso lo hace una "fixture automatica" (autouse), que corre sola antes de cada prueba.
+# Agrega AL FINAL de conftest.py este bloque (deja DOS lineas en blanco antes):
+#   @pytest.fixture(autouse=True)
+#   def archivos_en_carpeta_temporal(settings, tmp_path):
+#       """Los archivos que suben las pruebas van a una carpeta temporal: nunca ensucian la carpeta media/ de verdad."""
+#       settings.MEDIA_ROOT = tmp_path / "media"
+# Crea el archivo tests/test_archivos.py con este contenido:
+#   import importlib
+#   import io
+#   import zipfile
+#
+#   import pytest
+#   from django.conf import settings as ajustes
+#   from django.core.exceptions import ValidationError
+#   from django.core.files.uploadedfile import SimpleUploadedFile
+#   from django.urls import clear_url_caches
+#
+#   from cursos import archivos
+#   from cursos.models import Leccion
+#
+#   PDF = b"%PDF-1.4\n1 0 obj\n<< >>\nendobj\ntrailer\n<< >>\n%%EOF\n"
+#
+#
+#   def hacer_epub(con_mimetype=True):
+#       """Un EPUB mínimo en memoria: un ZIP cuyo archivo «mimetype» dice application/epub+zip."""
+#       memoria = io.BytesIO()
+#       with zipfile.ZipFile(memoria, "w") as zip_epub:
+#           if con_mimetype:
+#               zip_epub.writestr("mimetype", "application/epub+zip", compress_type=zipfile.ZIP_STORED)
+#           zip_epub.writestr("capitulo.xhtml", "<html><body>Hola</body></html>")
+#       return memoria.getvalue()
+#
+#
+#   def subir(nombre, contenido):
+#       return SimpleUploadedFile(nombre, contenido)
+#
+#
+#   # --- el nombre con que se guarda ---
+#
+#
+#   def test_la_ruta_usa_el_curso_y_el_titulo_no_el_nombre_que_trae_el_navegador(leccion):
+#       ruta = archivos.ruta_guia(leccion, "mi tarea final (3).PDF")
+#       assert ruta.startswith("guias/python-desde-cero/bienvenida-")
+#       assert ruta.endswith(".pdf")
+#       assert "tarea" not in ruta
+#
+#
+#   def test_un_nombre_con_rutas_raras_no_sale_de_la_carpeta_de_guias(leccion):
+#       ruta = archivos.ruta_guia(leccion, "../../../etc/passwd.pdf")
+#       assert ".." not in ruta
+#       assert ruta.startswith("guias/python-desde-cero/")
+#
+#
+#   def test_una_extension_que_no_es_pdf_ni_epub_no_se_conserva(leccion):
+#       assert "." not in archivos.ruta_guia(leccion, "programa.exe").rsplit("/", 1)[1]
+#
+#
+#   def test_dos_guias_con_el_mismo_nombre_no_se_pisan(leccion):
+#       assert archivos.ruta_guia(leccion, "a.pdf") != archivos.ruta_guia(leccion, "a.pdf")
+#
+#
+#   # --- la revisión del contenido ---
+#
+#
+#   def test_un_pdf_de_verdad_pasa_la_revision():
+#       archivos.validar_pdf(subir("guia.pdf", PDF))
+#
+#
+#   def test_un_archivo_con_nombre_pdf_pero_otro_contenido_no_pasa():
+#       with pytest.raises(ValidationError) as error:
+#           archivos.validar_pdf(subir("guia.pdf", b"MZ\x90\x00 esto es un programa"))
+#       assert error.value.code == "no_es_pdf"
+#
+#
+#   def test_un_epub_de_verdad_pasa_la_revision():
+#       archivos.validar_epub(subir("guia.epub", hacer_epub()))
+#
+#
+#   def test_un_zip_sin_mimetype_no_es_un_epub():
+#       with pytest.raises(ValidationError) as error:
+#           archivos.validar_epub(subir("guia.epub", hacer_epub(con_mimetype=False)))
+#       assert error.value.code == "no_es_epub"
+#
+#
+#   def test_un_texto_con_nombre_epub_no_es_un_epub():
+#       with pytest.raises(ValidationError):
+#           archivos.validar_epub(subir("guia.epub", b"hola, no soy un zip"))
+#
+#
+#   def test_la_revision_deja_el_archivo_listo_para_guardarse():
+#       archivo = subir("guia.epub", hacer_epub())
+#       archivos.validar_epub(archivo)
+#       assert archivo.tell() == 0
+#
+#
+#   def test_un_archivo_mas_grande_que_el_maximo_no_pasa(monkeypatch):
+#       monkeypatch.setattr(archivos, "TAMANO_MAXIMO", 10)
+#       with pytest.raises(ValidationError) as error:
+#           archivos.validar_tamano(subir("guia.pdf", PDF))
+#       assert error.value.code == "muy_grande"
+#
+#
+#   def test_el_maximo_es_el_mismo_que_pone_nginx_en_el_servidor():
+#       assert archivos.TAMANO_MAXIMO_MB == 20
+#
+#
+#   # --- guardar de verdad (modelo y carpeta) ---
+#
+#
+#   def test_la_guia_se_guarda_en_media_y_la_leccion_recuerda_su_ruta(leccion, settings):
+#       leccion.guia_pdf = subir("guia.pdf", PDF)
+#       leccion.full_clean()
+#       leccion.save()
+#       leccion.refresh_from_db()
+#       assert leccion.guia_pdf.name.startswith("guias/python-desde-cero/bienvenida-")
+#       assert (settings.MEDIA_ROOT / leccion.guia_pdf.name).read_bytes() == PDF
+#
+#
+#   def test_el_modelo_rechaza_un_pdf_falso(leccion):
+#       leccion.guia_pdf = subir("guia.pdf", b"no soy un pdf")
+#       with pytest.raises(ValidationError) as error:
+#           leccion.full_clean()
+#       assert "guia_pdf" in error.value.message_dict
+#
+#
+#   def test_el_modelo_rechaza_una_extension_equivocada(leccion):
+#       leccion.guia_pdf = subir("guia.epub", PDF)
+#       with pytest.raises(ValidationError) as error:
+#           leccion.full_clean()
+#       assert "guia_pdf" in error.value.message_dict
+#
+#
+#   def test_una_guia_ya_guardada_no_se_vuelve_a_revisar_al_validar(leccion, settings):
+#       leccion.guia_pdf = subir("guia.pdf", PDF)
+#       leccion.save()
+#       (settings.MEDIA_ROOT / leccion.guia_pdf.name).unlink()  # el archivo desapareció del disco
+#       leccion.refresh_from_db()
+#       leccion.full_clean()  # no debe fallar: no hay nada nuevo que revisar
+#
+#
+#   def test_una_leccion_sin_guias_sigue_siendo_valida(leccion):
+#       leccion.full_clean()
+#       assert not leccion.guia_pdf
+#       assert not leccion.guia_epub
+#
+#
+#   # --- los archivos son privados ---
+#
+#
+#   def test_un_archivo_guardado_no_se_puede_pedir_por_media(leccion, client):
+#       leccion.guia_pdf = subir("guia.pdf", PDF)
+#       leccion.save()
+#       assert client.get(ajustes.MEDIA_URL + leccion.guia_pdf.name).status_code == 404
+#
+#
+#   def test_ni_con_debug_encendido_se_publica_la_carpeta_de_archivos(leccion, client, settings):
+#       """Con DEBUG encendido es donde alguien pondría la ruta de /media/ del libro; aquí se vuelve a cargar config/urls.py así."""
+#       import config.urls
+#
+#       leccion.guia_pdf = subir("guia.pdf", PDF)
+#       leccion.save()
+#       settings.DEBUG = True
+#       importlib.reload(config.urls)
+#       clear_url_caches()
+#       try:
+#           assert client.get(ajustes.MEDIA_URL + leccion.guia_pdf.name).status_code == 404
+#       finally:
+#           settings.DEBUG = False
+#           importlib.reload(config.urls)
+#           clear_url_caches()
+#
+#
+#   def test_la_carpeta_de_archivos_no_es_la_de_los_estaticos(settings):
+#       assert settings.MEDIA_ROOT != settings.STATIC_ROOT
+#       assert settings.MEDIA_URL != settings.STATIC_URL
+#       assert settings.MEDIA_URL.endswith("/")
+#
+#
+#   # --- desde el panel ---
+#
+#
+#   @pytest.mark.panel
+#   class TestSubirDesdeElPanel:
+#       def datos(self, leccion, **archivos_subidos):
+#           """Lo mismo que el navegador envía al guardar el módulo: sus campos y los de su lección."""
+#           modulo = leccion.modulo
+#           datos = {
+#               "curso": modulo.curso_id, "titulo": modulo.titulo, "orden": modulo.orden,
+#               "lecciones-TOTAL_FORMS": 1, "lecciones-INITIAL_FORMS": 1, "lecciones-MIN_NUM_FORMS": 0, "lecciones-MAX_NUM_FORMS": 1000,
+#               "lecciones-0-id": leccion.pk, "lecciones-0-modulo": modulo.pk,
+#               "lecciones-0-titulo": leccion.titulo, "lecciones-0-orden": leccion.orden, "lecciones-0-minutos": leccion.minutos,
+#           }
+#           datos.update({f"lecciones-0-{campo}": archivo for campo, archivo in archivos_subidos.items()})
+#           return datos
+#
+#       def url(self, leccion):
+#           return f"/admin/cursos/modulo/{leccion.modulo_id}/change/"
+#
+#       def test_la_ficha_ofrece_subir_la_guia(self, admin_client, leccion):
+#           html = admin_client.get(self.url(leccion)).content.decode()
+#           assert 'enctype="multipart/form-data"' in html
+#           assert 'type="file"' in html
+#           assert "Guía en PDF" in html
+#           assert "Guía en EPUB" in html
+#
+#       def test_el_dueno_sube_un_pdf_y_un_epub(self, admin_client, leccion, settings):
+#           datos = self.datos(leccion, guia_pdf=subir("guia.pdf", PDF), guia_epub=subir("guia.epub", hacer_epub()))
+#           respuesta = admin_client.post(self.url(leccion), datos)
+#           assert respuesta.status_code == 302
+#           leccion.refresh_from_db()
+#           assert (settings.MEDIA_ROOT / leccion.guia_pdf.name).read_bytes() == PDF
+#           assert (settings.MEDIA_ROOT / leccion.guia_epub.name).exists()
+#
+#       def test_un_pdf_falso_se_rechaza_con_un_aviso_y_no_se_guarda(self, admin_client, leccion, settings):
+#           respuesta = admin_client.post(self.url(leccion), self.datos(leccion, guia_pdf=subir("guia.pdf", b"no soy un pdf")))
+#           assert respuesta.status_code == 200
+#           assert "no es un PDF" in respuesta.content.decode()
+#           leccion.refresh_from_db()
+#           assert not leccion.guia_pdf
+#           assert not (settings.MEDIA_ROOT / "guias").exists()
+#
+#       def test_guardar_el_modulo_sin_tocar_la_guia_no_la_cambia(self, admin_client, leccion):
+#           admin_client.post(self.url(leccion), self.datos(leccion, guia_pdf=subir("guia.pdf", PDF)))
+#           leccion.refresh_from_db()
+#           nombre = leccion.guia_pdf.name
+#           respuesta = admin_client.post(self.url(leccion), self.datos(leccion))
+#           assert respuesta.status_code == 302
+#           leccion.refresh_from_db()
+#           assert leccion.guia_pdf.name == nombre
+#           assert Leccion.objects.count() == 1
+#
+#       def test_el_panel_muestra_el_nombre_de_la_guia_guardada_pero_sin_enlace_a_media(self, admin_client, leccion):
+#           admin_client.post(self.url(leccion), self.datos(leccion, guia_pdf=subir("guia.pdf", PDF)))
+#           leccion.refresh_from_db()
+#           html = admin_client.get(self.url(leccion)).content.decode()
+#           assert leccion.guia_pdf.name in html
+#           assert f'href="{ajustes.MEDIA_URL}' not in html
+#           assert "(privado)" in html
+python -m pytest tests/test_archivos.py -q
+# Deberias ver: 25 passed
+./verificar.sh
+# Deberias ver al final: 192 passed y TODO EN ORDEN (167 de antes + 25 nuevas).
+
+==================================================
+6. SEXTO PASO: PRUEBALO DE VERDAD, EN EL PANEL
+==================================================
+# CONCEPTO: las pruebas automaticas no reemplazan tus ojos. Vas a subir una guia como lo hara el dueno.
+# Prepara los datos y arranca el servidor (si ya tienes un usuario dueno, omite el createsuperuser):
+python manage.py loaddata curso_demo
+python manage.py createsuperuser
+python manage.py runserver
+# Abre http://127.0.0.1:8000/admin/ , entra, ve a Cursos > Modulos, abre el modulo del curso de prueba y baja a «Lecciones».
+# Veras en cada leccion dos campos nuevos: «Guia en PDF» y «Guia en EPUB», con el aviso «Maximo 20 MB. Es privada...».
+# Prueba 1: sube un PDF verdadero (cualquiera que tengas, por ejemplo la guia en PDF de un video del curso) y pulsa «Guardar y continuar editando». Veras «Actualmente: guias/...pdf (privado)», SIN enlace.
+# Prueba 2: sube un archivo falso. En otra terminal crea uno: printf 'esto no es un pdf' > falso.pdf   y subelo como guia en PDF. El panel debe rechazarlo con «Este archivo no es un PDF...».
+# Prueba 3: un archivo ENORME. En otra terminal crea uno de 21 MB que empieza como un PDF: python3 -c "open('enorme.pdf','wb').write(b'%PDF-1.4\n'+b'0'*(21*1024*1024))"   y subelo. El panel debe decir: «El archivo pesa demasiado: el maximo son 20 MB.»
+# Prueba 4: un PDF en el campo de EPUB (sube una guia en PDF verdadera en «Guia en EPUB»). El panel da DOS avisos: la extension «pdf» no esta permitida y «Este archivo no es un EPUB...».
+# Prueba 5: sube un EPUB verdadero en «Guia en EPUB» y mira que el nombre salga con (privado). Guarda otra vez, sin tocar las guias: no cambian.
+# Prueba 6: mira que se guardo en disco y con que nombre (el nombre lo puso el sitio, no tu):
+ls -R media
+# Deberias ver: media/guias/curso-de-prueba con tus archivos, por ejemplo bienvenida-ac455674.pdf y bienvenida-d8e14efa.epub (los codigos al azar seran otros).
+# Prueba 7: pide el archivo por la direccion publica. Cambia el nombre por el que viste en el paso anterior:
+# curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/media/guias/curso-de-prueba/<nombre-que-viste>.pdf
+# Deberias ver: 404 (no esta publicado, como debe ser).
+# Deten el servidor con Control + C.
+
+==================================================
+7. SEPTIMO PASO: DEJALO POR ESCRITO Y GUARDA CON GIT
+==================================================
+# CONCEPTO: lo que decidiste hoy (que los archivos son privados, que se revisan, que el video NO se sube) se escribe en el proyecto, igual que hiciste con los videos: en un documento (docs/ARCHIVOS.md) y en CLAUDE.md, la memoria que Claude lee cada vez.
+# Crea el archivo docs/ARCHIVOS.md con este contenido:
+#   # Los archivos que sube el dueño (video 33)
+#
+#   **Qué se sube:** la guía de cada lección, en PDF y en EPUB, desde el panel (módulo → lección → «Guía en PDF» y «Guía en EPUB»).
+#   **Qué NO se sube:** el video. Un video pesa cientos de MB (el del video 31 pesa 310 MB), nginx deja pasar 20 MB por subida y la decisión del video 32 es que el video vive en YouTube (cursos gratis) o en un servicio de video (cursos de pago).
+#
+#   ## Dónde viven
+#   - En `MEDIA_ROOT` (`media/` en tu computadora; `/srv/cursosia/media` en el servidor, lo fija `ajustes_servidor.py`). `media/` está en `.gitignore`: los archivos del dueño nunca van a Git.
+#   - Con la forma `guias/<dirección corta del curso>/<título de la lección>-<código de 8 letras>.<pdf|epub>`. El nombre que trae el navegador no se usa (`cursos/archivos.py: ruta_guia`).
+#
+#   ## Son privados
+#   - **No hay ninguna ruta pública hacia `media/`:** ni con `DEBUG` encendido (el libro L6 cap. 8 propone `static(settings.MEDIA_URL, ...)` solo para desarrollo; aquí NO se agrega) ni en el servidor (nginx no publica `/media/`).
+#   - Dos pruebas lo vigilan (`tests/test_archivos.py`). Si alguna vez falla, alguien publicó la carpeta.
+#   - La descarga con permiso (solo quien tenga acceso a la lección) llega en el video 34.
+#
+#   ## Qué se revisa antes de guardar (`cursos/archivos.py`)
+#   1. La extensión (`FileExtensionValidator`): `.pdf` o `.epub`.
+#   2. El tamaño: máximo 20 MB.
+#   3. El contenido: un PDF empieza con `%PDF-`; un EPUB es un ZIP con un archivo `mimetype` que dice `application/epub+zip`.
+#
+#   La documentación de Django avisa: «No bulletproof technical solution exists at the framework level to safely validate all user uploaded file content.» Estas tres revisiones atajan los errores y los engaños simples, no a un atacante decidido. Por eso solo el dueño sube archivos y por eso son privados.
+#
+#   ## Lo que no se probó o no se hizo
+#   - **Un archivo no se borra del disco** cuando se borra la lección o se cambia por otro: Django guarda la ruta, no administra el archivo. Quedan sobrando hasta que se limpien a mano (la copia de los archivos subidos es el video 54).
+#   - La subida real con **nginx** (el límite de 20 MB) se leyó en `sitio.sh`, pero no se probó subiendo un archivo de 20 MB al servidor.
+#   - La documentación de Django 6.0 ya no tiene `DEFAULT_FILE_STORAGE`, que el libro L6 todavía usa; aquí se usa `STORAGES` (video 20).
+# Cambia en CLAUDE.md [estructura]: en la linea de "Estructura", justo despues de  (cuánto cuesta alojar los videos en cada opción),  agrega un espacio y este texto:
+#   `archivos.py` (dónde se guardan y cómo se revisan las guías en PDF y EPUB que el dueño sube; viven en `media/`, que es privada: ver `docs/ARCHIVOS.md`) y `widgets.py` (el campo de archivo del panel, sin enlace),
+# Cambia en CLAUDE.md [estado]: en la seccion "## Estado", agrega ARRIBA de todo esta linea nueva:
+#   - Video 33: guardar archivos: las lecciones tienen `guia_pdf` y `guia_epub` (migración `0002`), que el dueño sube desde el panel; se guardan en `MEDIA_ROOT` (`media/`) con un nombre generado y se revisan (extensión, 20 MB, contenido); son privadas: ninguna ruta pública hacia `media/` (dos pruebas lo vigilan); el video no se sube (decisión del video 32). `docs/ARCHIVOS.md`. Sigue la descarga protegida (video 34).
+git status --short
+# Deberias ver los archivos nuevos y los cambiados; la carpeta media/ NO aparece (esta ignorada).
+git add -A
+git commit -m "Video 33: guardar archivos (guias en PDF y EPUB subidas desde el panel, privadas y revisadas)"
+git tag video-33
+
+==================================================
+SI ALGO SALE MAL
+==================================================
+# 1) ImproperlyConfigured o "MEDIA_ROOT": revisa que el bloque este AL FINAL de settings.py y que no tenga errores de escritura.
+# 2) «Este archivo no es un PDF» con un PDF de verdad: revisa que el archivo empiece con %PDF- (head -c 5 archivo.pdf). Algunos programas guardan un PDF con basura antes del encabezado; vuelve a exportarlo.
+# 3) «El archivo pesa demasiado»: el maximo es 20 MB (TAMANO_MAXIMO_MB en cursos/archivos.py). Reduce el PDF o cambia el numero Y el de nginx del servidor (client_max_body_size).
+# 4) El panel no ofrece subir archivos: el formulario debe tener enctype="multipart/form-data" (el panel lo agrega solo); si hiciste una pagina propia, agregalo.
+# 5) django.db.utils.ProgrammingError: column ... guia_pdf does not exist: falta aplicar la migracion (python manage.py migrate).
+# 6) Quedaron archivos sueltos en media/: Django NO borra el archivo cuando borras la leccion o lo cambias. Se limpian a mano (la copia de los archivos subidos es el video 54).
+# Si no se arregla, copia el mensaje exacto en los comentarios (sin contrasenas ni datos personales).

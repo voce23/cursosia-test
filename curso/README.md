@@ -45,6 +45,7 @@ Los videos 1 a 11 son de preparación y conceptos (qué es Claude Code, instalac
 | 30 | El catálogo de cursos | [guía](guias/30.md) | [comandos](comandos/30.txt) | — | `video-30` |
 | 31 | La página de una lección (video y contenido escrito) | [guía](guias/31.md) | [comandos](comandos/31.txt) | — | `video-31` |
 | 32 | Dónde guardar los videos (YouTube, tu servidor o un servicio de video) | [guía](guias/32.md) | [comandos](comandos/32.txt) | — | `video-32` |
+| 33 | Guardar archivos (la guía en PDF y EPUB, subida desde el panel) | [guía](guias/33.md) | [comandos](comandos/33.txt) | — | `video-33` |
 
 ## Cómo seguirlo
 1. Mira el video, y abre su guía y su archivo de comandos.
