@@ -1,5 +1,6 @@
 """Datos de prueba compartidos: pytest encuentra este archivo solo y ofrece estas fixtures a todos los archivos de tests/."""
 import pytest
+from django.contrib.auth import get_user_model
 
 from cursos.models import Curso, Leccion, Modulo
 
@@ -36,6 +37,19 @@ def curso_publicado(curso_con_modulos):
     curso_con_modulos.publicado = True
     curso_con_modulos.save()
     return curso_con_modulos
+
+
+@pytest.fixture
+def alumno(db):
+    """Una persona con cuenta, sin permisos especiales."""
+    return get_user_model().objects.create_user(username="ana", password="clave-de-prueba-123")
+
+
+@pytest.fixture
+def alumno_en_sesion(client, alumno):
+    """El cliente de pruebas con `alumno` ya dentro (como si hubiera iniciado sesión)."""
+    client.force_login(alumno)
+    return client
 
 
 @pytest.fixture(autouse=True)

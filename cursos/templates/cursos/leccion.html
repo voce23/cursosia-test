@@ -30,6 +30,20 @@
     {{ leccion.contenido|linebreaks }}
   {% endif %}
 
+  {% if leccion.guia_pdf or leccion.guia_epub %}
+    <section class="guias">
+      <h2>Guía de la lección</h2>
+      {% if user.is_authenticated %}
+        <p>
+          {% if leccion.guia_pdf %}<a class="boton" href="{% url 'cursos:guia' curso.slug leccion.pk 'pdf' %}">Descargar la guía (PDF)</a>{% endif %}
+          {% if leccion.guia_epub %}<a class="boton" href="{% url 'cursos:guia' curso.slug leccion.pk 'epub' %}">Descargar la guía (EPUB)</a>{% endif %}
+        </p>
+      {% else %}
+        <p class="sin-video">Para descargar la guía, <a href="{% url 'cuentas:entrar' %}?next={{ request.path|urlencode }}">inicia sesión</a>.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
   <nav class="paso-a-paso">
     {% if anterior %}<a href="{{ anterior.get_absolute_url }}">← {{ anterior.titulo }}</a>{% else %}<span></span>{% endif %}
     {% if siguiente %}<a href="{{ siguiente.get_absolute_url }}">{{ siguiente.titulo }} →</a>{% else %}<span></span>{% endif %}

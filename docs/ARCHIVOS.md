@@ -10,7 +10,14 @@
 ## Son privados
 - **No hay ninguna ruta pública hacia `media/`:** ni con `DEBUG` encendido (el libro L6 cap. 8 propone `static(settings.MEDIA_URL, ...)` solo para desarrollo; aquí NO se agrega) ni en el servidor (nginx no publica `/media/`).
 - Dos pruebas lo vigilan (`tests/test_archivos.py`). Si alguna vez falla, alguien publicó la carpeta.
-- La descarga con permiso (solo quien tenga acceso a la lección) llega en el video 34.
+- La única puerta hacia estos archivos es la descarga con permiso (siguiente sección).
+
+## Cómo se descargan (etapa 34)
+- Dos direcciones por lección: `/cursos/<curso>/leccion/<n>/guia/pdf/` y `.../guia/epub/` (`cursos/views.py: descargar_guia`).
+- **Hoy puede descargar cualquiera con sesión iniciada.** Un anónimo va a `/entrar/?next=…` y, al entrar, vuelve a donde estaba. Cuando lleguen la inscripción y el pago (etapas 39–40), se endurece: inscrito en el curso, o con el pago aprobado si el curso es de pago.
+- 404 si el formato no existe, el curso es borrador, la lección es de otro curso, la lección no tiene ese archivo o el archivo ya no está en el disco. Nunca se arma una ruta con lo que llega en la dirección: el archivo se abre por el campo de la lección.
+- Sale con `FileResponse` (por trozos): `Content-Disposition: attachment` con un nombre limpio (`guia-<título>.pdf`), el tipo correcto, `Cache-Control: private` y `X-Content-Type-Options: nosniff` (lo pone Django).
+- En la página de la lección: botones «Descargar la guía» solo de los formatos que existen; al anónimo se le invita a iniciar sesión.
 
 ## Qué se revisa antes de guardar (`cursos/archivos.py`)
 1. La extensión (`FileExtensionValidator`): `.pdf` o `.epub`.
