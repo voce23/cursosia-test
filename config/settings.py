@@ -133,3 +133,9 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+# Los estáticos se publican con huella en el nombre: una copia vieja en el navegador ya no se queda pegada (ver config/almacenamiento.py).
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'config.almacenamiento.EstaticosConHuella'},
+}
