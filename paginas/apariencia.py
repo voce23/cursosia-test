@@ -72,6 +72,54 @@ def validar_logo(archivo):
         raise ValidationError(f"El logo mide {ancho} × {alto} píxeles: el máximo es {LOGO_LADO_MAXIMO} × {LOGO_LADO_MAXIMO}.", code="muy_grande")
 
 
+def revisar_imagen(archivo, *, que, formatos, lado_maximo):
+    """Revisa que `archivo` sea una imagen de verdad de uno de los `formatos` ({extensión: formato}) y que no pase de `lado_maximo` píxeles.
+
+    La extensión y el contenido deben coincidir: un .png que por dentro es otra cosa se rechaza. Devuelve el formato que tiene por dentro.
+    `que` es cómo se llama en los avisos («El QR», «El comprobante»). No mira el peso: cada archivo tiene su límite.
+    """
+    esperado = formatos.get(extension_de(archivo.name))
+    if esperado is None:
+        raise ValidationError(f"{que} debe ser PNG, JPG o WebP.", code="formato")
+    archivo.seek(0)
+    try:
+        with Image.open(archivo) as imagen:
+            formato, (ancho, alto) = imagen.format, imagen.size
+            imagen.verify()  # lee la imagen por dentro: un archivo roto o disfrazado falla aquí
+    except Exception:  # Pillow tiene muchas formas de quejarse: cualquiera significa «esto no es una imagen»
+        raise ValidationError("Este archivo no es una imagen válida.", code="no_es_imagen")
+    finally:
+        archivo.seek(0)
+    if formato != esperado:
+        raise ValidationError(f"La extensión dice {esperado} pero por dentro es {formato}. Exporta la imagen de nuevo.", code="no_coincide")
+    if ancho > lado_maximo or alto > lado_maximo:
+        raise ValidationError(f"{que} mide {ancho} × {alto} píxeles: el máximo es {lado_maximo} × {lado_maximo}.", code="muy_grande")
+    return formato
+
+
+# --- el QR de cobro (etapa 45) ---
+
+QR_MAXIMO_MB = 2
+QR_LADO_MAXIMO = 3000
+
+
+def ruta_qr(ajustes, nombre_original):
+    """Dónde se guarda el QR de cobro: sitio/qr-pago-<código>.<extensión>. Igual que el logo, el nombre del navegador NO se usa."""
+    extension = extension_de(nombre_original)
+    if extension not in FORMATOS_DE_LOGO:
+        extension = ""
+    return f"sitio/qr-pago-{uuid.uuid4().hex[:8]}{extension}"
+
+
+def validar_qr(archivo):
+    """PNG, JPG o WebP de verdad, de hasta 2 MB y 3000 × 3000 píxeles. Se ve solo desde el pedido de cada alumno, nunca por /media/."""
+    if getattr(archivo, "_committed", False):  # ya guardado: se revisó al subirlo
+        return
+    if archivo.size > QR_MAXIMO_MB * 1024 * 1024:
+        raise ValidationError(f"El QR pesa demasiado: el máximo son {QR_MAXIMO_MB} MB.", code="muy_grande")
+    revisar_imagen(archivo, que="El QR", formatos=FORMATOS_DE_LOGO, lado_maximo=QR_LADO_MAXIMO)
+
+
 def reducir_logo(datos, extension):
     """El logo achicado al tamaño en que se ve, como bytes; None si ya es así de chico (entonces se sirve tal cual).
 

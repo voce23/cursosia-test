@@ -12,7 +12,7 @@
           <h2><a href="{{ curso.get_absolute_url }}">{{ curso.titulo }}</a></h2>
           <p>{{ curso.resumen }}</p>
           <p class="datos">
-            <span class="etiqueta{% if curso.es_gratis %} gratis{% endif %}">{% if curso.es_gratis %}Gratis{% else %}Precio: {{ curso.precio }}{% endif %}</span>
+            <span class="etiqueta{% if curso.es_gratis %} gratis{% endif %}">{% if curso.es_gratis %}Gratis{% else %}Precio: {{ curso.precio }} {{ ajustes.moneda }}{% endif %}</span>
             <span>{{ curso.total_modulos }} módulo{{ curso.total_modulos|pluralize }}</span>
           </p>
         </article>

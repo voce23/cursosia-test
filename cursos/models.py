@@ -1,9 +1,11 @@
 from django.conf import settings
 from django.core.validators import FileExtensionValidator, MinValueValidator
 from django.db import models
+from django.db.models import Q
 from django.urls import reverse
 
 from .archivos import ruta_guia, validar_epub, validar_pdf, validar_tamano
+from .comprobantes import ruta_comprobante, validar_comprobante
 from .videos import id_de_youtube
 
 
@@ -65,6 +67,68 @@ class Inscripcion(models.Model):
 
     def __str__(self):
         return f"{self.alumno} en {self.curso}"
+
+
+class Pedido(models.Model):
+    """La compra de un curso de pago: el alumno paga por fuera (QR o transferencia), sube su comprobante y el dueño lo aprueba.
+
+    Aprobarlo crea la inscripción (origen «pago»). El monto y la moneda se copian al crear el pedido: si el precio del curso cambia
+    después, este pedido sigue valiendo lo que se le dijo a la persona.
+    """
+
+    ESTADOS = [
+        ("pendiente", "Esperando el comprobante"),
+        ("en_revision", "Comprobante en revisión"),
+        ("aprobado", "Aprobado"),
+        ("rechazado", "Rechazado"),
+    ]
+    ABIERTOS = ("pendiente", "en_revision", "rechazado")  # el alumno todavía puede (volver a) subir el comprobante
+
+    alumno = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name="alumno", related_name="pedidos", on_delete=models.PROTECT)
+    # PROTECT en los dos: un pedido es un registro de dinero; no se borra por borrar un curso o una persona (primero se resuelve el pedido)
+    curso = models.ForeignKey(Curso, verbose_name="curso", related_name="pedidos", on_delete=models.PROTECT)
+    monto = models.DecimalField("monto", max_digits=8, decimal_places=2)
+    moneda = models.CharField("moneda", max_length=8)
+    estado = models.CharField("estado", max_length=12, choices=ESTADOS, default="pendiente")
+    comprobante = models.FileField(
+        "comprobante", upload_to=ruta_comprobante, max_length=200, blank=True, validators=[validar_comprobante],
+        help_text="Foto o PDF, hasta 5 MB. Es privado: solo lo ven el alumno y el dueño.",
+    )
+    comprobante_subido = models.DateTimeField("comprobante subido el", null=True, blank=True)
+    motivo_rechazo = models.CharField("motivo del rechazo", max_length=300, blank=True, help_text="Lo lee el alumno: dile qué debe corregir.")
+    revisado = models.DateTimeField("revisado el", null=True, blank=True)
+    revisado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name="revisado por", null=True, blank=True, on_delete=models.SET_NULL, related_name="pedidos_revisados"
+    )
+    creado = models.DateTimeField("creado el", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-creado", "-id"]
+        verbose_name = "pedido"
+        verbose_name_plural = "pedidos"
+        constraints = [
+            # una persona no tiene dos pedidos sin resolver del mismo curso (un doble clic no duplica); los aprobados no cuentan
+            models.UniqueConstraint(
+                fields=["alumno", "curso"], condition=Q(estado__in=["pendiente", "en_revision", "rechazado"]), name="un_pedido_abierto_por_alumno_y_curso"
+            ),
+            models.CheckConstraint(condition=Q(monto__gt=0), name="el_monto_del_pedido_es_mayor_que_cero"),
+            models.CheckConstraint(condition=~Q(estado="en_revision", comprobante=""), name="en_revision_exige_comprobante"),
+        ]
+
+    def __str__(self):
+        return f"{self.referencia}: {self.alumno} → {self.curso}"
+
+    def get_absolute_url(self):
+        return reverse("cursos:pedido", args=[self.pk])
+
+    @property
+    def referencia(self):
+        """El código que el alumno escribe en el detalle de su pago, para que el dueño sepa de cuál pedido es."""
+        return f"PED-{self.pk:06d}"
+
+    @property
+    def esta_abierto(self):
+        return self.estado in self.ABIERTOS
 
 
 class LeccionCompletada(models.Model):

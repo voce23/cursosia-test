@@ -7,9 +7,11 @@ from django.http import Http404
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
+from django.utils.formats import localize
+from django.utils.html import format_html
 
 from .importar import MAXIMO_DE_LINEAS, analizar, importar
-from .models import Curso, Inscripcion, Leccion, LeccionCompletada, Modulo
+from .models import Curso, Inscripcion, Leccion, LeccionCompletada, Modulo, Pedido
 from .widgets import ArchivoPrivado
 
 
@@ -194,3 +196,47 @@ class InscripcionAdmin(admin.ModelAdmin):
     @admin.display(description="progreso")
     def progreso(self, inscripcion):
         return f"{inscripcion.lecciones_hechas} de {inscripcion.total_lecciones}"
+
+
+@admin.register(Pedido)
+class PedidoAdmin(admin.ModelAdmin):
+    """Las compras de cursos de pago. Solo el dueño (el grupo Instructor no tiene permisos sobre esto: es dinero de los alumnos).
+
+    Aquí se ve quién pidió qué, cuánto, y su comprobante. No se agregan pedidos a mano ni se editan sus datos: el alumno los crea
+    comprando, y el dinero no se escribe a mano (para dar acceso sin pago está «Inscripciones»).
+    """
+
+    list_display = ("referencia", "alumno", "curso", "monto_con_moneda", "estado", "comprobante_subido", "creado")
+    list_filter = ("estado", "curso")
+    search_fields = ("alumno__username", "alumno__email", "curso__titulo")
+    list_select_related = ("alumno", "curso")  # sin una consulta por fila para mostrar el nombre del alumno y del curso
+    date_hierarchy = "creado"
+    fields = (
+        "referencia", "alumno", "curso", "monto_con_moneda", "estado", "ver_comprobante", "comprobante_subido",
+        "motivo_rechazo", "revisado", "revisado_por", "creado",
+    )
+    readonly_fields = fields
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description="pedido")
+    def referencia(self, pedido):
+        return pedido.referencia
+
+    @admin.display(description="monto", ordering="monto")
+    def monto_con_moneda(self, pedido):
+        return f"{localize(pedido.monto)} {pedido.moneda}"  # con coma decimal, igual que lo ve el alumno
+
+    @admin.display(description="comprobante")
+    def ver_comprobante(self, pedido):
+        if not pedido.comprobante:
+            return "Todavía no subió comprobante."
+        # la dirección protegida (solo el dueño y el alumno); el archivo en media/ no se abre por su ruta
+        return format_html('<a href="{}" target="_blank" rel="noopener">Ver el comprobante</a>', reverse("cursos:pedido_comprobante", args=[pedido.pk]))

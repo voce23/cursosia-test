@@ -7,7 +7,7 @@ from paginas.models import AjustesSitio
 pytestmark = [pytest.mark.django_db, pytest.mark.panel]
 
 FICHA = "/admin/paginas/ajustessitio/1/change/"
-COLORES = {"color_marca": "#2a62ee", "color_fondo": "#f6f7fb"}  # el selector de color del navegador siempre los manda
+COLORES = {"color_marca": "#2a62ee", "color_fondo": "#f6f7fb", "moneda": "Bs"}  # el selector de color del navegador siempre los manda
 
 
 def test_sin_iniciar_sesion_el_panel_manda_al_acceso(client):

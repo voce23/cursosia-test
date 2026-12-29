@@ -258,7 +258,7 @@ def test_tener_un_logo_no_publica_el_resto_de_media(client):
 
 
 def datos(**cambios):
-    base = {"nombre_sitio": "Cursosia", "lema": "Lema", "texto_inicio": "Hola", "color_marca": apariencia.COLOR_MARCA_POR_DEFECTO, "color_fondo": "#f6f7fb"}
+    base = {"nombre_sitio": "Cursosia", "lema": "Lema", "texto_inicio": "Hola", "color_marca": apariencia.COLOR_MARCA_POR_DEFECTO, "color_fondo": "#f6f7fb", "moneda": "Bs"}
     base.update(cambios)
     return base
 

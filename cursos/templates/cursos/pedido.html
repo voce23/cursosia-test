@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block titulo %}Pedido {{ pedido.referencia }} · {{ nombre_sitio }}{% endblock %}
+
+{% block direccion_canonica %}{% endblock %}
+
+{% block contenido %}
+  <p><a href="{% url 'cuentas:mi_cuenta' %}">← Mi cuenta</a></p>
+  <h1>Tu pedido {{ pedido.referencia }}</h1>
+  <p class="lema">{{ curso.titulo }}</p>
+
+  <section class="pedido-resumen" aria-labelledby="estado-del-pedido">
+    <h2 id="estado-del-pedido">Cómo va</h2>
+    <p class="datos"><span class="etiqueta estado-{{ pedido.estado }}">{{ pedido.get_estado_display }}</span></p>
+    <p>Monto a pagar: <strong>{{ pedido.monto }} {{ pedido.moneda }}</strong></p>
+    <p>Código para el detalle o glosa del pago: <strong>{{ pedido.referencia }}</strong></p>
+    {% if pedido.estado == "pendiente" %}
+      <p>Paga y sube tu comprobante abajo. Todavía no tienes acceso al curso.</p>
+    {% elif pedido.estado == "en_revision" %}
+      <p>Recibimos tu comprobante y lo estamos revisando. Cuando lo aprobemos, quedas inscrito. Si te equivocaste de archivo, puedes subir otro.</p>
+    {% elif pedido.estado == "rechazado" %}
+      <p>No pudimos aprobar tu comprobante.{% if pedido.motivo_rechazo %} Motivo: <strong>{{ pedido.motivo_rechazo }}</strong>{% endif %}</p>
+      <p>Puedes subir otro comprobante abajo.</p>
+    {% elif pedido.estado == "aprobado" %}
+      <p>¡Tu pago fue aprobado! Ya estás inscrito.</p>
+      <p><a class="boton" href="{{ curso.get_absolute_url }}">Ir al curso</a></p>
+    {% endif %}
+    {% if pedido.comprobante %}
+      <p><a href="{% url 'cursos:pedido_comprobante' pedido.pk %}">Ver el comprobante que subiste</a></p>
+    {% endif %}
+  </section>
+
+  {% if pedido.esta_abierto %}
+    <section class="pedido-pago" aria-labelledby="como-pagar">
+      <h2 id="como-pagar">Cómo pagar</h2>
+      {% if ajustes.instrucciones_pago %}{{ ajustes.instrucciones_pago|linebreaks }}{% endif %}
+      {% if ajustes.qr_pago %}
+        <p><img class="pedido-qr" src="{% url 'cursos:pedido_qr' pedido.pk %}" alt="Código QR para pagar {{ pedido.monto }} {{ pedido.moneda }}" width="288" height="288"></p>
+      {% endif %}
+      {% if ajustes.datos_transferencia %}
+        <h3>Datos para la transferencia</h3>
+        {{ ajustes.datos_transferencia|linebreaks }}
+      {% endif %}
+      {% if not ajustes.qr_pago and not ajustes.datos_transferencia %}
+        <p class="sin-video">Todavía no están cargados los datos de pago. <a href="{% url 'paginas:contacto' %}">Escríbenos</a> y te los enviamos.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if puede_subir %}
+    <section class="pedido-subida" aria-labelledby="subir-comprobante">
+      <h2 id="subir-comprobante">{% if pedido.comprobante %}Subir otro comprobante{% else %}Sube tu comprobante{% endif %}</h2>
+      <p>Una foto (PNG, JPG o WebP) o un PDF, de hasta 5 MB. Solo lo vemos nosotros.</p>
+      <form method="post" action="{% url 'cursos:pedido_subir' pedido.pk %}" enctype="multipart/form-data" class="formulario" novalidate>
+        {% csrf_token %}
+        <div class="campo{% if formulario.errors %} con-error{% endif %}">
+          {{ formulario.comprobante.label_tag }}
+          {{ formulario.comprobante }}
+          {% for error in formulario.comprobante.errors %}<p class="error">{{ error }}</p>{% endfor %}
+        </div>
+        <button type="submit" class="boton">Enviar comprobante</button>
+      </form>
+    </section>
+  {% endif %}
+{% endblock %}

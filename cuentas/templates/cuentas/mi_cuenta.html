@@ -17,4 +17,13 @@
   {% empty %}
     <p>Todavía no estás inscrito en ningún curso. <a href="{% url 'cursos:catalogo' %}">Mira el catálogo</a>.</p>
   {% endfor %}
+
+  {% if mis_pedidos %}
+    <h2>Mis pedidos</h2>
+    <ul class="mis-pedidos">
+      {% for pedido in mis_pedidos %}
+        <li><a href="{{ pedido.get_absolute_url }}">{{ pedido.referencia }} · {{ pedido.curso.titulo }}</a> <span class="etiqueta estado-{{ pedido.estado }}">{{ pedido.get_estado_display }}</span></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
 {% endblock %}

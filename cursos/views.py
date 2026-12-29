@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 from paginas.seo import ajustes_de, datos_de_curso, sin_indexar
 
 from .acceso import es_de_la_casa, exigir_acceso, inscripcion_de
-from .models import Curso, Inscripcion, Leccion, LeccionCompletada
+from .models import Curso, Inscripcion, Leccion, LeccionCompletada, Pedido
 from .progreso import resumen
 
 
@@ -42,6 +42,8 @@ def detalle(request, slug):
     }
     if inscripcion:  # el dueño y el instructor miran sin inscripción: no tienen progreso que mostrar
         contexto["progreso"] = resumen(curso, hechas)
+    elif not curso.es_gratis and request.user.is_authenticated:  # un curso de pago sin acceso: ¿ya empezó a comprarlo?
+        contexto["pedido_abierto"] = Pedido.objects.filter(alumno=request.user, curso=curso, estado__in=Pedido.ABIERTOS).first()
     return render(request, "cursos/detalle.html", contexto)
 
 

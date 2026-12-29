@@ -5,7 +5,18 @@ from django.core.validators import RegexValidator
 from django.db import models
 from django.urls import reverse
 
-from .apariencia import COLOR_FONDO_POR_DEFECTO, COLOR_MARCA_POR_DEFECTO, ruta_logo, validar_color, validar_logo
+from .apariencia import COLOR_FONDO_POR_DEFECTO, COLOR_MARCA_POR_DEFECTO, ruta_logo, ruta_qr, validar_color, validar_logo, validar_qr
+
+
+AVISO_ANTERIOR = "Este curso es de pago. Para inscribirte, escríbenos desde la página de contacto y te decimos cómo pagar."  # el de las etapas 39 a 44
+AVISO_CURSO_DE_PAGO_POR_DEFECTO = (
+    "Este curso es de pago. Pulsa «Comprar», paga con el QR o por transferencia y sube tu comprobante: cuando lo revisemos, quedas inscrito."
+)
+INSTRUCCIONES_DE_PAGO_POR_DEFECTO = (
+    "1. Haz el pago por el monto exacto, con el QR o con una transferencia a los datos de abajo.\n"
+    "2. Escribe el código de tu pedido en el detalle o glosa del pago.\n"
+    "3. Sube aquí la foto o el PDF de tu comprobante. Lo revisamos y quedas inscrito."
+)
 
 
 class AjustesSitio(models.Model):
@@ -36,8 +47,20 @@ class AjustesSitio(models.Model):
 
     aviso_curso_de_pago = models.TextField(
         "aviso de los cursos de pago", blank=True,
-        default="Este curso es de pago. Para inscribirte, escríbenos desde la página de contacto y te decimos cómo pagar.",
+        default=AVISO_CURSO_DE_PAGO_POR_DEFECTO,
         help_text="Lo ve quien mira un curso de pago sin estar inscrito. Texto normal, sin formato.",
+    )
+    moneda = models.CharField("moneda", max_length=8, default="Bs", help_text="Sale junto al precio de los cursos. Por ejemplo: Bs o USD. No se convierte nada: es solo el nombre.")
+    qr_pago = models.ImageField(
+        "QR de cobro", upload_to=ruta_qr, max_length=100, blank=True, validators=[validar_qr],
+        help_text="PNG, JPG o WebP, hasta 2 MB. Lo ve cada alumno solo dentro de su pedido.",
+    )
+    datos_transferencia = models.TextField(
+        "datos para la transferencia", blank=True, help_text="Banco, número de cuenta, titular… Se muestran en el pedido, tal como los escribas aquí. Texto normal, sin formato."
+    )
+    instrucciones_pago = models.TextField(
+        "instrucciones de pago", blank=True, default=INSTRUCCIONES_DE_PAGO_POR_DEFECTO,
+        help_text="Qué debe hacer el alumno para pagar. Texto normal, sin formato.",
     )
 
     logo = models.ImageField(

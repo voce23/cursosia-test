@@ -197,3 +197,13 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
   .guias .boton { margin-right: 0; }
   .paso-a-paso { flex-direction: column; }
 }
+
+/* --- la compra de un curso de pago (etapa 45) --- */
+.pedido-resumen, .pedido-pago, .pedido-subida { margin: 1.5rem 0; padding: 1rem 1.25rem; background: #fff; border: 1px solid var(--color-borde); border-radius: 0.75rem; }
+.pedido-resumen h2, .pedido-pago h2, .pedido-subida h2 { margin-top: 0; font-size: 1.2rem; }
+.pedido-qr { display: block; max-width: min(18rem, 100%); height: auto; border: 1px solid var(--color-borde); border-radius: 0.5rem; }
+.estado-aprobado { background: #e3f4e6; color: #17581f; }
+.estado-rechazado { background: #fbe5e3; color: #8a1c14; }
+.estado-en_revision { background: #fff2cc; color: #664d03; }
+.mis-pedidos { padding-left: 1.25rem; }
+.mis-pedidos li { margin-bottom: 0.5rem; }

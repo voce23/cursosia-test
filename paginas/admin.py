@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from .apariencia import avisos_de_contraste
 from .models import AjustesSitio, ItemMenu, MensajeContacto, Pagina, PreguntaFrecuente, Testimonio
-from .widgets import LogoActual
+from .widgets import LogoActual, QrPrivado
 
 
 class AjustesSitioForm(forms.ModelForm):
@@ -15,6 +15,7 @@ class AjustesSitioForm(forms.ModelForm):
         fields = "__all__"
         widgets = {
             "logo": LogoActual,
+            "qr_pago": QrPrivado,
             # el selector de color del navegador: siempre entrega #rrggbb, que es lo único que el sitio acepta
             "color_marca": forms.TextInput(attrs={"type": "color"}),
             "color_fondo": forms.TextInput(attrs={"type": "color"}),
@@ -32,6 +33,7 @@ class AjustesSitioAdmin(admin.ModelAdmin):
         ("Página de inicio", {"fields": ("texto_inicio",)}),
         ("Buscadores y redes sociales", {"fields": ("descripcion_sitio",)}),
         ("Cursos de pago", {"fields": ("aviso_curso_de_pago",)}),
+        ("Cobro: QR y transferencia", {"fields": ("moneda", "instrucciones_pago", "qr_pago", "datos_transferencia")}),
         ("Apariencia", {"fields": ("logo", "nombre_junto_al_logo", "color_marca", "color_fondo")}),
         ("Contacto y redes (salen en el pie de página)", {"fields": ("correo_contacto", "whatsapp", "facebook", "instagram", "youtube")}),
     )

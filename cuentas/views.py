@@ -36,4 +36,5 @@ def mi_cuenta(request):
         .order_by("curso__titulo")
     )
     mis_cursos = [{"curso": i.curso, "total": i.total, "hechas": i.hechas, "porcentaje": round(100 * i.hechas / i.total) if i.total else 0} for i in inscripciones]
-    return render(request, "cuentas/mi_cuenta.html", {"mis_cursos": mis_cursos, "noindex": True})
+    mis_pedidos = request.user.pedidos.select_related("curso")  # los de pago: para volver a uno que dejó a medias (subir el comprobante, ver cómo va)
+    return render(request, "cuentas/mi_cuenta.html", {"mis_cursos": mis_cursos, "mis_pedidos": mis_pedidos, "noindex": True})

@@ -2,7 +2,7 @@
 import pytest
 from django.contrib.auth import get_user_model
 
-from cursos.models import Curso, Inscripcion, Leccion, Modulo
+from cursos.models import Curso, Inscripcion, Leccion, Modulo, Pedido
 
 
 @pytest.fixture
@@ -58,6 +58,47 @@ def inscrito_en_sesion(client, alumno, curso_publicado):
     Inscripcion.objects.create(alumno=alumno, curso=curso_publicado, origen="manual")
     client.force_login(alumno)
     return client
+
+
+@pytest.fixture
+def curso_de_pago(curso_publicado):
+    """El curso publicado, pero de pago (49)."""
+    curso_publicado.precio = 49
+    curso_publicado.save()
+    return curso_publicado
+
+
+@pytest.fixture
+def pedido(alumno, curso_de_pago):
+    """Un pedido recién creado (esperando el comprobante) de `alumno` por `curso_de_pago`."""
+    return Pedido.objects.create(alumno=alumno, curso=curso_de_pago, monto=curso_de_pago.precio, moneda="Bs")
+
+
+@pytest.fixture
+def subida_png():
+    """Devuelve una función que arma un archivo PNG de verdad, listo para subir (como lo manda el navegador)."""
+    import io
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from PIL import Image
+
+    def armar(nombre="comprobante.png", ancho=40, alto=30, formato="PNG"):
+        buffer = io.BytesIO()
+        Image.new("RGB", (ancho, alto), "#3366cc").save(buffer, format=formato)
+        return SimpleUploadedFile(nombre, buffer.getvalue())
+
+    return armar
+
+
+@pytest.fixture
+def subida_pdf():
+    """Devuelve una función que arma un PDF mínimo (empieza como un PDF; con eso basta para la revisión de contenido)."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    def armar(nombre="comprobante.pdf", relleno=0):
+        return SimpleUploadedFile(nombre, b"%PDF-1.4\n" + b"0" * relleno)
+
+    return armar
 
 
 @pytest.fixture

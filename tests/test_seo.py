@@ -374,7 +374,7 @@ def test_la_ficha_de_ajustes_ofrece_la_descripcion_del_sitio(admin_client):
 @pytest.mark.panel
 def test_la_descripcion_se_cambia_desde_el_panel_y_se_ve_en_el_sitio(admin_client, client):
     AjustesSitio.cargar()
-    datos = {"nombre_sitio": "Cursosia", "lema": "x", "texto_inicio": "y", "descripcion_sitio": "Escrita en el panel.", "color_marca": "#2a62ee", "color_fondo": "#f6f7fb"}
+    datos = {"nombre_sitio": "Cursosia", "lema": "x", "texto_inicio": "y", "descripcion_sitio": "Escrita en el panel.", "color_marca": "#2a62ee", "color_fondo": "#f6f7fb", "moneda": "Bs"}
     assert admin_client.post("/admin/paginas/ajustessitio/1/change/", datos).status_code == 302
     assert descripcion(client.get("/").content.decode()) == "Escrita en el panel."
 
@@ -382,7 +382,7 @@ def test_la_descripcion_se_cambia_desde_el_panel_y_se_ve_en_el_sitio(admin_clien
 @pytest.mark.panel
 def test_el_panel_rechaza_una_descripcion_de_mas_de_160_letras(admin_client):
     AjustesSitio.cargar()
-    datos = {"nombre_sitio": "Cursosia", "lema": "x", "texto_inicio": "y", "descripcion_sitio": "a" * 161, "color_marca": "#2a62ee", "color_fondo": "#f6f7fb"}
+    datos = {"nombre_sitio": "Cursosia", "lema": "x", "texto_inicio": "y", "descripcion_sitio": "a" * 161, "color_marca": "#2a62ee", "color_fondo": "#f6f7fb", "moneda": "Bs"}
     assert admin_client.post("/admin/paginas/ajustessitio/1/change/", datos).status_code == 200
     assert AjustesSitio.objects.get().descripcion_sitio == ""
 

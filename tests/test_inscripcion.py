@@ -15,7 +15,7 @@ from paginas.models import AjustesSitio
 pytestmark = pytest.mark.django_db
 
 Usuario = get_user_model()
-COLORES = {"color_marca": "#2a62ee", "color_fondo": "#f6f7fb"}
+COLORES = {"color_marca": "#2a62ee", "color_fondo": "#f6f7fb", "moneda": "Bs"}
 
 
 def primera_leccion(curso):
@@ -364,7 +364,7 @@ def test_el_instructor_del_curso_ve_que_no_necesita_inscribirse(client, instruct
 
 def test_un_curso_de_pago_muestra_el_aviso_y_ningun_boton_de_inscripcion(client, alumno, pago):
     html = pagina_del_curso(entrar_como(client, alumno), pago)
-    assert "Este curso es de pago. Para inscribirte, escríbenos" in html
+    assert "Este curso es de pago. Pulsa «Comprar»" in html
     assert reverse("paginas:contacto") in html
     assert "Inscribirme gratis" not in html
     assert f'href="{primera_leccion(pago).get_absolute_url()}"' not in html
@@ -407,8 +407,8 @@ def test_la_ficha_de_ajustes_ofrece_el_campo_del_aviso(admin_client):
     assert 'name="aviso_curso_de_pago"' in html
 
 
-def test_los_ajustes_nuevos_traen_un_aviso_por_defecto_que_dice_como_pedir_acceso(db):
-    assert "escríbenos desde la página de contacto" in AjustesSitio.cargar().aviso_curso_de_pago
+def test_los_ajustes_nuevos_traen_un_aviso_por_defecto_que_dice_como_comprar(db):
+    assert "Pulsa «Comprar»" in AjustesSitio.cargar().aviso_curso_de_pago
 
 
 def test_la_pagina_del_curso_gasta_las_mismas_consultas_con_una_leccion_que_con_muchas(client, alumno, curso_publicado):

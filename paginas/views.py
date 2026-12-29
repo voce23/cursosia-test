@@ -68,6 +68,8 @@ def robots(request):
         "Disallow: /salir/",
         "Disallow: /cursos/*/leccion/",
         "Disallow: /cursos/*/inscribirse/",
+        "Disallow: /cursos/*/comprar/",
+        "Disallow: /pedidos/",
         "",
         f"Sitemap: {url_absoluta(request, reverse('paginas:sitemap'))}",
     ]

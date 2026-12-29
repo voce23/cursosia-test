@@ -20,7 +20,7 @@ El control está en `cursos/acceso.py` (`tiene_acceso` y `exigir_acceso`) y lo u
 ## Cursos gratis y cursos de pago
 
 - **Gratis (precio 0):** en la página del curso, quien tiene cuenta ve «Inscribirme gratis». Es un formulario que manda un POST: un enlace normal (GET) no inscribe. La inscripción queda con origen `gratis`. Pulsarlo dos veces no duplica nada (`get_or_create` y la restricción única de la base).
-- **De pago:** nadie se inscribe solo. La página muestra el **aviso de los cursos de pago**, que el dueño edita en *Ajustes del sitio → Cursos de pago* (texto plano, sin HTML), con un botón hacia la página de contacto. Hasta que lleguen el QR y la transferencia (etapas 45 y 46), **el dueño inscribe a mano**.
+- **De pago:** nadie se inscribe solo. La página muestra el **aviso de los cursos de pago**, que el dueño edita en *Ajustes del sitio → Cursos de pago* (texto plano, sin HTML), con un botón hacia la página de contacto. Ahora se compra con QR o transferencia y comprobante (`docs/PAGOS.md`); mientras se termina la aprobación (etapa 46), **el dueño sigue pudiendo inscribir a mano**.
 - Si el dueño cambia el precio de un curso, las inscripciones que ya existen conservan su acceso.
 
 ## Cómo inscribir a mano (dar acceso a un curso de pago)
