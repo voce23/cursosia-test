@@ -2,6 +2,15 @@ from .apariencia import COLOR_FONDO_POR_DEFECTO, COLOR_MARCA_POR_DEFECTO, color_
 from .models import AjustesSitio, ItemMenu, Pagina
 
 
+def es_actual(item, ruta):
+    """¿Este elemento del menú es la página donde está la persona? El inicio solo cuenta en «/»; los demás, también en lo que cuelga de ellos
+    (el catálogo cuenta dentro de un curso y de sus lecciones). Un enlace a otro sitio nunca es la página actual."""
+    if item.destino == "externo":
+        return False
+    direccion = item.url
+    return ruta == "/" if direccion == "/" else ruta.startswith(direccion)
+
+
 def sitio(request):
     """Lo que todas las páginas necesitan: los textos del sitio, el menú y el pie. Así ninguna vista lo repite.
 
@@ -10,6 +19,8 @@ def sitio(request):
     ajustes = AjustesSitio.cargar()
     marca = color_o_defecto(ajustes.color_marca, COLOR_MARCA_POR_DEFECTO)  # un color mal escrito en la base nunca llega al CSS
     menu = [item for item in ItemMenu.objects.filter(visible=True).select_related("pagina") if item.se_muestra]
+    for item in menu:
+        item.actual = es_actual(item, request.path)  # el menú marca con aria-current la página donde estás
     return {
         "ajustes": ajustes,
         "nombre_sitio": ajustes.nombre_sitio,

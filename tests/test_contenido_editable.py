@@ -13,7 +13,7 @@ pytestmark = pytest.mark.django_db
 
 def etiquetas_del_menu(client, direccion="/"):
     html = client.get(direccion).content.decode()
-    menu = html.split('<nav class="menu">')[1].split("</nav>")[0]
+    menu = html.split('<nav class="menu" aria-label="Principal">')[1].split("</nav>")[0]
     return [texto.split(">")[-1] for texto in menu.split("</a>")[:-1]]
 
 
