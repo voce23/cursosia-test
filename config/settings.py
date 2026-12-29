@@ -29,6 +29,11 @@ DEBUG = config('DEBUG', default=False, cast=bool)
 
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='127.0.0.1,localhost', cast=Csv())
 
+# La dirección pública del sitio (https://lms.yase.my). Se usa para las direcciones completas que ven los buscadores y las redes
+# (canonical, og:url, el mapa del sitio, robots.txt). Si queda vacía se usa la que llega en el pedido: sirve en tu computadora,
+# pero detrás de un proxy con HTTPS saldría «http». En el servidor se pone en el .env.
+SITIO_URL = config('SITIO_URL', default='').strip().rstrip('/')
+
 
 # Application definition
 
@@ -39,6 +44,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.sitemaps',  # el mapa del sitio (/sitemap.xml)
     'cuentas',
     'paginas',
     'cursos',

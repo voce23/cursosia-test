@@ -220,7 +220,7 @@ def test_cualquiera_ve_el_logo_idéntico_al_que_se_subio(client):
     poner_logo(contenido=contenido)
     respuesta = client.get("/logo/")  # sin sesión: el logo es público
     assert respuesta.status_code == 200
-    assert b"".join(respuesta.streaming_content) == contenido
+    assert respuesta.content == contenido  # un logo que ya es chico se sirve sin tocar
 
 
 @pytest.mark.parametrize("formato,nombre,tipo", [("PNG", "a.png", "image/png"), ("JPEG", "a.jpg", "image/jpeg"), ("WEBP", "a.webp", "image/webp")])

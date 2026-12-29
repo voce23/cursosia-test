@@ -8,6 +8,8 @@ from django.utils.text import slugify
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_POST
 
+from paginas.seo import ajustes_de, datos_de_curso, sin_indexar
+
 from .acceso import es_de_la_casa, exigir_acceso, inscripcion_de
 from .models import Curso, Inscripcion, Leccion, LeccionCompletada
 from .progreso import resumen
@@ -21,7 +23,7 @@ def publicados():
 def catalogo(request):
     # con annotate, Django ya no usa el orden del modelo: se pide el orden de forma explícita
     cursos = publicados().annotate(total_modulos=Count("modulos")).order_by("titulo")
-    return render(request, "cursos/catalogo.html", {"cursos": cursos})
+    return render(request, "cursos/catalogo.html", {"cursos": cursos, "titulo_og": "Cursos"})
 
 
 def detalle(request, slug):
@@ -34,6 +36,9 @@ def detalle(request, slug):
         "inscrita": inscripcion is not None,
         "tiene_acceso": inscripcion is not None or es_de_la_casa(request.user, curso),  # solo con acceso las lecciones son enlaces
         "hechas": hechas,
+        "titulo_og": curso.titulo,
+        "descripcion": curso.resumen,
+        "datos_estructurados": datos_de_curso(request, curso, ajustes_de(request).nombre_sitio),  # para el buscador: qué es este curso
     }
     if inscripcion:  # el dueño y el instructor miran sin inscripción: no tienen progreso que mostrar
         contexto["progreso"] = resumen(curso, hechas)
@@ -56,6 +61,7 @@ def inscribirse(request, slug):
     return redirect(curso.get_absolute_url())
 
 
+@sin_indexar
 def leccion(request, slug, pk):
     curso = get_object_or_404(publicados(), slug=slug)
     sin_acceso, inscripcion = exigir_acceso(request, curso)
@@ -74,6 +80,7 @@ def leccion(request, slug, pk):
         "numero": lugar + 1,
         "total": len(lecciones),
         "inscrita": inscripcion is not None,  # el dueño y el instructor entran sin inscripción: su progreso no se guarda
+        "noindex": True,  # el contenido del curso es privado: ningún buscador lo guarda
     }
     if inscripcion:
         hechas = set(inscripcion.completadas.values_list("leccion_id", flat=True))  # una consulta: todo el avance en este curso

@@ -1,11 +1,13 @@
 from django.contrib import messages
-from django.http import FileResponse, Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.cache import cache_control
 
-from .apariencia import TIPOS_DE_LOGO, extension_de
+from .apariencia import TIPOS_DE_LOGO, extension_de, logo_para_servir
 from .forms import ContactoForm
 from .models import AjustesSitio, Pagina, PreguntaFrecuente, Testimonio
+from .seo import resumir, url_absoluta
 
 
 def inicio(request):
@@ -16,11 +18,18 @@ def pagina(request, slug):
     una = get_object_or_404(Pagina, slug=slug)
     if not una.publicada and not request.user.is_superuser:  # el dueño puede ver el borrador para revisarlo; el público, no
         raise Http404
-    return render(request, "paginas/pagina.html", {"pagina": una})
+    contexto = {
+        "pagina": una,
+        "titulo_og": una.titulo,
+        "descripcion": resumir(una.contenido),  # vacía si la página no tiene texto: entonces se usa la del sitio
+        "noindex": not una.publicada,  # el borrador que revisa el dueño no se guarda en ningún buscador
+    }
+    return render(request, "paginas/pagina.html", contexto)
 
 
 def preguntas(request):
-    return render(request, "paginas/preguntas.html", {"preguntas": PreguntaFrecuente.objects.filter(visible=True)})
+    contexto = {"preguntas": PreguntaFrecuente.objects.filter(visible=True), "titulo_og": "Preguntas frecuentes"}
+    return render(request, "paginas/preguntas.html", contexto)
 
 
 def contacto(request):
@@ -32,7 +41,7 @@ def contacto(request):
             return redirect("paginas:contacto")  # evita que al recargar se envíe dos veces
     else:
         formulario = ContactoForm()
-    return render(request, "paginas/contacto.html", {"formulario": formulario})
+    return render(request, "paginas/contacto.html", {"formulario": formulario, "titulo_og": "Contacto"})
 
 
 @cache_control(public=True, max_age=60 * 60 * 24 * 7)  # la dirección lleva ?v=<código del archivo>: un logo nuevo es otra dirección
@@ -43,7 +52,23 @@ def logo(request):
     if tipo is None:
         raise Http404
     try:
-        abierto = ajustes.logo.open("rb")
+        datos = logo_para_servir(ajustes.logo.name)
     except FileNotFoundError:
         raise Http404
-    return FileResponse(abierto, content_type=tipo)  # el tipo sale de la extensión, que validar_logo ya comparó con el contenido
+    return HttpResponse(datos, content_type=tipo)  # el tipo sale de la extensión, que validar_logo ya comparó con el contenido
+
+
+@cache_control(public=True, max_age=60 * 60)
+def robots(request):
+    """Le dice a los buscadores qué no recorrer (lo privado o sin contenido público) y dónde está el mapa del sitio."""
+    lineas = [
+        "User-agent: *",
+        "Disallow: /admin/",
+        "Disallow: /cuenta/",
+        "Disallow: /salir/",
+        "Disallow: /cursos/*/leccion/",
+        "Disallow: /cursos/*/inscribirse/",
+        "",
+        f"Sitemap: {url_absoluta(request, reverse('paginas:sitemap'))}",
+    ]
+    return HttpResponse("\n".join(lineas) + "\n", content_type="text/plain; charset=utf-8")

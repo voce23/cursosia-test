@@ -5,9 +5,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}{{ nombre_sitio }}{% endblock %}</title>
+  <meta name="description" content="{{ descripcion|default:descripcion_por_defecto }}">
+  <link rel="canonical" href="{{ url_canonica }}">
+  {% if noindex %}<meta name="robots" content="noindex, nofollow">{% endif %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ nombre_sitio }}">
+  <meta property="og:locale" content="es_LA">
+  <meta property="og:title" content="{{ titulo_og|default:nombre_sitio }}">
+  <meta property="og:description" content="{{ descripcion|default:descripcion_por_defecto }}">
+  <meta property="og:url" content="{{ url_canonica }}">
+  {% if imagen_para_compartir %}<meta property="og:image" content="{{ imagen_para_compartir }}">{% endif %}
+  <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
   <style>:root { --color-marca: {{ color_marca }}; --color-fondo: {{ color_fondo }}; --color-sobre-marca: {{ color_sobre_marca }}; }</style>
   {% if ajustes.logo %}<link rel="icon" href="{{ ajustes.logo_url }}">{% endif %}
+  {% if datos_estructurados %}<script type="application/ld+json">{{ datos_estructurados }}</script>{% endif %}
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>

@@ -2,9 +2,13 @@
 
 Son funciones sueltas (no usan la base): por eso se prueban muy rápido.
 """
+import io
 import re
 import uuid
+from functools import lru_cache
 from pathlib import PurePosixPath
+
+from django.core.files.storage import default_storage
 
 from django.core.exceptions import ValidationError
 from PIL import Image
@@ -17,6 +21,10 @@ PATRON_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 LOGO_MAXIMO_MB = 2
 LOGO_LADO_MAXIMO = 2000  # píxeles de ancho o de alto
+# El logo se ve a 36 px de alto y como mucho 180 px de ancho (estilos.css). Se sirve al doble, para pantallas de alta densidad:
+# un logo de 2000 px que pesa 1,8 MB no tiene por qué viajar entero a cada celular, dos veces por página (imagen e icono de pestaña).
+LOGO_SERVIDO_ALTO = 72
+LOGO_SERVIDO_ANCHO = 360
 # extensión → formato que debe tener la imagen por dentro. SVG no está: un SVG puede llevar scripts.
 FORMATOS_DE_LOGO = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".webp": "WEBP"}
 TIPOS_DE_LOGO = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
@@ -62,6 +70,37 @@ def validar_logo(archivo):
         raise ValidationError(f"La extensión dice {esperado} pero por dentro es {formato}. Exporta el logo de nuevo.", code="no_coincide")
     if ancho > LOGO_LADO_MAXIMO or alto > LOGO_LADO_MAXIMO:
         raise ValidationError(f"El logo mide {ancho} × {alto} píxeles: el máximo es {LOGO_LADO_MAXIMO} × {LOGO_LADO_MAXIMO}.", code="muy_grande")
+
+
+def reducir_logo(datos, extension):
+    """El logo achicado al tamaño en que se ve, como bytes; None si ya es así de chico (entonces se sirve tal cual).
+
+    Mantiene la proporción, el formato y la transparencia. Un WebP animado queda con su primer cuadro.
+    """
+    with Image.open(io.BytesIO(datos)) as imagen:
+        ancho, alto = imagen.size
+        escala = min(LOGO_SERVIDO_ALTO / alto, LOGO_SERVIDO_ANCHO / ancho)
+        if escala >= 1:  # ya cabe en el tamaño en que se ve: no se toca (y nunca se agranda)
+            return None
+        formato = FORMATOS_DE_LOGO[extension]
+        # los colores con paleta se achican mal: se pasan a RGBA; un JPG no tiene transparencia
+        imagen = imagen.convert("RGB" if formato == "JPEG" else "RGBA")
+        imagen = imagen.resize((max(1, round(ancho * escala)), max(1, round(alto * escala))), Image.Resampling.LANCZOS)
+        salida = io.BytesIO()
+        imagen.save(salida, format=formato, optimize=True)
+        return salida.getvalue()
+
+
+@lru_cache(maxsize=2)
+def logo_para_servir(nombre):
+    """(bytes, extensión) del logo guardado con este nombre, ya achicado. El nombre cambia en cada logo nuevo, así que el caché nunca queda viejo.
+
+    Se guarda en memoria: el navegador lo pide una vez por semana (Cache-Control), pero un robot que lo pida mil veces no cuesta mil achicados.
+    """
+    extension = extension_de(nombre)
+    with default_storage.open(nombre, "rb") as archivo:
+        original = archivo.read()
+    return reducir_logo(original, extension) or original
 
 
 # --- los colores ---

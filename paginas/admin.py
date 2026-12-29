@@ -30,6 +30,7 @@ class AjustesSitioAdmin(admin.ModelAdmin):
     fieldsets = (
         ("Textos principales", {"fields": ("nombre_sitio", "lema")}),
         ("Página de inicio", {"fields": ("texto_inicio",)}),
+        ("Buscadores y redes sociales", {"fields": ("descripcion_sitio",)}),
         ("Cursos de pago", {"fields": ("aviso_curso_de_pago",)}),
         ("Apariencia", {"fields": ("logo", "nombre_junto_al_logo", "color_marca", "color_fondo")}),
         ("Contacto y redes (salen en el pie de página)", {"fields": ("correo_contacto", "whatsapp", "facebook", "instagram", "youtube")}),

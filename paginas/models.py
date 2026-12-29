@@ -19,6 +19,11 @@ class AjustesSitio(models.Model):
         default="Muy pronto vas a ver aquí el catálogo de cursos.",
     )
 
+    descripcion_sitio = models.CharField(
+        "descripción del sitio", max_length=160, blank=True,
+        help_text="Una o dos frases que salen en Google y al compartir el sitio en redes. Si la dejas vacía se usa el lema.",
+    )
+
     correo_contacto = models.EmailField("correo de contacto", blank=True, help_text="Sale en el pie de página.")
     whatsapp = models.CharField(
         "WhatsApp", max_length=16, blank=True,
