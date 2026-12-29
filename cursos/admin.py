@@ -1,7 +1,14 @@
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.contrib.admin.models import ADDITION, LogEntry
+from django.core.exceptions import PermissionDenied
 from django.db import models
 from django.db.models import Count
+from django.http import Http404
+from django.shortcuts import redirect
+from django.template.response import TemplateResponse
+from django.urls import path, reverse
 
+from .importar import MAXIMO_DE_LINEAS, analizar, importar
 from .models import Curso, Inscripcion, Leccion, LeccionCompletada, Modulo
 from .widgets import ArchivoPrivado
 
@@ -82,9 +89,58 @@ class ModuloAdmin(SoloLoSuyo, admin.ModelAdmin):
     list_display = ("titulo", "curso", "orden")
     search_fields = ("titulo",)
     inlines = [LeccionInline]
+    change_form_template = "admin/cursos/modulo/change_form.html"  # le agrega el botón «Importar lecciones»
 
     def _curso_de(self, modulo):
         return modulo.curso
+
+    def _puede_importar(self, request, modulo):
+        """Quien puede cambiar este módulo (el dueño o el instructor de su curso) y agregar lecciones."""
+        return self.has_change_permission(request, modulo) and request.user.has_perm("cursos.add_leccion")
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        modulo = self.get_object(request, object_id)
+        contexto = {**(extra_context or {}), "puede_importar": modulo is not None and self._puede_importar(request, modulo)}
+        return super().change_view(request, object_id, form_url, contexto)
+
+    def get_urls(self):
+        # antes que las de Django: «<id>/» también atraparía «<id>/importar/»
+        propias = [path("<path:object_id>/importar/", self.admin_site.admin_view(self.importar_lecciones), name="cursos_modulo_importar")]
+        return propias + super().get_urls()
+
+    def importar_lecciones(self, request, object_id):
+        modulo = self.get_object(request, object_id)  # para un instructor, un módulo ajeno «no existe»
+        if modulo is None:
+            raise Http404
+        if not self._puede_importar(request, modulo):
+            raise PermissionDenied
+        texto = request.POST.get("texto", "")
+        resultado = None
+        if request.method == "POST":
+            if request.POST.get("accion") == "importar":
+                creadas, resultado = importar(modulo, texto)
+                if creadas:
+                    LogEntry.objects.log_actions(
+                        request.user.pk, creadas, ADDITION, f"Importada desde una lista (módulo «{modulo.titulo}»).", single_object=False
+                    )
+                    extras = [f"{len(cantidad)} {palabra}" for cantidad, palabra in ((resultado.repetidas, "omitidas por repetidas"), (resultado.errores, "con error"))
+                              if cantidad]
+                    detalle = f" ({', '.join(extras)})" if extras else ""
+                    messages.success(request, f"Se importaron {len(creadas)} lecciones{detalle}." if len(creadas) != 1 else f"Se importó 1 lección{detalle}.")
+                    return redirect(reverse("admin:cursos_modulo_change", args=[modulo.pk]))
+                messages.warning(request, "No se creó ninguna lección.")
+            else:
+                resultado = analizar(texto, modulo)
+        contexto = {
+            **self.admin_site.each_context(request),
+            "title": f"Importar lecciones en «{modulo.titulo}»",
+            "opts": self.model._meta,
+            "original": modulo,
+            "texto": texto,
+            "resultado": resultado,
+            "maximo_de_lineas": MAXIMO_DE_LINEAS,
+        }
+        return TemplateResponse(request, "admin/cursos/modulo/importar.html", contexto)
 
     def get_queryset(self, request):
         modulos = super().get_queryset(request)
