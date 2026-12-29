@@ -1,7 +1,7 @@
 # Los archivos que sube el dueño (video 33)
 
 **Qué se sube:** la guía de cada lección, en PDF y en EPUB, desde el panel (módulo → lección → «Guía en PDF» y «Guía en EPUB»).
-**Qué NO se sube:** el video. Un video pesa cientos de MB (el del video 31 pesa 310 MB), nginx deja pasar 20 MB por subida y la decisión del video 32 es que el video vive en YouTube (cursos gratis) o en un servicio de video (cursos de pago).
+**Qué NO se sube:** el video. Un video pesa cientos de MB (el del video 31 pesa 310 MB), nginx deja pasar 25 MB por subida (20 MB de archivo más el resto del formulario) y la decisión del video 32 es que el video vive en YouTube (cursos gratis) o en un servicio de video (cursos de pago).
 
 ## Dónde viven
 - En `MEDIA_ROOT` (`media/` en tu computadora; `/srv/cursosia/media` en el servidor, lo fija `ajustes_servidor.py`). `media/` está en `.gitignore`: los archivos del dueño nunca van a Git.
@@ -29,5 +29,5 @@ La documentación de Django avisa: «No bulletproof technical solution exists at
 
 ## Lo que no se probó o no se hizo
 - **Un archivo no se borra del disco** cuando se borra la lección o se cambia por otro: Django guarda la ruta, no administra el archivo. Quedan sobrando hasta que se limpien a mano (la copia de los archivos subidos es el video 54).
-- La subida real con **nginx** (el límite de 20 MB) se leyó en `sitio.sh`, pero no se probó subiendo un archivo de 20 MB al servidor.
+- **La subida y la descarga reales con gunicorn y nginx se probaron en el ensayo de la etapa 44** (`docs/ENSAYO.md`): una guía de 19 MB sube y se descarga idéntica byte a byte. El ensayo encontró que con `client_max_body_size 20m` una guía válida de casi 20 MB recibía el 413 de nginx y nunca se veía el aviso de la aplicación; la plantilla de nginx pasó a `25m` (**pendiente de aplicar en el servidor**, con tu `sudo`).
 - La documentación de Django 6.0 ya no tiene `DEFAULT_FILE_STORAGE`, que el libro L6 todavía usa; aquí se usa `STORAGES` (video 20).

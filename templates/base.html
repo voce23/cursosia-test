@@ -6,14 +6,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}{{ nombre_sitio }}{% endblock %}</title>
   <meta name="description" content="{{ descripcion|default:descripcion_por_defecto }}">
-  <link rel="canonical" href="{{ url_canonica }}">
+  {% block direccion_canonica %}<link rel="canonical" href="{{ url_canonica }}">
+  <meta property="og:url" content="{{ url_canonica }}">{% endblock %}
   {% if noindex %}<meta name="robots" content="noindex, nofollow">{% endif %}
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="{{ nombre_sitio }}">
   <meta property="og:locale" content="es_LA">
   <meta property="og:title" content="{{ titulo_og|default:nombre_sitio }}">
   <meta property="og:description" content="{{ descripcion|default:descripcion_por_defecto }}">
-  <meta property="og:url" content="{{ url_canonica }}">
   {% if imagen_para_compartir %}<meta property="og:image" content="{{ imagen_para_compartir }}">{% endif %}
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="{% static 'css/estilos.css' %}">

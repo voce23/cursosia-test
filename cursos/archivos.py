@@ -9,7 +9,7 @@ from pathlib import PurePosixPath
 from django.core.exceptions import ValidationError
 from django.utils.text import slugify
 
-TAMANO_MAXIMO_MB = 20  # el mismo límite que pone nginx en el servidor (client_max_body_size 20m)
+TAMANO_MAXIMO_MB = 20  # nginx deja pasar 25 MB (client_max_body_size 25m): 5 MB de margen para el resto del formulario; con 20m exactos nginx rechazaba guías válidas (docs/ENSAYO.md)
 TAMANO_MAXIMO = TAMANO_MAXIMO_MB * 1024 * 1024
 EXTENSIONES = {".pdf", ".epub"}
 

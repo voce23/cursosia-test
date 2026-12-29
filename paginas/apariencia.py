@@ -75,17 +75,16 @@ def validar_logo(archivo):
 def reducir_logo(datos, extension):
     """El logo achicado al tamaño en que se ve, como bytes; None si ya es así de chico (entonces se sirve tal cual).
 
-    Mantiene la proporción, el formato y la transparencia. Un WebP animado queda con su primer cuadro.
+    Usa `Image.thumbnail` (L6, cap. 8): achica EN SITIO hasta que quepa en el cuadro, mantiene la proporción y nunca agranda.
+    Conserva el formato y la transparencia. Un WebP animado queda con su primer cuadro.
     """
     with Image.open(io.BytesIO(datos)) as imagen:
-        ancho, alto = imagen.size
-        escala = min(LOGO_SERVIDO_ALTO / alto, LOGO_SERVIDO_ANCHO / ancho)
-        if escala >= 1:  # ya cabe en el tamaño en que se ve: no se toca (y nunca se agranda)
+        if imagen.width <= LOGO_SERVIDO_ANCHO and imagen.height <= LOGO_SERVIDO_ALTO:
             return None
         formato = FORMATOS_DE_LOGO[extension]
         # los colores con paleta se achican mal: se pasan a RGBA; un JPG no tiene transparencia
         imagen = imagen.convert("RGB" if formato == "JPEG" else "RGBA")
-        imagen = imagen.resize((max(1, round(ancho * escala)), max(1, round(alto * escala))), Image.Resampling.LANCZOS)
+        imagen.thumbnail((LOGO_SERVIDO_ANCHO, LOGO_SERVIDO_ALTO), Image.Resampling.LANCZOS)
         salida = io.BytesIO()
         imagen.save(salida, format=formato, optimize=True)
         return salida.getvalue()

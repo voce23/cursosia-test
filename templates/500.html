@@ -1,0 +1,27 @@
+{% comment %}
+  La página de «algo falló de nuestro lado». Es AUTÓNOMA a propósito: Django la dibuja sin pedido y sin procesadores de contexto
+  (server_error → template.render()), y un error 500 puede ocurrir justo cuando la base de datos o los archivos estáticos fallan.
+  Por eso no extiende base.html, no lee la base de datos y no usa {% static %}: el estilo va dentro de la página.
+{% endcomment %}<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Algo falló · Error 500</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1rem; font-family: system-ui, sans-serif; line-height: 1.6; color: #1d1b34; background: #f6f7fb; }
+    main { max-width: 32rem; padding: 2rem; background: #fff; border: 1px solid #e3e5f0; border-radius: 0.75rem; }
+    h1 { margin: 0 0 0.5rem; font-size: 1.75rem; line-height: 1.2; }
+    a { display: inline-block; min-height: 44px; margin-top: 0.5rem; padding: 0.6rem 1.25rem; border-radius: 0.5rem; background: #2a62ee; color: #fff; font-weight: 700; text-decoration: none; }
+    a:focus-visible { outline: 3px solid #2a62ee; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Algo falló de nuestro lado</h1>
+    <p>No es culpa tuya. Ya quedó registrado el error y vamos a revisarlo. Intenta de nuevo en unos minutos.</p>
+    <a href="/">Ir al inicio</a>
+  </main>
+</body>
+</html>

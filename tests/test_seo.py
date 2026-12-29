@@ -430,6 +430,22 @@ def test_un_logo_pesado_viaja_mucho_mas_liviano(client):
     assert len(servido(client).content) < len(original) / 20
 
 
+@pytest.mark.parametrize("medidas, esperadas", [((200, 300), (48, 72)), ((1000, 50), (360, 18)), ((360, 73), (355, 72)), ((361, 72), (360, 72))])
+def test_un_logo_que_excede_un_solo_lado_tambien_se_achica(client, medidas, esperadas):
+    poner_logo(png(medidas))
+    ancho, alto = abrir(servido(client).content).size
+    assert (ancho, alto) < medidas or ancho < medidas[0] or alto < medidas[1]  # se achicó
+    assert abs(ancho - esperadas[0]) <= 1 and abs(alto - esperadas[1]) <= 1  # alto o ancho de más: basta uno (el redondeo puede variar un píxel)
+    assert ancho <= 360 and alto <= 72
+
+
+@pytest.mark.parametrize("medidas", [(360, 72), (100, 72), (360, 10), (1, 1)])
+def test_un_logo_que_cabe_justo_en_el_cuadro_se_sirve_sin_tocar(client, medidas):
+    original = png(medidas)
+    poner_logo(original)
+    assert servido(client).content == original
+
+
 def test_un_logo_que_ya_es_chico_se_sirve_sin_tocar(client):
     original = png((100, 50))
     poner_logo(original)
@@ -459,8 +475,9 @@ def test_un_png_con_paleta_se_achica_suavemente_y_no_a_tirones():
     franjas.save(memoria, "PNG")
     achicado = abrir(reducir_logo(memoria.getvalue(), ".png"))
     assert achicado.height == 72
-    # bien achicada, las franjas se mezclan en grises; a tirones (sin pasar a RGBA) solo quedarían el blanco y el negro
-    assert len(achicado.convert("RGB").getcolors(maxcolors=100_000)) > 2
+    # bien achicada, las franjas se mezclan en gris; a tirones (sin pasar a RGBA) quedarían el blanco y el negro puros
+    colores = {color for _, color in achicado.convert("RGB").getcolors(maxcolors=100_000)}
+    assert colores and not colores & {(255, 255, 255), (0, 0, 0)}
 
 
 def test_reducir_un_logo_ya_chico_da_none():

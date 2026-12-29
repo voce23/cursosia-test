@@ -99,6 +99,10 @@ DATABASES = {
         'PASSWORD': config('DB_PASSWORD'),
         'HOST': config('DB_HOST', default='localhost'),
         'PORT': config('DB_PORT', default='5432'),
+        # Conexiones persistentes (libro L6, cap. 15). En tu computadora, 0: una conexión por pedido, como siempre. En el servidor se usa 60
+        # (ajustes_servidor.py): el ensayo midió 164 → 365 pedidos/s. CONN_HEALTH_CHECKS descarta una conexión vieja si PostgreSQL se reinició.
+        'CONN_MAX_AGE': config('CONN_MAX_AGE', default=0, cast=int),
+        'CONN_HEALTH_CHECKS': config('CONN_HEALTH_CHECKS', default=False, cast=bool),
     }
 }
 
@@ -151,3 +155,24 @@ STORAGES = {
 # En el servidor, ajustes_servidor.py la cambia a /srv/cursosia/media.
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+
+# Registro de errores. Con DEBUG=False, Django solo manda los errores 500 por CORREO a ADMINS (que aquí está vacío) y su salida
+# por consola está apagada: un error 500 no dejaría NINGUNA línea (se comprobó en el ensayo con gunicorn y nginx, docs/ENSAYO.md).
+# Aquí los errores (los 500, con su traceback) van a la salida de errores, que gunicorn y systemd recogen en journald.
+# Nivel ERROR y no WARNING: los 404 de los robots (/wp-login.php…) son WARNING y llenarían el registro.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'sencillo': {'format': '{levelname} {name}: {message}', 'style': '{'}},
+    'handlers': {
+        'errores': {'class': 'logging.StreamHandler', 'stream': 'ext://sys.stderr', 'formatter': 'sencillo'},
+        'nada': {'class': 'logging.NullHandler'},
+    },
+    'loggers': {
+        'django': {'handlers': ['errores'], 'level': 'ERROR'},
+        # Un «Host» que no está en ALLOWED_HOSTS lo mandan los robots de internet todos los días: Django lo registra como ERROR con su traceback
+        # entero. Se silencia ese logger (lo recomienda la documentación de Django) para que el registro solo tenga errores reales.
+        'django.security.DisallowedHost': {'handlers': ['nada'], 'propagate': False},
+    },
+}
