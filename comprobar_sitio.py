@@ -141,7 +141,11 @@ def comprobar_privado(sitio, curso):
         anotar(OK if r.estado in (302, 404) else FALLA, f"una lección sin sesión → {r.estado} (no debe mostrar su contenido)")
         r = sitio.pedir(f"{curso}leccion/1/guia/pdf/")
         anotar(OK if r.estado in (302, 404) else FALLA, f"una guía sin sesión → {r.estado} (no debe descargarse)")
-    for ruta in ("/media/", "/media/guias/", "/media/sitio/"):
+    for ruta in ("/pedidos/1/", "/pedidos/1/comprobante/", "/pedidos/1/qr/"):  # la compra, el comprobante y el QR: solo con sesión
+        r = sitio.pedir(ruta)
+        destino = urllib.parse.urlsplit(r.cabecera("location")).path
+        anotar(OK if r.estado == 302 and destino == "/entrar/" else FALLA, f"{ruta} sin sesión → {r.estado} hacia {destino or '(nada)'}")
+    for ruta in ("/media/", "/media/guias/", "/media/sitio/", "/media/comprobantes/"):
         r = sitio.pedir(ruta)
         anotar(OK if r.estado == 404 else FALLA, f"{ruta} → {r.estado} (la carpeta de archivos subidos no se publica)")
     r = sitio.pedir("/admin/login/")
