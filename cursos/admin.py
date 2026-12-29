@@ -1,5 +1,6 @@
+from django import forms
 from django.contrib import admin, messages
-from django.contrib.admin.models import ADDITION, LogEntry
+from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
 from django.core.exceptions import PermissionDenied
 from django.db import models
 from django.db.models import Count
@@ -12,6 +13,7 @@ from django.utils.html import format_html
 
 from .importar import MAXIMO_DE_LINEAS, analizar, importar
 from .models import Curso, Inscripcion, Leccion, LeccionCompletada, Modulo, Pedido
+from .pagos import PagoError, aprobar, rechazar
 from .widgets import ArchivoPrivado
 
 
@@ -198,30 +200,69 @@ class InscripcionAdmin(admin.ModelAdmin):
         return f"{inscripcion.lecciones_hechas} de {inscripcion.total_lecciones}"
 
 
+class PedidoRevisionForm(forms.ModelForm):
+    """Lo ÚNICO que se edita en la ficha de un pedido: la decisión (aprobar o rechazar) y, al rechazar, el motivo.
+
+    Nada se guarda por el camino normal del formulario: `save_model` llama a `aprobar` o `rechazar` (cursos/pagos.py), que bloquean
+    el pedido y hacen todo en una transacción. Así el dinero, el alumno y el curso no se pueden alterar desde aquí.
+    """
+
+    DECISIONES = [
+        ("", "No cambiar nada"),
+        ("aprobar", "Aprobar: la persona queda inscrita en el curso"),
+        ("rechazar", "Rechazar: escribe abajo el motivo, que la persona va a leer"),
+    ]
+    decision = forms.ChoiceField(label="decisión", choices=DECISIONES, required=False)
+
+    class Meta:
+        model = Pedido
+        fields = ("motivo_rechazo",)
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get("decision") == "rechazar":  # los errores que se saben de antemano se muestran en el formulario, no después de «guardar»
+            estado = self.instance.estado
+            if estado == "aprobado":
+                raise forms.ValidationError("Este pedido ya está aprobado: no se rechaza. Para quitarle el acceso, borra su inscripción en «Inscripciones».")
+            if estado == "pendiente":
+                raise forms.ValidationError("Todavía no subió comprobante: no hay nada que rechazar.")
+            if not " ".join((datos.get("motivo_rechazo") or "").split()):
+                self.add_error("motivo_rechazo", "Escribe el motivo: la persona lo lee para saber qué corregir.")
+        return datos
+
+
 @admin.register(Pedido)
 class PedidoAdmin(admin.ModelAdmin):
     """Las compras de cursos de pago. Solo el dueño (el grupo Instructor no tiene permisos sobre esto: es dinero de los alumnos).
 
-    Aquí se ve quién pidió qué, cuánto, y su comprobante. No se agregan pedidos a mano ni se editan sus datos: el alumno los crea
-    comprando, y el dinero no se escribe a mano (para dar acceso sin pago está «Inscripciones»).
+    Aquí se ve quién pidió qué, cuánto, y su comprobante, y se APRUEBA o se RECHAZA: desde la ficha (con motivo) o, para aprobar
+    varios, con la acción de la lista. Aprobar inscribe a la persona; hacerlo dos veces no duplica nada. Los datos del pedido no se
+    agregan, editan ni borran a mano: el dinero no se escribe a mano (para dar acceso sin pago está «Inscripciones»).
     """
 
-    list_display = ("referencia", "alumno", "curso", "monto_con_moneda", "estado", "comprobante_subido", "creado")
+    form = PedidoRevisionForm
+    list_display = ("referencia", "alumno", "curso", "monto_con_moneda", "estado", "comprobante_subido", "revisado", "creado")
     list_filter = ("estado", "curso")
     search_fields = ("alumno__username", "alumno__email", "curso__titulo")
     list_select_related = ("alumno", "curso")  # sin una consulta por fila para mostrar el nombre del alumno y del curso
     date_hierarchy = "creado"
+    actions = ["aprobar_pedidos"]
     fields = (
         "referencia", "alumno", "curso", "monto_con_moneda", "estado", "ver_comprobante", "comprobante_subido",
-        "motivo_rechazo", "revisado", "revisado_por", "creado",
+        "revisado", "revisado_por", "creado", "decision", "motivo_rechazo",
     )
-    readonly_fields = fields
+    readonly_fields = (
+        "referencia", "alumno", "curso", "monto_con_moneda", "estado", "ver_comprobante", "comprobante_subido", "revisado", "revisado_por", "creado",
+    )
 
     def has_add_permission(self, request):
         return False
 
     def has_change_permission(self, request, obj=None):
-        return False
+        return request.user.is_superuser  # solo el dueño decide sobre el dinero
+
+    def has_aprobar_permission(self, request):
+        return request.user.is_superuser
 
     def has_delete_permission(self, request, obj=None):
         return False
@@ -240,3 +281,43 @@ class PedidoAdmin(admin.ModelAdmin):
             return "Todavía no subió comprobante."
         # la dirección protegida (solo el dueño y el alumno); el archivo en media/ no se abre por su ruta
         return format_html('<a href="{}" target="_blank" rel="noopener">Ver el comprobante</a>', reverse("cursos:pedido_comprobante", args=[pedido.pk]))
+
+    def save_model(self, request, obj, form, change):
+        decision = form.cleaned_data.get("decision")
+        if not decision:
+            return  # sin decisión no se guarda NADA (ni siquiera el motivo): el formulario no es un camino para editar el pedido
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        try:
+            if decision == "aprobar":
+                pedido, cambio = aprobar(obj.pk, request.user)
+                if cambio:
+                    texto = f"Pedido {pedido.referencia} aprobado: {pedido.alumno} quedó inscrito en «{pedido.curso}»."
+                else:
+                    texto = f"El pedido {pedido.referencia} ya estaba aprobado: no se cambió nada."
+            else:
+                pedido, cambio = rechazar(obj.pk, request.user, form.cleaned_data["motivo_rechazo"])
+                texto = f"Pedido {pedido.referencia} rechazado." if cambio else f"El pedido {pedido.referencia} ya estaba rechazado: no se cambió nada."
+        except PagoError as error:  # solo si el estado cambió entre abrir la ficha y guardar
+            messages.error(request, str(error))
+            return
+        if cambio:
+            LogEntry.objects.log_actions(request.user.pk, [pedido], CHANGE, "Aprobado." if decision == "aprobar" else f"Rechazado: {pedido.motivo_rechazo}")
+        messages.success(request, texto)
+
+    @admin.action(description="Aprobar los pedidos seleccionados (inscribe a las personas)", permissions=["aprobar"])
+    def aprobar_pedidos(self, request, queryset):
+        if not request.user.is_superuser:  # la documentación habla de que la acción «está disponible», no de que se vuelva a comprobar al correrla
+            raise PermissionDenied
+        aprobados, ya_estaban = [], 0
+        for pk in queryset.values_list("pk", flat=True):
+            pedido, cambio = aprobar(pk, request.user)
+            if cambio:
+                aprobados.append(pedido)
+            else:
+                ya_estaban += 1
+        if aprobados:
+            LogEntry.objects.log_actions(request.user.pk, aprobados, CHANGE, "Aprobado desde la lista de pedidos.", single_object=False)
+            messages.success(request, f"{len(aprobados)} pedido{'s' if len(aprobados) != 1 else ''} aprobado{'s' if len(aprobados) != 1 else ''}: las personas ya están inscritas.")
+        if ya_estaban:
+            messages.info(request, f"{ya_estaban} ya {'estaban aprobados' if ya_estaban != 1 else 'estaba aprobado'}: no se cambió nada.")

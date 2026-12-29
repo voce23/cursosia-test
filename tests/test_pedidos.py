@@ -678,12 +678,6 @@ def test_en_el_panel_no_se_agregan_pedidos_a_mano(admin_client):
     assert admin_client.get(reverse("admin:cursos_pedido_add")).status_code == 403
 
 
-def test_en_el_panel_los_datos_del_pedido_no_se_editan(admin_client, pedido):
-    respuesta = admin_client.post(reverse("admin:cursos_pedido_change", args=[pedido.pk]), {"estado": "aprobado"})
-    pedido.refresh_from_db()
-    assert respuesta.status_code == 403 and pedido.estado == "pendiente"
-
-
 def test_el_instructor_no_ve_los_pedidos_en_el_panel(client, instructor, pedido):
     respuesta = entrar_como(client, instructor).get(reverse("admin:cursos_pedido_changelist"))
     assert respuesta.status_code == 403

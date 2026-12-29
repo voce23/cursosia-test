@@ -1,4 +1,4 @@
-# Comprar un curso de pago: pedido, QR o transferencia y comprobante (etapas 45 y 46)
+# Comprar un curso de pago: pedido, QR o transferencia, comprobante y aprobación (etapas 45 y 46)
 
 Un curso de pago ya no se inscribe a mano: la persona lo **compra**. Paga por fuera (con el QR o por transferencia), **sube la foto o el PDF de su comprobante** y el dueño lo revisa. La plataforma no habla con ningún banco: **una persona compara el comprobante con su cuenta**.
 
@@ -48,13 +48,31 @@ Se responde **404** (no 403) para que nadie averigüe qué números de pedido ex
 - Las **fotos** se abren en el navegador; el **PDF** se descarga. Siempre con `Cache-Control: private` y el tipo de contenido sacado de la extensión ya comprobada.
 - Si el archivo ya no está en el disco, la página da 404, no un error 500.
 
-## El panel
-**Pedidos** (solo el dueño: el grupo Instructor no tiene permisos): lista con alumno, curso, monto, estado y fecha; filtros por estado y curso; búsqueda por persona, correo o curso; en la ficha, el enlace al comprobante (por la vista protegida, nunca por `/media/`). Los pedidos **no se agregan, editan ni borran a mano**: el dinero no se escribe a mano. Para dar acceso sin pago, sigue estando «Inscripciones». *(Aprobar y rechazar: etapa 46.)*
+## El panel: aprobar y rechazar (etapa 46)
+**Pedidos** (solo el dueño: el grupo Instructor no tiene permisos, ni siquiera sobre sus propios cursos): lista con alumno, curso, monto, estado, fecha del comprobante y de la revisión; filtros por estado y curso; búsqueda por persona, correo o curso; en la ficha, el enlace al comprobante (por la vista protegida, nunca por `/media/`).
+
+**Aprobar** (inscribe a la persona):
+- **Desde la ficha:** en «decisión» se elige *Aprobar*.
+- **Varios a la vez:** en la lista se marcan los pedidos y la acción **«Aprobar los pedidos seleccionados»**. Avisa cuántos se aprobaron y cuántos **ya estaban aprobados**.
+- Aprobar **dos veces no duplica nada**: el pedido se bloquea mientras se decide, y la segunda vez ve lo que dejó la primera y no hace nada (ni cambia la fecha ni quién lo aprobó). Todo ocurre en una transacción: si la inscripción fallara, el pedido **no** queda aprobado.
+- La inscripción queda con origen «Pago aprobado». Si el dueño ya la había inscrito a mano, esa se respeta (no se duplica ni se cambia).
+- Se puede aprobar **sin comprobante** (un pago en efectivo o por WhatsApp): queda anotado quién lo aprobó y cuándo, y la ficha dice «Todavía no subió comprobante». También se puede aprobar un pedido ya rechazado (el dueño cambió de idea).
+
+**Rechazar** (solo desde la ficha, porque pide un motivo):
+- Se elige *Rechazar* y se **escribe el motivo** (hasta 300 letras): la persona lo lee en su pedido y puede subir otro comprobante. Sin motivo, el panel no deja.
+- Solo se rechaza lo que está **en revisión**. Un pedido **aprobado no se rechaza** (para quitarle el acceso, se borra su inscripción en «Inscripciones»; el pedido sigue como aprobado y, si la persona vuelve a comprar, se crea uno nuevo). Un pedido sin comprobante no tiene nada que rechazar.
+- Cuando la persona sube otro comprobante, la revisión anterior se borra (vuelve a «en revisión»).
+
+**Lo que NO se puede hacer en el panel:** agregar, borrar ni editar a mano el monto, la moneda, la persona, el curso ni el estado. La ficha solo deja elegir la decisión y escribir el motivo; sin decisión, **no se guarda nada** (ni siquiera el motivo).
+
+**Quién decide, comprobado en dos capas** (el permiso del panel y otra vez dentro de la función): solo el superusuario. Un miembro del equipo con permisos de «pedido» tampoco puede.
+
+**Historial:** cada aprobación o rechazo queda en el historial del panel.
 
 ## Cómo está hecho
 - `Pedido` (`cursos/models.py`, migración `cursos/0006`): alumno y curso con `PROTECT` (un pedido es un registro de dinero: no se borra por borrar un curso o una persona), monto y moneda **copiados al crear** (si el precio del curso cambia, el pedido conserva lo que se le dijo a la persona), estado, comprobante y sus fechas.
 - Tres restricciones en la base: un pedido abierto por alumno y curso; monto mayor que cero; «en revisión» exige comprobante.
-- `cursos/pagos.py`: `crear_pedido` y `subir_comprobante` son funciones sueltas (sin vistas ni panel). Subir bloquea el pedido con `select_for_update` dentro de una transacción.
+- `cursos/pagos.py`: `crear_pedido`, `subir_comprobante`, `aprobar` y `rechazar` son funciones sueltas (sin vistas ni panel). Las tres que cambian un pedido existente lo bloquean con `select_for_update` dentro de una transacción.
 - `cursos/views_pagos.py`: `comprar`, `pagina_del_pedido`, `pedido_subir`, `pedido_comprobante`, `pedido_qr`.
 - `AjustesSitio`: `moneda`, `qr_pago`, `datos_transferencia`, `instrucciones_pago` (migración `paginas/0009`).
 - Los pedidos y el botón de comprar **no se indexan** (`robots.txt` y `noindex`).
@@ -63,7 +81,7 @@ Se responde **404** (no 403) para que nadie averigüe qué números de pedido ex
 - **L5 cap. 9 «Managing Payments and Orders»** (leído: la pasarela de pago, la sesión de pago, el webhook, las acciones del panel y la exportación): el libro cobra con **Stripe**; aquí no hay pasarela, así que el flujo (comprobante y aprobación humana) es propio. Lo que sí se toma: el **código de referencia** que vincula el pago con el pedido (`client_reference_id` en el libro; aquí, `PED-000123` en la glosa) y copiar el **precio pagado** en el pedido (`OrderItem.price` en L5 cap. 8).
 - **L6 cap. 8 «Media Serving and File Uploads»** (leídas: seguridad de las subidas, `ImageField` y Pillow): generar el nombre en lugar de usar el del navegador, no confiar en el tipo que manda el navegador y comparar extensión y contenido.
 - **Lo que los libros no dicen** (L5 y L6 no traen `transaction.atomic`, `select_for_update`, `on_commit` ni restricciones únicas con condición; solo `UniqueConstraint` sin condición en L5 cap. 1) se tomó de la **documentación oficial de Django 6.0** y se comprobó en la práctica con pruebas.
-- El libro marca el pedido como pagado con `order.paid = True` **sin protegerse de repeticiones**: aquí aprobar dos veces no debe duplicar nada (etapa 46).
+- El libro marca el pedido como pagado con `order.paid = True` **sin protegerse de repeticiones** (su webhook puede llegar dos veces): aquí aprobar dos veces no duplica nada (etapa 46). L5 cap. 9 también trae las **acciones del panel** (`export_to_csv` con `short_description`); la documentación oficial de Django 6.0 aporta el decorador `@admin.action(permissions=…)` y aclara que el permiso decide si la acción está **disponible**, no que se vuelva a comprobar al correrla: por eso se comprueba otra vez dentro de la función.
 
 ## Lo que esto NO hace
 - **No verifica el pago con el banco.** Una persona compara el comprobante, y la plataforma no puede saber si es falso.

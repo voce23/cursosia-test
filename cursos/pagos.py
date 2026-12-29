@@ -1,4 +1,4 @@
-"""Comprar un curso de pago: crear el pedido y subir el comprobante (docs/PAGOS.md). Aprobar y rechazar llegan en la etapa 46.
+"""Comprar un curso de pago: crear el pedido, subir el comprobante, aprobarlo y rechazarlo (docs/PAGOS.md).
 
 Funciones sueltas que no saben nada de páginas ni del panel: así las usan igual las vistas y las pruebas.
 """
@@ -7,7 +7,9 @@ from django.utils import timezone
 
 from paginas.models import AjustesSitio
 
-from .models import Pedido
+from .models import Inscripcion, Pedido
+
+MOTIVO_MAXIMO = Pedido._meta.get_field("motivo_rechazo").max_length
 
 
 class PagoError(Exception):
@@ -53,6 +55,7 @@ def subir_comprobante(pedido_pk, archivo):
         pedido.estado = "en_revision"
         pedido.comprobante_subido = timezone.now()
         pedido.motivo_rechazo = ""
+        pedido.revisado = pedido.revisado_por = None  # vuelve a estar por revisar: la revisión anterior ya no vale
         pedido.save()
     if anterior and anterior != pedido.comprobante.name:
         try:
@@ -60,3 +63,51 @@ def subir_comprobante(pedido_pk, archivo):
         except OSError:  # no se pudo borrar el viejo: no es motivo para fallar, el nuevo ya quedó guardado
             pass
     return pedido
+
+
+def aprobar(pedido_pk, por):
+    """Aprueba el pedido y deja inscrita a la persona. Devuelve (pedido, cambio): `cambio` es False si ya estaba aprobado.
+
+    Aprobar dos veces no duplica nada: el pedido se bloquea, y el segundo intento ve el estado que dejó el primero y no hace nada.
+    Todo ocurre en una transacción: si la inscripción falla, el pedido NO queda aprobado (nadie paga y se queda sin acceso).
+    Si el dueño ya había inscrito a la persona a mano, esa inscripción se respeta. Se puede aprobar sin comprobante (un pago en
+    efectivo o por WhatsApp) y también un pedido rechazado (el dueño cambió de idea). `por` es quien lo aprueba.
+    """
+    with transaction.atomic():
+        pedido = Pedido.objects.select_for_update(of=("self",)).get(pk=pedido_pk)
+        if pedido.estado == "aprobado":
+            return pedido, False
+        pedido.estado = "aprobado"
+        pedido.motivo_rechazo = ""
+        pedido.revisado = timezone.now()
+        pedido.revisado_por = por
+        pedido.save(update_fields=["estado", "motivo_rechazo", "revisado", "revisado_por"])
+        Inscripcion.objects.get_or_create(alumno_id=pedido.alumno_id, curso_id=pedido.curso_id, defaults={"origen": "pago"})
+    return pedido, True
+
+
+def rechazar(pedido_pk, por, motivo):
+    """Rechaza el comprobante con un motivo que la persona va a leer. Devuelve (pedido, cambio): `cambio` es False si ya estaba rechazado.
+
+    Solo se rechaza lo que está en revisión. Un pedido aprobado no se rechaza (para quitarle el acceso se borra su inscripción), y uno
+    sin comprobante no tiene nada que rechazar. La persona puede subir otro comprobante después.
+    """
+    motivo = " ".join((motivo or "").split())  # sin saltos ni espacios de más
+    if not motivo:
+        raise PagoError("Escribe el motivo: la persona lo lee para saber qué corregir.")
+    if len(motivo) > MOTIVO_MAXIMO:
+        raise PagoError(f"El motivo tiene {len(motivo)} letras: el máximo es {MOTIVO_MAXIMO}.")
+    with transaction.atomic():
+        pedido = Pedido.objects.select_for_update(of=("self",)).get(pk=pedido_pk)
+        if pedido.estado == "rechazado":
+            return pedido, False
+        if pedido.estado == "aprobado":
+            raise PagoError("Este pedido ya está aprobado: no se rechaza. Para quitarle el acceso, borra su inscripción en «Inscripciones».")
+        if pedido.estado == "pendiente":
+            raise PagoError("Todavía no subió comprobante: no hay nada que rechazar.")
+        pedido.estado = "rechazado"
+        pedido.motivo_rechazo = motivo
+        pedido.revisado = timezone.now()
+        pedido.revisado_por = por
+        pedido.save(update_fields=["estado", "motivo_rechazo", "revisado", "revisado_por"])
+    return pedido, True
