@@ -1,0 +1,10 @@
+{% autoescape off %}Hola {{ user.get_username }},
+
+Alguien pidió cambiar la contraseña de tu cuenta en {{ nombre_sitio }}. Si fuiste tú, entra a este enlace. Sirve una sola vez y vale {{ validez }}:
+
+{{ protocol }}://{{ domain }}{% url 'cuentas:recuperar_confirmar' uidb64=uid token=token %}
+
+Si no fuiste tú, ignora este correo: tu contraseña sigue igual.
+
+{{ firma }}
+{% endautoescape %}

@@ -5,7 +5,8 @@ from django.shortcuts import redirect
 from django.urls import reverse
 
 from .apariencia import avisos_de_contraste
-from .models import AjustesSitio, ItemMenu, MensajeContacto, Pagina, PreguntaFrecuente, Testimonio
+from .correos import reintentar
+from .models import AjustesSitio, CorreoSaliente, ItemMenu, MensajeContacto, Pagina, PreguntaFrecuente, Testimonio
 from .widgets import LogoActual, QrPrivado
 
 
@@ -34,6 +35,7 @@ class AjustesSitioAdmin(admin.ModelAdmin):
         ("Buscadores y redes sociales", {"fields": ("descripcion_sitio",)}),
         ("Cursos de pago", {"fields": ("aviso_curso_de_pago",)}),
         ("Cobro: QR y transferencia", {"fields": ("moneda", "instrucciones_pago", "qr_pago", "datos_transferencia")}),
+        ("Correos", {"fields": ("avisos_por_correo", "firma_correos")}),
         ("Apariencia", {"fields": ("logo", "nombre_junto_al_logo", "color_marca", "color_fondo")}),
         ("Contacto y redes (salen en el pie de página)", {"fields": ("correo_contacto", "whatsapp", "facebook", "instagram", "youtube")}),
     )
@@ -55,6 +57,43 @@ class AjustesSitioAdmin(admin.ModelAdmin):
             raise PermissionDenied
         ajustes = AjustesSitio.cargar()
         return redirect(reverse("admin:paginas_ajustessitio_change", args=[ajustes.pk]))
+
+
+@admin.register(CorreoSaliente)
+class CorreoSalienteAdmin(admin.ModelAdmin):
+    """Los correos que el sitio mandó: se leen, se reintentan los que fallaron y se borran los viejos. No se escriben ni se editan aquí.
+
+    Solo el dueño (el grupo Instructor no tiene permisos sobre esto: los correos llevan datos de los alumnos).
+    """
+
+    list_display = ("asunto", "destinatario", "tipo", "estado", "intentos", "creado")
+    list_filter = ("estado", "tipo")
+    search_fields = ("asunto", "destinatario")
+    date_hierarchy = "creado"
+    actions = ["reintentar_fallidos"]
+    fields = ("destinatario", "responder_a", "asunto", "cuerpo", "tipo", "estado", "intentos", "error", "creado", "enviado")
+    readonly_fields = fields
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_reintentar_permission(self, request):
+        return request.user.is_superuser
+
+    @admin.action(description="Reintentar los correos que fallaron", permissions=["reintentar"])
+    def reintentar_fallidos(self, request, queryset):
+        if not request.user.is_superuser:  # el permiso decide si la acción está disponible; al correrla se comprueba otra vez
+            raise PermissionDenied
+        salieron, siguen = reintentar(queryset)
+        if not salieron and not siguen:
+            messages.info(request, "Ninguno de los seleccionados había fallado: no se reenvió nada.")
+        if salieron:
+            messages.success(request, f"{salieron} correo{'s' if salieron != 1 else ''} enviado{'s' if salieron != 1 else ''} esta vez.")
+        if siguen:
+            messages.warning(request, f"{siguen} siguen fallando: revisa el error en cada uno (el servidor de correo del servidor).")
 
 
 @admin.register(MensajeContacto)

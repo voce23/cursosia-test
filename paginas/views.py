@@ -5,6 +5,7 @@ from django.urls import reverse
 from django.views.decorators.cache import cache_control
 
 from .apariencia import TIPOS_DE_LOGO, extension_de, logo_para_servir
+from .correos import avisar_contacto
 from .forms import ContactoForm
 from .models import AjustesSitio, Pagina, PreguntaFrecuente, Testimonio
 from .seo import resumir, url_absoluta
@@ -36,7 +37,8 @@ def contacto(request):
     if request.method == "POST":
         formulario = ContactoForm(request.POST)
         if formulario.is_valid():
-            formulario.save()
+            mensaje = formulario.save()
+            avisar_contacto(mensaje)  # le avisa al dueño por correo; si el correo falla, el mensaje igual quedó guardado en el panel
             messages.success(request, "¡Gracias! Recibimos tu mensaje.")
             return redirect("paginas:contacto")  # evita que al recargar se envíe dos veces
     else:
@@ -70,6 +72,7 @@ def robots(request):
         "Disallow: /cursos/*/inscribirse/",
         "Disallow: /cursos/*/comprar/",
         "Disallow: /pedidos/",
+        "Disallow: /recuperar/",
         "",
         f"Sitemap: {url_absoluta(request, reverse('paginas:sitemap'))}",
     ]

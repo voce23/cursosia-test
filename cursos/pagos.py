@@ -5,6 +5,7 @@ Funciones sueltas que no saben nada de páginas ni del panel: así las usan igua
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from paginas import correos
 from paginas.models import AjustesSitio
 
 from .models import Inscripcion, Pedido
@@ -39,7 +40,7 @@ def crear_pedido(alumno, curso):
         return pedido_abierto_de(alumno, curso), False
 
 
-def subir_comprobante(pedido_pk, archivo):
+def subir_comprobante(pedido_pk, archivo, *, base=""):
     """Guarda el comprobante y deja el pedido «en revisión». Sirve también para subir otro después de un rechazo, o para corregir uno equivocado.
 
     El pedido se bloquea mientras se cambia: si el dueño lo aprueba justo ahora, o llegan dos subidas a la vez, se turnan.
@@ -57,6 +58,7 @@ def subir_comprobante(pedido_pk, archivo):
         pedido.motivo_rechazo = ""
         pedido.revisado = pedido.revisado_por = None  # vuelve a estar por revisar: la revisión anterior ya no vale
         pedido.save()
+        correos.avisar_comprobante_recibido(pedido, base)  # sale cuando esta transacción se confirme
     if anterior and anterior != pedido.comprobante.name:
         try:
             pedido.comprobante.storage.delete(anterior)
@@ -65,7 +67,7 @@ def subir_comprobante(pedido_pk, archivo):
     return pedido
 
 
-def aprobar(pedido_pk, por):
+def aprobar(pedido_pk, por, *, base=""):
     """Aprueba el pedido y deja inscrita a la persona. Devuelve (pedido, cambio): `cambio` es False si ya estaba aprobado.
 
     Aprobar dos veces no duplica nada: el pedido se bloquea, y el segundo intento ve el estado que dejó el primero y no hace nada.
@@ -83,10 +85,11 @@ def aprobar(pedido_pk, por):
         pedido.revisado_por = por
         pedido.save(update_fields=["estado", "motivo_rechazo", "revisado", "revisado_por"])
         Inscripcion.objects.get_or_create(alumno_id=pedido.alumno_id, curso_id=pedido.curso_id, defaults={"origen": "pago"})
+        correos.avisar_pago_aprobado(pedido, base)  # solo la vez que SÍ cambió: aprobar dos veces no manda dos correos
     return pedido, True
 
 
-def rechazar(pedido_pk, por, motivo):
+def rechazar(pedido_pk, por, motivo, *, base=""):
     """Rechaza el comprobante con un motivo que la persona va a leer. Devuelve (pedido, cambio): `cambio` es False si ya estaba rechazado.
 
     Solo se rechaza lo que está en revisión. Un pedido aprobado no se rechaza (para quitarle el acceso se borra su inscripción), y uno
@@ -110,4 +113,5 @@ def rechazar(pedido_pk, por, motivo):
         pedido.revisado = timezone.now()
         pedido.revisado_por = por
         pedido.save(update_fields=["estado", "motivo_rechazo", "revisado", "revisado_por"])
+        correos.avisar_pago_rechazado(pedido, base)
     return pedido, True

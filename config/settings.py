@@ -107,6 +107,23 @@ DATABASES = {
 }
 
 
+# Correo (libro L5, cap. 2; documentación de Django: topics/email). Sin EMAIL_HOST (tu computadora) los correos NO se envían: salen escritos en la
+# terminal, que es lo que se usa para probar. En el servidor, EMAIL_HOST y sus compañeros van en el archivo de entorno (nunca en Git).
+EMAIL_HOST = config('EMAIL_HOST', default='')
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend' if EMAIL_HOST else 'django.core.mail.backends.console.EmailBackend'
+EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
+# TLS explícito (puerto 587) o implícito (SSL, puerto 465): Django no admite los dos a la vez. Por defecto, TLS.
+EMAIL_USE_SSL = config('EMAIL_USE_SSL', default=False, cast=bool)
+EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=not EMAIL_USE_SSL, cast=bool)
+# Sin límite (el valor de Django) un servidor de correo colgado dejaría a gunicorn esperando para siempre: 10 segundos y se rinde.
+EMAIL_TIMEOUT = config('EMAIL_TIMEOUT', default=10, cast=int)
+DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='cursosia@localhost')
+# El enlace de «recuperar contraseña» vale 1 hora (Django: 3 días). Un enlace que se queda en una bandeja de entrada no debe servir para siempre.
+PASSWORD_RESET_TIMEOUT = 60 * 60
+
+
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
 

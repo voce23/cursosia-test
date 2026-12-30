@@ -11,6 +11,8 @@ from django.urls import path, reverse
 from django.utils.formats import localize
 from django.utils.html import format_html
 
+from paginas.correos import base_de
+
 from .importar import MAXIMO_DE_LINEAS, analizar, importar
 from .models import Curso, Inscripcion, Leccion, LeccionCompletada, Modulo, Pedido
 from .pagos import PagoError, aprobar, rechazar
@@ -290,13 +292,13 @@ class PedidoAdmin(admin.ModelAdmin):
             raise PermissionDenied
         try:
             if decision == "aprobar":
-                pedido, cambio = aprobar(obj.pk, request.user)
+                pedido, cambio = aprobar(obj.pk, request.user, base=base_de(request))
                 if cambio:
                     texto = f"Pedido {pedido.referencia} aprobado: {pedido.alumno} quedó inscrito en «{pedido.curso}»."
                 else:
                     texto = f"El pedido {pedido.referencia} ya estaba aprobado: no se cambió nada."
             else:
-                pedido, cambio = rechazar(obj.pk, request.user, form.cleaned_data["motivo_rechazo"])
+                pedido, cambio = rechazar(obj.pk, request.user, form.cleaned_data["motivo_rechazo"], base=base_de(request))
                 texto = f"Pedido {pedido.referencia} rechazado." if cambio else f"El pedido {pedido.referencia} ya estaba rechazado: no se cambió nada."
         except PagoError as error:  # solo si el estado cambió entre abrir la ficha y guardar
             messages.error(request, str(error))
@@ -311,7 +313,7 @@ class PedidoAdmin(admin.ModelAdmin):
             raise PermissionDenied
         aprobados, ya_estaban = [], 0
         for pk in queryset.values_list("pk", flat=True):
-            pedido, cambio = aprobar(pk, request.user)
+            pedido, cambio = aprobar(pk, request.user, base=base_de(request))
             if cambio:
                 aprobados.append(pedido)
             else:

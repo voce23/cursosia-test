@@ -8,6 +8,7 @@ from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_POST
 
 from paginas.apariencia import TIPOS_DE_LOGO, extension_de
+from paginas.correos import base_de
 from paginas.models import AjustesSitio
 from paginas.seo import sin_indexar
 
@@ -74,7 +75,7 @@ def pedido_subir(request, pk):
         contexto = {"pedido": pedido, "curso": pedido.curso, "formulario": formulario, "puede_subir": pedido.esta_abierto, "noindex": True}
         return render(request, "cursos/pedido.html", contexto, status=400)
     try:
-        subir_comprobante(pedido.pk, formulario.cleaned_data["comprobante"])
+        subir_comprobante(pedido.pk, formulario.cleaned_data["comprobante"], base=base_de(request))
     except PagoError as error:
         messages.error(request, str(error))
     else:

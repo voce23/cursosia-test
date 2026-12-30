@@ -63,6 +63,15 @@ class AjustesSitio(models.Model):
         help_text="Qué debe hacer el alumno para pagar. Texto normal, sin formato.",
     )
 
+    avisos_por_correo = models.BooleanField(
+        "enviar avisos por correo", default=True,
+        help_text="Los avisos de los pagos y de los mensajes de contacto. Desmárcalo para pausarlos todos. La recuperación de contraseña no depende de esto.",
+    )
+    firma_correos = models.TextField(
+        "firma de los correos", blank=True, default="Gracias por estudiar con nosotros.",
+        help_text="Va al final de los correos que reciben los alumnos. Texto normal, sin formato.",
+    )
+
     logo = models.ImageField(
         "logo", upload_to=ruta_logo, max_length=100, blank=True, validators=[validar_logo],
         help_text="PNG, JPG o WebP, hasta 2 MB y 2000 × 2000 píxeles. Si lo dejas vacío, se usa el logo de siempre.",
@@ -97,6 +106,42 @@ class AjustesSitio(models.Model):
         """Devuelve los ajustes; si la tabla está vacía, crea la fila con los valores por defecto."""
         ajustes, _ = cls.objects.get_or_create(pk=1)
         return ajustes
+
+
+class CorreoSaliente(models.Model):
+    """Un correo que el sitio mandó (o intentó mandar) por su cuenta: avisos de pagos y de mensajes de contacto.
+
+    Sirve para ver qué se mandó, saber cuáles fallaron (el servidor de correo puede caerse) y reintentarlos desde el panel.
+    NO guarda los correos de recuperar contraseña: llevan un enlace secreto y no deben quedar en la base.
+    """
+
+    TIPOS = [
+        ("comprobante_recibido", "Al alumno: recibimos tu comprobante"),
+        ("pago_aprobado", "Al alumno: pago aprobado"),
+        ("pago_rechazado", "Al alumno: pago rechazado"),
+        ("aviso_comprobante", "Al dueño: comprobante por revisar"),
+        ("aviso_contacto", "Al dueño: mensaje de contacto"),
+    ]
+    ESTADOS = [("pendiente", "Por enviar"), ("enviado", "Enviado"), ("fallido", "Falló")]
+
+    destinatario = models.EmailField("para")
+    asunto = models.CharField("asunto", max_length=200)
+    cuerpo = models.TextField("mensaje")
+    responder_a = models.EmailField("responder a", blank=True)
+    tipo = models.CharField("tipo", max_length=20, choices=TIPOS)
+    estado = models.CharField("estado", max_length=10, choices=ESTADOS, default="pendiente")
+    intentos = models.PositiveSmallIntegerField("intentos", default=0)
+    error = models.CharField("último error", max_length=300, blank=True)
+    creado = models.DateTimeField("creado el", auto_now_add=True)
+    enviado = models.DateTimeField("enviado el", null=True, blank=True)
+
+    class Meta:
+        ordering = ["-creado", "-id"]
+        verbose_name = "correo enviado"
+        verbose_name_plural = "correos enviados"
+
+    def __str__(self):
+        return f"{self.asunto} → {self.destinatario}"
 
 
 class MensajeContacto(models.Model):
