@@ -35,6 +35,36 @@ ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='127.0.0.1,localhost', cast=Csv(
 SITIO_URL = config('SITIO_URL', default='').strip().rstrip('/')
 
 
+# Seguridad de producción (etapa 49; docs/SEGURIDAD.md y docs/SECRETOS.md). Libros: L5 cap. 19 y L6 cap. 15. Todo sale del entorno (.env o el archivo
+# de entorno del servidor): en tu computadora no hay que tocar nada, y en el servidor basta con USAR_HTTPS=True.
+# Claves viejas que todavía se aceptan al ROTAR la SECRET_KEY (separadas por comas): sin esto, cambiar la clave cierra todas las sesiones.
+SECRET_KEY_FALLBACKS = config('SECRET_KEY_FALLBACKS', default='', cast=Csv())
+
+# El sitio se sirve por HTTPS (en el servidor, a través de Cloudflare y nginx). Con True las cookies solo viajan cifradas y el navegador recuerda
+# usar HTTPS (HSTS). En tu computadora (http://127.0.0.1:8000) debe quedar en False o no podrías iniciar sesión.
+USAR_HTTPS = config('USAR_HTTPS', default=False, cast=bool)
+SESSION_COOKIE_SECURE = USAR_HTTPS
+CSRF_COOKIE_SECURE = USAR_HTTPS
+# HSTS: una hora al empezar. Un valor alto sin poder volver a HTTP es difícil de deshacer: súbelo (HSTS_SEGUNDOS=31536000) solo cuando todo
+# yase.my vaya por HTTPS. No se activa «incluir subdominios» ni «precarga» a propósito (ver docs/SEGURIDAD.md).
+SECURE_HSTS_SECONDS = config('HSTS_SEGUNDOS', default=3600, cast=int) if USAR_HTTPS else 0
+SECURE_CONTENT_TYPE_NOSNIFF = True
+# El video de YouTube necesita saber de qué sitio viene (sin esto da «Error 153»: L5 cap. 14).
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+X_FRAME_OPTIONS = 'DENY'
+# Solo si Django está detrás de un proxy (nginx) que SIEMPRE pone X-Forwarded-Proto y al que nadie puede saltarse: si no, cualquiera podría
+# fingir que su pedido llegó por HTTPS. El servidor lo activa en su propio archivo de ajustes.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https') if config('CONFIAR_EN_PROXY', default=False, cast=bool) else None
+# Orígenes (con https://) que pueden enviar formularios al sitio; hace falta detrás de un proxy con HTTPS.
+CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', default='', cast=Csv())
+# `check --deploy` queda en cero, salvo estas tres cosas que NO se aplican aquí a propósito (cada una explicada en docs/SEGURIDAD.md):
+SILENCED_SYSTEM_CHECKS = [
+    'security.W008',  # redirigir de HTTP a HTTPS lo hace Cloudflare («Always Use HTTPS») antes de que el pedido llegue a Django
+    'security.W005',  # HSTS con subdominios afectaría a todo yase.my, no solo a este sitio
+    'security.W021',  # la precarga de HSTS no se puede deshacer fácilmente
+]
+
+
 # Application definition
 
 INSTALLED_APPS = [

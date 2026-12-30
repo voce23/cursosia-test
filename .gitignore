@@ -12,3 +12,11 @@ media/
 .vscode/
 # archivos estáticos recogidos para publicar (se generan con collectstatic)
 staticfiles/
+# secretos y copias de la base: nunca se suben (etapa 49). .env.example es el molde y SÍ se sube.
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.dump
+*.sql.gz
