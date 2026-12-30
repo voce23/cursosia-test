@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 from pathlib import Path
 
 from decouple import Csv, config
+from django.utils.csp import CSP
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -57,6 +58,43 @@ X_FRAME_OPTIONS = 'DENY'
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https') if config('CONFIAR_EN_PROXY', default=False, cast=bool) else None
 # Orígenes (con https://) que pueden enviar formularios al sitio; hace falta detrás de un proxy con HTTPS.
 CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', default='', cast=Csv())
+# Política de contenido (CSP, etapa 50; L5 cap. 19; documentación de Django: Content Security Policy). El navegador solo ejecuta scripts de ESTE sitio:
+# aunque alguien lograra meter un <script> en una página, no correría. Sin «nonce»: así la misma cabecera sirve para todos y Cloudflare puede guardar
+# páginas sin que el nonce se repita. Los estilos en línea sí se permiten (los colores de la marca viven en un <style> de base.html, la página 500
+# es autónoma y el panel de Django usa algunos): el riesgo grave son los scripts, y esos quedan estrictos. El único sitio externo es el video de YouTube.
+# CSP_SOLO_REPORTAR=True la deja solo como aviso en la consola del navegador (no bloquea nada): salida de emergencia si algo se rompiera.
+POLITICA_CSP = {
+    'default-src': [CSP.SELF],
+    'script-src': [CSP.SELF],
+    'style-src': [CSP.SELF, CSP.UNSAFE_INLINE],
+    'img-src': [CSP.SELF, 'data:'],
+    'font-src': [CSP.SELF],
+    'connect-src': [CSP.SELF],
+    'media-src': [CSP.SELF],
+    'frame-src': ['https://www.youtube-nocookie.com'],
+    'object-src': [CSP.NONE],
+    'base-uri': [CSP.SELF],
+    'form-action': [CSP.SELF],
+    'frame-ancestors': [CSP.NONE],
+}
+CSP_SOLO_REPORTAR = config('CSP_SOLO_REPORTAR', default=False, cast=bool)
+SECURE_CSP = {} if CSP_SOLO_REPORTAR else POLITICA_CSP
+SECURE_CSP_REPORT_ONLY = POLITICA_CSP if CSP_SOLO_REPORTAR else {}
+
+# Límite de intentos (etapa 50; cuentas/limites.py). Frena las contraseñas probadas a la fuerza, el correo de recuperar usado como bomba, las cuentas
+# falsas y el spam del contacto. LIMITAR_INTENTOS=False los apaga (salida de emergencia si un error de configuración bloqueara a todos).
+LIMITAR_INTENTOS = config('LIMITAR_INTENTOS', default=True, cast=bool)
+# De dónde sacar la IP del visitante. Vacío = la del pedido (tu computadora). Detrás de Cloudflare: CF-Connecting-IP (solo se cree si el pedido
+# pasó por Cloudflare). Sin una IP conocida no se limita por IP: ver docs/SEGURIDAD.md.
+CABECERA_IP_CLIENTE = config('CABECERA_IP_CLIENTE', default='').strip()
+# acción: (ventana en segundos, máximo por usuario o correo, máximo por IP). Entrar cuenta las contraseñas equivocadas; las demás, cada intento.
+LIMITES_DE_INTENTOS = {
+    'entrar': (config('ENTRAR_VENTANA_MINUTOS', default=15, cast=int) * 60, config('ENTRAR_MAX_POR_USUARIO', default=5, cast=int), config('ENTRAR_MAX_POR_IP', default=20, cast=int)),
+    'recuperar': (60 * 60, 3, 10),
+    'registro': (60 * 60, None, 10),
+    'contacto': (60 * 60, None, 5),
+}
+AUTHENTICATION_BACKENDS = ['cuentas.backends.ConLimite']
 # `check --deploy` queda en cero, salvo estas tres cosas que NO se aplican aquí a propósito (cada una explicada en docs/SEGURIDAD.md):
 SILENCED_SYSTEM_CHECKS = [
     'security.W008',  # redirigir de HTTP a HTTPS lo hace Cloudflare («Always Use HTTPS») antes de que el pedido llegue a Django
@@ -89,6 +127,7 @@ LOGOUT_REDIRECT_URL = 'paginas:inicio'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'django.middleware.csp.ContentSecurityPolicyMiddleware',  # la cabecera Content-Security-Policy (más abajo, SECURE_CSP)
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',

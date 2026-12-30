@@ -4,6 +4,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import cache_control
 
+from cuentas.limites import dicho_para_una_persona, registrar, segundos_de_espera
+
 from .apariencia import TIPOS_DE_LOGO, extension_de, logo_para_servir
 from .correos import avisar_contacto
 from .forms import ContactoForm
@@ -37,6 +39,13 @@ def contacto(request):
     if request.method == "POST":
         formulario = ContactoForm(request.POST)
         if formulario.is_valid():
+            espera = segundos_de_espera("contacto", request)
+            if espera:  # muchos mensajes seguidos desde la misma conexión (spam): no se guarda y se avisa
+                messages.error(request, f"Enviaste varios mensajes seguidos. Espera {dicho_para_una_persona(espera)} para escribir otro.")
+                respuesta = render(request, "paginas/contacto.html", {"formulario": formulario, "titulo_og": "Contacto"}, status=429)
+                respuesta.headers["Retry-After"] = str(espera)
+                return respuesta
+            registrar("contacto", request)
             mensaje = formulario.save()
             avisar_contacto(mensaje)  # le avisa al dueño por correo; si el correo falla, el mensaje igual quedó guardado en el panel
             messages.success(request, "¡Gracias! Recibimos tu mensaje.")

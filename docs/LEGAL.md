@@ -13,7 +13,7 @@ La migración `paginas/0011` crea **cinco páginas en borrador** (sin publicar, 
 | Política de reembolsos | `/p/reembolsos/` | Cuándo y cómo se devuelve el dinero (casi todo son huecos: lo decide el dueño) |
 | Aviso legal | `/p/aviso-legal/` | Quién es el titular del sitio y cómo contactarlo |
 
-Si el dueño ya tenía una página con esa dirección corta, la migración **no la toca**.
+Si el dueño ya tenía una página con esa dirección corta, la migración **no la toca**. **Tampoco actualiza un borrador ya sembrado:** si cambia `paginas/legales.py` (por ejemplo, el párrafo de los intentos de la etapa 50), las páginas que ya están en una base no se modifican: copia el párrafo nuevo a mano desde el panel.
 
 ## Cómo se completan y se publican
 1. Cada texto trae partes con la marca **`[COMPLETAR: …]`** (nombre o razón social, NIT, dirección, correo, plazos de devolución, ciudad de los tribunales, proveedor de correo…) y, arriba, un aviso de revisar con un abogado.
@@ -35,7 +35,7 @@ Si el dueño ya tenía una página con esa dirección corta, la migración **no 
 Todo esto se verificó el 29-dic-2026 y **hay pruebas que lo vigilan** (si el sitio cambia y el texto queda desactualizado, una prueba falla):
 - **Cookies:** el sitio pone solo `sessionid` (la sesión: se borra al salir y vence a las **2 semanas**, `SESSION_COOKIE_AGE`) y `csrftoken` (seguridad de los formularios: **52 semanas**, `CSRF_COOKIE_AGE`). Se comprobó en Chrome: tras registrarse y navegar, esas dos y ninguna más.
 - **Sin analítica ni scripts de terceros:** ninguna página carga un `<script src=…>`. El único recurso externo es el video de YouTube (`youtube-nocookie.com`).
-- **Datos que se guardan:** cuenta (nombre de usuario, correo, contraseña cifrada, fecha de aceptación), avance de lecciones, pedidos y comprobantes, mensajes de contacto, correos enviados (sin los de recuperar contraseña) y el registro técnico del servidor (IP, fecha y dirección pedida; errores).
+- **Datos que se guardan:** cuenta (nombre de usuario, correo, contraseña cifrada, fecha de aceptación), avance de lecciones, pedidos y comprobantes, mensajes de contacto, correos enviados (sin los de recuperar contraseña), los intentos que frenan el abuso (etapa 50: qué se intentó, IP, hora y una huella del usuario o correo, no su texto; se borran solos a las 24 horas) y el registro técnico del servidor (IP, fecha y dirección pedida; errores).
 - **Quién ve qué:** los comprobantes solo los ven quien los subió y el dueño; los instructores no ven pagos (etapas 45 y 46).
 - **Cómo se paga:** QR o transferencia con comprobante revisado a mano; el acceso se activa al aprobar; el monto es el del pedido.
 

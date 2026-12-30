@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.views import PasswordResetConfirmView, PasswordResetView
+from django.contrib.auth.views import LoginView, PasswordResetConfirmView, PasswordResetView
 from django.conf import settings
 from django.db.models import Count
 from django.shortcuts import redirect, render
@@ -11,7 +11,23 @@ from paginas.correos import remitente, una_linea
 from paginas.models import AjustesSitio
 from paginas.seo import sin_indexar
 
-from .forms import RegistroForm
+from .forms import FormularioDeEntrada, RegistroForm
+from .limites import dicho_para_una_persona, registrar, segundos_de_espera
+
+
+class EntrarView(LoginView):
+    """Entrar, con el límite de contraseñas equivocadas (cuentas/limites.py). Lo bloqueado responde 429 y dice cuántos segundos esperar."""
+
+    template_name = "cuentas/entrar.html"
+    authentication_form = FormularioDeEntrada
+    extra_context = {"noindex": True}
+
+    def form_invalid(self, form):
+        respuesta = super().form_invalid(form)
+        if form.espera:
+            respuesta.status_code = 429
+            respuesta.headers["Retry-After"] = str(form.espera)
+        return respuesta
 
 
 @sin_indexar
@@ -19,6 +35,13 @@ def registro(request):
     if request.user.is_authenticated:
         return redirect("paginas:inicio")
     if request.method == "POST":
+        espera = segundos_de_espera("registro", request)
+        if espera:  # demasiados intentos de crear cuentas desde la misma conexión
+            messages.error(request, f"Se crearon demasiadas cuentas desde tu conexión. Espera {dicho_para_una_persona(espera)} y vuelve a intentarlo.")
+            respuesta = render(request, "cuentas/registro.html", {"formulario": RegistroForm(), "noindex": True}, status=429)
+            respuesta.headers["Retry-After"] = str(espera)
+            return respuesta
+        registrar("registro", request)  # cada intento cuenta, salga bien o mal: así tampoco se pueden adivinar nombres de usuario a toda velocidad
         formulario = RegistroForm(request.POST)
         if formulario.is_valid():
             usuario = formulario.save()  # la contraseña se guarda cifrada (hash), nunca tal cual
@@ -68,6 +91,10 @@ class RecuperarView(PasswordResetView):
     extra_context = {"noindex": True}
 
     def form_valid(self, form):
+        correo = form.cleaned_data["email"]
+        if segundos_de_espera("recuperar", self.request, correo):
+            return redirect(self.get_success_url())  # pidió demasiadas veces: no se manda nada y NO se le dice (que no sirva para sondear)
+        registrar("recuperar", self.request, correo)  # cuenta exista o no la cuenta: si no, el contador delataría qué correos tienen cuenta
         ajustes = AjustesSitio.cargar()
         self.from_email = remitente(ajustes)  # «Nombre del sitio <dirección>», como los demás correos del sitio
         self.extra_email_context = {"nombre_sitio": una_linea(ajustes.nombre_sitio, 60), "firma": ajustes.firma_correos.strip(), "validez": _validez()}

@@ -62,6 +62,7 @@ Esta política explica qué datos tuyos guarda este sitio, para qué y qué pued
 - Los mensajes que nos escribes desde la página de contacto (tu nombre, tu correo y el mensaje).
 - Los correos que te enviamos desde el sitio (avisos de tus pagos): guardamos el destinatario, el asunto y el texto. El correo para cambiar tu contraseña no se guarda.
 - Datos técnicos del servidor: como en cualquier sitio web, el servidor registra la dirección IP, la fecha y la dirección que se pidió, y los errores que ocurren.
+- Intentos para frenar abusos: cada contraseña equivocada al entrar, cada pedido de recuperar la contraseña, cada cuenta que se crea y cada mensaje de contacto se anotan con qué se intentó, la dirección IP y la hora, y con una huella que no se puede leer (no el texto) del usuario o del correo escrito. Se borran solos a las 24 horas y sirven para frenar a quien prueba contraseñas a la fuerza o manda correo basura.
 
 2. Para qué los usamos
 Para darte acceso a tus cursos, guardar tu avance, revisar y aprobar tus pagos, responderte, avisarte de lo que pasa con tus pedidos y mantener el sitio seguro. No los usamos para publicidad ni los vendemos.

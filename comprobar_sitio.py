@@ -159,6 +159,9 @@ def comprobar_cabeceras(sitio):
         actual = r.cabecera(nombre)
         anotar(OK if actual and (not valor or actual.upper() == valor.upper()) else FALLA, f"{nombre}: {actual or '(falta)'}")
     anotar(OK if "noindex" in r.cabecera("x-robots-tag") else FALLA, f"x-robots-tag en /entrar/: {r.cabecera('x-robots-tag') or '(falta)'}")
+    csp = r.cabecera("content-security-policy")
+    scripts = next((d.split()[1:] for d in csp.split(";") if d.split()[:1] == ["script-src"]), None)
+    anotar(OK if scripts == ["'self'"] else FALLA, f"content-security-policy: script-src {' '.join(scripts) if scripts is not None else '(falta la política)'} (solo scripts de este sitio, ninguno en línea)")
     if sitio.https:
         hsts = r.cabecera("strict-transport-security")
         anotar(OK if hsts else AVISO, f"strict-transport-security: {hsts or '(falta: USAR_HTTPS debería estar activo)'}")

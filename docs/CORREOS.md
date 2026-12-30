@@ -78,7 +78,7 @@ Con un servidor SMTP **real pero local** (`aiosmtpd`, fuera del proyecto) y el s
 
 ## Lo que esto NO hace
 - **No verifica que el correo sea de la persona** (no hay confirmación al registrarse).
-- **No limita cuántas veces se pide recuperar la contraseña** (Django no lo trae): alguien podría llenar de correos la bandeja de una persona.
+- **Limita los pedidos de recuperar la contraseña (etapa 50):** 3 por correo y 10 por IP cada hora; al pasarse no se manda nada y la respuesta es la misma de siempre. Ver `docs/SEGURIDAD.md`.
 - **No envía correo de bienvenida ni recordatorios.**
 - **No probó un proveedor real** (Gmail, SendGrid, SES…): ni su bandeja de entrada, ni SPF/DKIM/DMARC, ni si los correos caen en «no deseado».
 - **No tiene cola:** si el servidor de correo es lento, ese pedido espera hasta `EMAIL_TIMEOUT`.

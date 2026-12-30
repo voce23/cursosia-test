@@ -295,6 +295,14 @@ def test_la_politica_de_privacidad_nombra_los_datos_que_el_sitio_de_verdad_guard
         assert dato in texto, dato
 
 
+def test_la_politica_de_privacidad_cuenta_los_intentos_que_se_guardan_y_por_cuanto_tiempo():
+    from datetime import timedelta
+    from cuentas.limites import RETENCION
+    texto = Pagina.objects.get(slug="privacidad").contenido
+    assert "Intentos para frenar abusos" in texto and "se borran solos a las 24 horas" in texto.lower() and "huella" in texto
+    assert RETENCION == timedelta(hours=24)  # si cambia el tiempo que se guardan, este texto también debe cambiar
+
+
 def test_la_politica_de_privacidad_dice_que_los_instructores_no_ven_los_pagos():
     assert "instructores no ven los pagos" in Pagina.objects.get(slug="privacidad").contenido
 

@@ -38,6 +38,11 @@ def test_las_cabeceras_y_las_cookies_son_las_esperadas(sitio):
     assert not fallas()
 
 
+def test_el_recorrido_comprueba_la_politica_de_contenido(sitio):
+    ensayo.comprobar_cabeceras(sitio)
+    assert any(estado == ensayo.OK and "content-security-policy: script-src 'self'" in texto for estado, texto in ensayo.mensajes)
+
+
 def test_robots_y_el_mapa_del_sitio_estan_bien(sitio):
     ensayo.comprobar_buscadores(sitio)
     assert not fallas()
@@ -146,7 +151,8 @@ class Falsa:
         return self.cabeceras.get(nombre.lower(), "")
 
 
-SEGURAS = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "same-origin", "X-Robots-Tag": "noindex, nofollow", "Server": "nginx"}
+SEGURAS = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "same-origin", "X-Robots-Tag": "noindex, nofollow", "Server": "nginx",
+          "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src https://www.youtube-nocookie.com"}
 INICIO = '<html><meta name="description" content="x"><link rel="canonical" href="/"><link rel="stylesheet" href="/static/css/estilos.44db85a1d1ad.css">'
 
 
@@ -239,10 +245,16 @@ def test_una_accion_solo_post_que_responde_200_a_un_get_es_una_falla():
     assert any("solo acepta POST" in texto for texto in ejecutar(ensayo.comprobar_errores, **{"/cursos/x/inscribirse/": Falsa(200, "ok")}))
 
 
-@pytest.mark.parametrize("cabecera", ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "X-Robots-Tag"])
+@pytest.mark.parametrize("cabecera", ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "X-Robots-Tag", "Content-Security-Policy"])
 def test_una_cabecera_de_seguridad_que_falta_es_una_falla(cabecera):
     sin = {k: v for k, v in SEGURAS.items() if k != cabecera}
     assert any(cabecera.lower() in texto for texto in ejecutar(ensayo.comprobar_cabeceras, **{"/entrar/": Falsa(200, INICIO, sin, ["csrftoken=a; SameSite=Lax"])}))
+
+
+@pytest.mark.parametrize("politica", ["default-src 'self'", "script-src 'self' 'unsafe-inline'", "script-src *", "script-src 'self' https://cdn.ejemplo.com"])
+def test_una_politica_que_deja_scripts_en_linea_o_de_otros_sitios_es_una_falla(politica):
+    mala = {**SEGURAS, "Content-Security-Policy": politica}
+    assert any("content-security-policy" in texto for texto in ejecutar(ensayo.comprobar_cabeceras, **{"/entrar/": Falsa(200, INICIO, mala, ["csrftoken=a; SameSite=Lax"])}))
 
 
 def test_x_frame_options_con_otro_valor_es_una_falla():
