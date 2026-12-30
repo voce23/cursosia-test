@@ -98,7 +98,11 @@ def test_sin_ningun_elemento_el_sitio_funciona(client):
 
 @pytest.fixture
 def terminos():
-    return Pagina.objects.create(titulo="Términos y condiciones", slug="terminos", contenido="Primer párrafo.\n\nSegundo párrafo.", publicada=True, en_pie=True)
+    """La página de términos YA existe (la migración 0011 la deja como borrador): aquí se completa y se publica, como haría el dueño."""
+    pagina, _ = Pagina.objects.update_or_create(
+        slug="terminos", defaults={"titulo": "Términos y condiciones", "contenido": "Primer párrafo.\n\nSegundo párrafo.", "publicada": True, "en_pie": True}
+    )
+    return pagina
 
 
 def test_una_pagina_publicada_se_ve_en_su_direccion_con_sus_parrafos(client, terminos):
@@ -264,8 +268,8 @@ def test_las_consultas_del_inicio_no_crecen_con_la_cantidad_de_elementos(client,
 
 
 def test_el_dueño_crea_una_pagina_desde_el_panel(admin_client):
-    admin_client.post("/admin/paginas/pagina/add/", {"titulo": "Privacidad", "slug": "privacidad", "contenido": "Texto.", "publicada": "on", "en_pie": "on"})
-    pagina = Pagina.objects.get(slug="privacidad")
+    admin_client.post("/admin/paginas/pagina/add/", {"titulo": "Datos", "slug": "datos", "contenido": "Texto.", "publicada": "on", "en_pie": "on"})
+    pagina = Pagina.objects.get(slug="datos")
     assert pagina.publicada and pagina.en_pie
 
 

@@ -330,7 +330,7 @@ def test_el_mapa_no_incluye_borradores(client, curso_con_modulos):  # curso_con_
 
 
 def test_el_mapa_incluye_las_paginas_publicadas(client):
-    Pagina.objects.create(titulo="Privacidad", slug="privacidad", publicada=True, contenido="x")
+    Pagina.objects.update_or_create(slug="privacidad", defaults={"titulo": "Privacidad", "publicada": True, "contenido": "x"})
     assert "http://testserver/p/privacidad/" in direcciones(client)
 
 

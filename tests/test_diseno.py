@@ -97,7 +97,7 @@ def test_en_una_pagina_del_sitio_solo_su_elemento_esta_marcado(html_de):
 
 
 def test_en_una_pagina_sin_elemento_en_el_menu_ninguno_esta_marcado(html_de):
-    Pagina.objects.create(titulo="Privacidad", slug="privacidad", contenido="x", publicada=True)
+    Pagina.objects.update_or_create(slug="privacidad", defaults={"titulo": "Privacidad", "contenido": "x", "publicada": True})
     assert actuales(html_de("/p/privacidad/")) == []
 
 

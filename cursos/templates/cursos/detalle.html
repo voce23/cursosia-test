@@ -49,7 +49,7 @@
       {% else %}
         <p><a class="boton" href="{% url 'cuentas:entrar' %}?next={{ request.path|urlencode }}">Inicia sesión para comprar</a> <a href="{% url 'cuentas:registro' %}">¿No tienes cuenta? Créala</a></p>
       {% endif %}
-      <p><a href="{% url 'paginas:contacto' %}">¿Dudas? Escríbenos</a></p>
+      <p>{% for p in paginas_del_pie %}{% if p.slug == "reembolsos" %}<a href="{{ p.get_absolute_url }}">{{ p.titulo }}</a> · {% endif %}{% endfor %}<a href="{% url 'paginas:contacto' %}">¿Dudas? Escríbenos</a></p>
     </section>
   {% endif %}
 

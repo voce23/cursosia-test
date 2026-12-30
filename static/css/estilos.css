@@ -207,3 +207,9 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
 .estado-en_revision { background: #fff2cc; color: #664d03; }
 .mis-pedidos { padding-left: 1.25rem; }
 .mis-pedidos li { margin-bottom: 0.5rem; }
+
+/* --- la casilla de aceptar los términos (etapa 48) --- */
+.campo-casilla { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.2rem 0.6rem; }
+.campo-casilla input { width: 1.5rem; height: 1.5rem; flex: none; margin: 0.1rem 0 0; padding: 0; }
+.campo-casilla label { flex: 1; margin: 0; font-weight: 400; }
+.campo-casilla .error { flex-basis: 100%; margin: 0; }

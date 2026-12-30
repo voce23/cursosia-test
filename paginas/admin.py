@@ -113,10 +113,15 @@ class MensajeContactoAdmin(admin.ModelAdmin):
 class PaginaAdmin(admin.ModelAdmin):
     """Las páginas de texto del sitio: quiénes somos, términos, privacidad… Se ven en /p/<dirección corta>/."""
 
-    list_display = ("titulo", "slug", "publicada", "en_pie", "actualizada")
+    list_display = ("titulo", "slug", "publicada", "por_completar", "en_pie", "actualizada")
     list_filter = ("publicada", "en_pie")
     search_fields = ("titulo", "contenido")
     prepopulated_fields = {"slug": ("titulo",)}  # el panel escribe la dirección corta mientras escribes el título
+
+    @admin.display(description="por completar")
+    def por_completar(self, pagina):
+        faltan = pagina.partes_por_completar
+        return f"{faltan} parte{'s' if faltan != 1 else ''}" if faltan else "—"
 
 
 @admin.register(ItemMenu)

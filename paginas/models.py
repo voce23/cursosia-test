@@ -6,6 +6,7 @@ from django.db import models
 from django.urls import reverse
 
 from .apariencia import COLOR_FONDO_POR_DEFECTO, COLOR_MARCA_POR_DEFECTO, ruta_logo, ruta_qr, validar_color, validar_logo, validar_qr
+from .legales import por_completar
 
 
 AVISO_ANTERIOR = "Este curso es de pago. Para inscribirte, escríbenos desde la página de contacto y te decimos cómo pagar."  # el de las etapas 39 a 44
@@ -183,6 +184,16 @@ class Pagina(models.Model):
 
     def get_absolute_url(self):
         return reverse("paginas:pagina", args=[self.slug])  # el panel muestra el botón «Ver en el sitio»
+
+    @property
+    def partes_por_completar(self):
+        """Cuántos «[COMPLETAR: …]» quedan en el texto (los borradores legales los traen: docs/LEGAL.md)."""
+        return por_completar(self.contenido)
+
+    def clean(self):
+        # una página con huecos sin llenar jamás se muestra al público: el visitante leería «[COMPLETAR: nombre del titular]»
+        if self.publicada and self.partes_por_completar:
+            raise ValidationError({"publicada": f"Todavía quedan {self.partes_por_completar} partes por completar («[COMPLETAR: …]»). Llénalas y borra las marcas antes de publicar."})
 
 
 class ItemMenu(models.Model):

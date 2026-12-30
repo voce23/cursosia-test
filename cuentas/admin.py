@@ -14,6 +14,8 @@ class UsuarioAdmin(UserAdmin):
     list_display = ("username", "email", "rol", "is_active", "last_login")
     list_filter = ("is_active", "is_superuser", "groups")
     actions = ["hacer_instructor", "quitar_rol_de_instructor"]
+    readonly_fields = UserAdmin.readonly_fields + ("acepto_terminos_el",)
+    fieldsets = UserAdmin.fieldsets + (("Términos", {"fields": ("acepto_terminos_el",)}),)
 
     @admin.display(description="rol")
     def rol(self, usuario):

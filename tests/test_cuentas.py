@@ -6,7 +6,7 @@ pytestmark = pytest.mark.django_db
 
 Usuario = get_user_model()
 CLAVE = "una-clave-larga-y-rara-2026"
-DATOS = {"username": "ana", "email": "ana@example.com", "password1": CLAVE, "password2": CLAVE}
+DATOS = {"username": "ana", "email": "ana@example.com", "password1": CLAVE, "password2": CLAVE, "acepto": "on"}
 
 
 def crear_ana():
