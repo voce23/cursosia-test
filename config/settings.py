@@ -84,8 +84,8 @@ SECURE_CSP_REPORT_ONLY = POLITICA_CSP if CSP_SOLO_REPORTAR else {}
 # Límite de intentos (etapa 50; cuentas/limites.py). Frena las contraseñas probadas a la fuerza, el correo de recuperar usado como bomba, las cuentas
 # falsas y el spam del contacto. LIMITAR_INTENTOS=False los apaga (salida de emergencia si un error de configuración bloqueara a todos).
 LIMITAR_INTENTOS = config('LIMITAR_INTENTOS', default=True, cast=bool)
-# De dónde sacar la IP del visitante. Vacío = la del pedido (tu computadora). Detrás de Cloudflare: CF-Connecting-IP (solo se cree si el pedido
-# pasó por Cloudflare). Sin una IP conocida no se limita por IP: ver docs/SEGURIDAD.md.
+# De dónde sacar la IP del visitante. Vacío = la del pedido (tu computadora). En el servidor, con «sitio … --cloudflare»: X-Real-IP, que pone nginx
+# ya corregida (no se puede falsificar). CF-Connecting-IP a secas solo se cree si el pedido pasó por Cloudflare. Sin una IP conocida no se limita por IP.
 CABECERA_IP_CLIENTE = config('CABECERA_IP_CLIENTE', default='').strip()
 # acción: (ventana en segundos, máximo por usuario o correo, máximo por IP). Entrar cuenta las contraseñas equivocadas; las demás, cada intento.
 LIMITES_DE_INTENTOS = {
