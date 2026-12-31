@@ -14,11 +14,19 @@ ssh -t servidor-casa 'cd ~/sitios && sudo ./verificar.sh'      # debe terminar s
 Eso activa la IP real del visitante, las copias cada 6 horas, el vigilante cada 5 minutos y los arreglos de nginx. Detalle: `docs/SERVIDOR.md`. **Y en GitHub:** deja la cuenta al día (*Settings → Billing and plans*): hoy está bloqueada por un problema de facturación y la revisión automática no puede correr (sección G). Después: **cambia la contraseña de `sudo` del servidor** (quedó escrita en el chat) y guarda **una copia de tu clave privada de age** fuera de la laptop (`docs/COPIAS.md`).
 
 ## B. Correo (una hora, y es lo más importante)
-Sin correo, **quien olvide su contraseña no puede entrar** y tú no recibes aviso de los comprobantes nuevos. Hace falta un proveedor de SMTP (Gmail con «contraseña de aplicación», Brevo, etc.: **verifica sus límites actuales**). Pon en `/etc/sitios/cursosia.env`: `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` (`docs/CORREOS.md`), y reinicia con `sudo sitio actualizar cursosia`. Luego:
+Sin correo, **quien olvide su contraseña no puede entrar** y tú no recibes aviso de los comprobantes nuevos. Hace falta un proveedor de SMTP (Gmail con «contraseña de aplicación», Brevo, etc.: **verifica sus límites actuales**). Con Gmail: activa la verificación en dos pasos y crea una «contraseña de aplicación» (16 letras) en la cuenta de Google; **nunca la escribas en un chat**.
+
+**Camino fácil (sin editar archivos):** `configurar-correo.sh` te pide la contraseña sin mostrarla, **comprueba que el servidor de correo la acepte antes de guardar nada**, la guarda en `/etc/sitios/cursosia.env` (con copia de antes: `cursosia.env.antes`), pone `AVISOS_DE_ERRORES` y los avisos del vigilante a tu correo, reinicia el sitio y te manda un correo de prueba.
 ```
-sudo ./configurar-aviso.sh tu@correo.com           # avisos del vigilante (si algo se cae)
+cd ~/Documentos/PROYECTOS/servidor-casa
+scp sitios/configurar-correo.sh servidor-casa:sitios/
+ssh -t servidor-casa 'cd ~/sitios && sudo ./configurar-correo.sh cursosia tu-correo@gmail.com'
 ```
-y en el mismo archivo `AVISOS_DE_ERRORES=tu@correo.com` (errores 500). **Compruébalo de verdad:** en la página «Entrar» pide recuperar tu contraseña con tu correo y mira que llegue (y que no caiga en «no deseado»; para tu propio dominio hacen falta SPF, DKIM y DMARC).
+Probado en una máquina virtual con un servidor de correo de mentira que exige contraseña: con una mala **no cambia nada**; con la buena guarda, reinicia, y el sitio manda correo con esa configuración. **No probado con Gmail de verdad** (solo que `smtp.gmail.com:587` acepta el cifrado con certificado verificado). Para otro proveedor: `--host servidor --puerto N` (y `--ssl` si usa el puerto 465).
+
+**A mano (alternativa):** pon en `/etc/sitios/cursosia.env`: `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` (`docs/CORREOS.md`) y `AVISOS_DE_ERRORES=tu@correo.com`, reinicia con `sudo sitio actualizar cursosia` y luego `sudo ./configurar-aviso.sh tu@correo.com` (avisos del vigilante).
+
+**Compruébalo de verdad:** en la página «Entrar» pide recuperar tu contraseña con tu correo y mira que llegue (y que no caiga en «no deseado»; para tu propio dominio hacen falta SPF, DKIM y DMARC).
 
 ## C. Cobro y textos (lo que más puede tardar)
 1. **Ajustes del sitio → Cobro:** carga el QR, los datos de la transferencia, las instrucciones y la moneda.
