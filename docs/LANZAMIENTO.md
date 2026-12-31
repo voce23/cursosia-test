@@ -11,7 +11,7 @@ ssh -t servidor-casa 'cd ~/sitios && sudo ./base.sh'
 ssh -t servidor-casa 'sudo sitio dominio cursosia lms.yase.my --cloudflare'
 ssh -t servidor-casa 'cd ~/sitios && sudo ./verificar.sh'      # debe terminar sin fallos
 ```
-Eso activa la IP real del visitante, las copias cada 6 horas, el vigilante cada 5 minutos y los arreglos de nginx. Detalle: `docs/SERVIDOR.md`. Después: **cambia la contraseña de `sudo` del servidor** (quedó escrita en el chat) y guarda **una copia de tu clave privada de age** fuera de la laptop (`docs/COPIAS.md`).
+Eso activa la IP real del visitante, las copias cada 6 horas, el vigilante cada 5 minutos y los arreglos de nginx. Detalle: `docs/SERVIDOR.md`. **Y en GitHub:** deja la cuenta al día (*Settings → Billing and plans*): hoy está bloqueada por un problema de facturación y la revisión automática no puede correr (sección G). Después: **cambia la contraseña de `sudo` del servidor** (quedó escrita en el chat) y guarda **una copia de tu clave privada de age** fuera de la laptop (`docs/COPIAS.md`).
 
 ## B. Correo (una hora, y es lo más importante)
 Sin correo, **quien olvide su contraseña no puede entrar** y tú no recibes aviso de los comprobantes nuevos. Hace falta un proveedor de SMTP (Gmail con «contraseña de aplicación», Brevo, etc.: **verifica sus límites actuales**). Pon en `/etc/sitios/cursosia.env`: `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` (`docs/CORREOS.md`), y reinicia con `sudo sitio actualizar cursosia`. Luego:
@@ -55,7 +55,9 @@ CURSOSIA_DUENO=dueno CURSOSIA_DUENO_CLAVE=… python recorrido_alumno.py http://
 **No hace:** mirar los correos por sí solo, ni lo que se ve en un navegador (diseño, celular), ni probar con Cloudflare real, ni medir carga.
 
 ## G. Revisión automática en GitHub (etapa 58)
-`.github/workflows/pruebas.yml` corre `./verificar.sh` (Django, migraciones, secretos en los archivos **y en todo el historial**, y las pruebas) en cada cambio a `main` y en cada propuesta, con PostgreSQL 17 y Python 3.13, en la nube de GitHub (gratis en un repositorio público). **No publica nada ni toca tu servidor:** solo dice si el cambio pasa. Se ve en la pestaña **Actions** del repositorio; si falla, GitHub te manda un correo. Sus valores de entorno son de mentira (hay una prueba que lo vigila). `publicar.sh` sigue siendo lo que publica, y sigue corriendo `./verificar.sh` en tu laptop antes.
+`.github/workflows/pruebas.yml` corre `./verificar.sh` (Django, migraciones, secretos en los archivos **y en todo el historial**, y las pruebas) con PostgreSQL 17 y Python 3.13, en la nube de GitHub (gratis en un repositorio público). **No publica nada ni toca tu servidor:** solo dice si el cambio pasa.
+
+**Estado honesto: NO se probó que funcione.** La primera ejecución (30-dic-2026) **no empezó**: GitHub respondió «*The job was not started because your account is locked due to a billing issue*». Es un problema de **facturación de tu cuenta de GitHub** (método de pago o límite de gasto), no del archivo. **Te toca a ti:** entra a GitHub → *Settings → Billing and plans* y deja la cuenta al día; después corre el flujo a mano (pestaña **Actions** → «Pruebas» → **Run workflow**) y mira que pase. Mientras tanto quedó **solo manual** (para no mandarte un correo de fallo en cada subida); cuando funcione, el propio archivo trae, comentado, el cambio para que corra solo en cada cambio a `main` y en cada propuesta. Sus valores de entorno son de mentira (hay una prueba que lo vigila). `publicar.sh` sigue siendo lo que publica, y sigue corriendo `./verificar.sh` en tu laptop antes.
 
 ## Lo que sigue pendiente aunque hagas todo esto
 - Hay **un solo servidor en tu casa**: sin luz o sin internet, el sitio no está. Para cobrar conviene saberlo y, más adelante, evaluar un servidor en la nube.

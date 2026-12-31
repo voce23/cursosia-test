@@ -10,8 +10,28 @@ def test_corre_la_rutina_de_verificacion_de_siempre():
     assert "- run: ./verificar.sh" in FLUJO
 
 
-def test_corre_en_cada_cambio_a_main_y_en_cada_propuesta():
-    assert re.search(r"on:\s*\n\s+push:\s*\n\s+branches: \[main\]\s*\n\s+pull_request:", FLUJO)
+def disparadores():
+    """Las claves que están directamente bajo `on:` (sin expresiones regulares con repeticiones anidadas: una así se colgó una vez al no encontrar nada)."""
+    lineas = FLUJO.splitlines()
+    inicio = lineas.index("on:")
+    claves = []
+    for linea in lineas[inicio + 1:]:
+        if linea.strip().startswith("#") or not linea.strip():
+            continue
+        if not linea.startswith(" "):  # volvió a la izquierda: terminó el bloque
+            break
+        if len(linea) - len(linea.lstrip()) == 2:
+            claves.append(linea.strip().rstrip(":"))
+    return claves
+
+
+def test_por_ahora_solo_corre_a_mano_hasta_que_la_cuenta_de_github_este_al_dia():
+    """La primera ejecución automática no empezó por un bloqueo de facturación de la cuenta de GitHub: así no manda un correo de fallo en cada subida."""
+    assert disparadores() == ["workflow_dispatch"]
+
+
+def test_explica_como_volver_a_activarla_en_cada_cambio():
+    assert "billing issue" in FLUJO and "pull_request:" in FLUJO and "#     push:" in FLUJO
 
 
 def test_baja_el_historial_completo_para_revisar_los_secretos_de_todo_el_pasado():

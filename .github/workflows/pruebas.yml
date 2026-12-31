@@ -3,10 +3,15 @@
 # No publica nada ni toca ningún servidor: solo dice si el cambio pasa o no. El repositorio es público: GitHub Actions es gratis.
 name: Pruebas
 
+# POR AHORA SOLO A MANO (pestaña Actions → «Pruebas» → Run workflow). La primera ejecución automática (30-dic-2026) no empezó: GitHub dijo
+# «your account is locked due to a billing issue» (un problema de facturación de la CUENTA de GitHub, no de este archivo). Mientras siga así,
+# cada subida mandaría un correo de fallo. Cuando la cuenta esté al día, cambia esto por:
+#   on:
+#     push:
+#       branches: [main]
+#     pull_request:
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
