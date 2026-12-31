@@ -35,7 +35,7 @@ def directivas(cabecera):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("ruta", ["/", "/cursos/", "/contacto/", "/entrar/", "/registro/", "/recuperar/", "/preguntas/", "/robots.txt", "/pagina-que-no-existe/", "/admin/login/"])
+@pytest.mark.parametrize("ruta", ["/", "/cursos/", "/contacto/", "/entrar/", "/registro/", "/recuperar/", "/preguntas/", "/robots.txt", "/salud/", "/pagina-que-no-existe/", "/admin/login/"])
 def test_cada_respuesta_trae_la_politica_completa(client, ruta):
     respuesta = client.get(ruta)
     assert respuesta["Content-Security-Policy"] == POLITICA
@@ -209,7 +209,7 @@ def test_la_pagina_de_cuenta_y_los_datos_estructurados_no_traen_scripts_en_linea
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("ruta", [
-    "/admin/", "/admin/cuentas/usuario/", "/admin/cuentas/usuario/add/", "/admin/cuentas/intento/", "/admin/cursos/curso/", "/admin/cursos/curso/add/",
+    "/admin/", "/admin/estado/", "/admin/cuentas/usuario/", "/admin/cuentas/usuario/add/", "/admin/cuentas/intento/", "/admin/cursos/curso/", "/admin/cursos/curso/add/",
     "/admin/cursos/pedido/", "/admin/cursos/inscripcion/", "/admin/paginas/ajustessitio/", "/admin/paginas/pagina/", "/admin/paginas/pagina/add/",
     "/admin/paginas/correosaliente/", "/admin/paginas/mensajecontacto/", "/admin/auth/group/",
 ])

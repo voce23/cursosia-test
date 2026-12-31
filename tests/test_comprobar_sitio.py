@@ -43,6 +43,21 @@ def test_el_recorrido_comprueba_la_politica_de_contenido(sitio):
     assert any(estado == ensayo.OK and "content-security-policy: script-src 'self'" in texto for estado, texto in ensayo.mensajes)
 
 
+def test_el_recorrido_comprueba_el_punto_de_salud(sitio):
+    ensayo.comprobar_paginas_publicas(sitio)
+    assert any(estado == ensayo.OK and "/salud/ → 200" in texto for estado, texto in ensayo.mensajes)
+
+
+def test_un_punto_de_salud_que_falla_es_una_falla():
+    vistas = ejecutar(ensayo.comprobar_paginas_publicas, **{"/salud/": Falsa(503, '{"estado": "falla"}')})
+    assert any("/salud/ → 503" in texto for texto in vistas)
+
+
+def test_un_punto_de_salud_que_responde_200_pero_no_dice_ok_es_una_falla():
+    vistas = ejecutar(ensayo.comprobar_paginas_publicas, **{"/salud/": Falsa(200, "<html>otra cosa</html>")})
+    assert any("/salud/ → 200" in texto for texto in vistas)
+
+
 def test_robots_y_el_mapa_del_sitio_estan_bien(sitio):
     ensayo.comprobar_buscadores(sitio)
     assert not fallas()
@@ -173,6 +188,7 @@ class SitioSano:
             return self.cambios[ruta]
         sanas = {
             "/cursos/": Falsa(200, '<a href="/cursos/python/">curso</a>', SEGURAS),
+            "/salud/": Falsa(200, '{"estado": "ok"}', SEGURAS),
             "/entrar/": Falsa(200, INICIO, {**SEGURAS}, ["csrftoken=abc; SameSite=Lax; Path=/"]),
             "/esta-pagina-no-existe-xyz/": Falsa(404, "<title>No encontramos</title><a href='/'>Ir al inicio</a>", SEGURAS),
             "/cuenta/": Falsa(302, "", {"Location": "/entrar/?next=/cuenta/"}),

@@ -1,0 +1,16 @@
+{% extends "admin/index.html" %}
+{% comment %}La portada del panel. El dueño ve arriba un resumen de «Estado del sitio» (config/estado.py); el instructor, la portada de siempre.{% endcomment %}
+{% block content %}
+{% if resumen_estado %}
+<div class="module" id="resumen-estado">
+  <table>
+    <caption><a href="{% url 'admin:estado' %}">Estado del sitio</a></caption>
+    <tr><th scope="row">Comprobantes de pago por revisar</th><td>{{ resumen_estado.en_revision }}</td></tr>
+    <tr><th scope="row">Correos que fallaron</th><td>{{ resumen_estado.correos_fallidos }}</td></tr>
+    <tr><th scope="row">Mensajes de contacto sin leer</th><td>{{ resumen_estado.sin_leer }}</td></tr>
+    <tr><th scope="row">Cosas obligatorias que faltan para abrir el sitio al público</th><td>{{ resumen_estado.faltan }}</td></tr>
+  </table>
+</div>
+{% endif %}
+{{ block.super }}
+{% endblock %}

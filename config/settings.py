@@ -247,6 +247,9 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # por consola está apagada: un error 500 no dejaría NINGUNA línea (se comprobó en el ensayo con gunicorn y nginx, docs/ENSAYO.md).
 # Aquí los errores (los 500, con su traceback) van a la salida de errores, que gunicorn y systemd recogen en journald.
 # Nivel ERROR y no WARNING: los 404 de los robots (/wp-login.php…) son WARNING y llenarían el registro.
+# A quién le llega el correo cuando hay un error 500 (config/avisos.py). Vacío = nadie: los errores siguen en el registro del servidor.
+AVISOS_DE_ERRORES = config('AVISOS_DE_ERRORES', default='', cast=Csv())
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
@@ -254,9 +257,11 @@ LOGGING = {
     'handlers': {
         'errores': {'class': 'logging.StreamHandler', 'stream': 'ext://sys.stderr', 'formatter': 'sencillo'},
         'nada': {'class': 'logging.NullHandler'},
+        'avisar': {'class': 'config.avisos.AvisoDeErrores', 'level': 'ERROR'},  # el correo del error 500 (si AVISOS_DE_ERRORES tiene a alguien)
     },
     'loggers': {
         'django': {'handlers': ['errores'], 'level': 'ERROR'},
+        'django.request': {'handlers': ['avisar'], 'level': 'ERROR', 'propagate': True},  # además de la salida de errores de arriba
         # Un «Host» que no está en ALLOWED_HOSTS lo mandan los robots de internet todos los días: Django lo registra como ERROR con su traceback
         # entero. Se silencia ese logger (lo recomienda la documentación de Django) para que el registro solo tenga errores reales.
         'django.security.DisallowedHost': {'handlers': ['nada'], 'propagate': False},

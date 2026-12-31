@@ -1,0 +1,51 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Inicio</a> &rsaquo; Estado del sitio</div>
+{% endblock %}
+{% block content %}
+<div id="content-main">
+  <div class="module">
+    <h2>Necesita tu atención</h2>
+    <table>
+      <thead><tr><th scope="col">Qué</th><th scope="col">Cuántos</th><th scope="col">Detalle</th></tr></thead>
+      <tbody>
+      {% for fila in pendientes.cola %}
+        <tr>
+          <th scope="row"><a href="{{ fila.enlace }}">{{ fila.titulo }}</a></th>
+          <td>{{ fila.cantidad }}{% if fila.urgente %} · <strong>lleva más de 24 horas</strong>{% elif fila.atencion %} · atender{% endif %}</td>
+          <td>{{ fila.detalle }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module">
+    <h2>Cómo anda el sitio</h2>
+    <table>
+      <tbody>
+      {% for fila in pendientes.movimiento %}<tr><th scope="row">{{ fila.titulo }}</th><td>{{ fila.cantidad }}</td></tr>{% endfor %}
+      {% for etiqueta, cantidad in pendientes.intentos %}<tr><th scope="row">Intentos registrados en 24 horas: {{ etiqueta }}</th><td>{{ cantidad }}</td></tr>{% empty %}<tr><th scope="row">Intentos registrados en 24 horas</th><td>0</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <p class="help">Las copias de seguridad y los servicios se revisan en el servidor (<code>sudo ./verificar.sh</code>), no desde aquí. Si el sitio se cae, esta página tampoco se ve: para eso está el aviso externo (docs/MONITOREO.md).</p>
+  </div>
+
+  <div class="module">
+    <h2>Antes de abrir el sitio al público: {{ lista.obligatorios_listos }} de {{ lista.obligatorios_total }} obligatorias listas</h2>
+    <table>
+      <thead><tr><th scope="col">Estado</th><th scope="col">Qué</th><th scope="col">Cómo se arregla</th></tr></thead>
+      <tbody>
+      {% for fila in lista.items %}
+        <tr>
+          <td>{% if fila.listo %}<strong>Listo</strong>{% elif fila.obligatorio %}<strong>FALTA</strong>{% else %}Recomendado{% endif %}</td>
+          <td>{{ fila.texto }}</td>
+          <td>{% if not fila.listo %}{{ fila.como }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="help">Esta lista solo mira lo que el sitio puede ver de sí mismo: nunca muestra el valor de un ajuste. No comprueba que el correo llegue de verdad ni que un abogado haya revisado los textos.</p>
+  </div>
+</div>
+{% endblock %}

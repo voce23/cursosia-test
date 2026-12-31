@@ -77,6 +77,8 @@ def comprobar_paginas_publicas(sitio):
     for ruta in ("/", "/cursos/", "/preguntas/", "/contacto/", "/entrar/", "/registro/"):
         r = sitio.pedir(ruta)
         anotar(OK if r.estado == 200 else FALLA, f"{ruta} → {r.estado} ({r.milisegundos:.0f} ms)")
+    r = sitio.pedir("/salud/")
+    anotar(OK if r.estado == 200 and '"ok"' in r.texto else FALLA, f"/salud/ → {r.estado} (el punto de salud que consulta un monitor externo)")
     inicio = sitio.pedir("/")
     curso = re.search(r'href="(/cursos/[a-z0-9-]+/)"', sitio.pedir("/cursos/").texto)
     if curso:

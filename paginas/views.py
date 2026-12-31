@@ -1,8 +1,10 @@
 from django.contrib import messages
-from django.http import Http404, HttpResponse
+from django.db import connection
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.cache import cache_control
+from django.views.decorators.cache import cache_control, never_cache
+from django.views.decorators.http import require_safe
 
 from cuentas.limites import dicho_para_una_persona, registrar, segundos_de_espera
 
@@ -10,7 +12,7 @@ from .apariencia import TIPOS_DE_LOGO, extension_de, logo_para_servir
 from .correos import avisar_contacto
 from .forms import ContactoForm
 from .models import AjustesSitio, Pagina, PreguntaFrecuente, Testimonio
-from .seo import resumir, url_absoluta
+from .seo import resumir, sin_indexar, url_absoluta
 
 
 def inicio(request):
@@ -55,6 +57,24 @@ def contacto(request):
     return render(request, "paginas/contacto.html", {"formulario": formulario, "titulo_og": "Contacto"})
 
 
+@never_cache
+@require_safe
+@sin_indexar
+def salud(request):
+    """El «¿estás vivo?» para un monitor externo (etapa 55; docs/MONITOREO.md): 200 si el sitio atiende y la base de datos responde, 503 si no.
+
+    Sin sesión y sin datos: solo «ok» o «falla» (un monitor público no debe aprender nada del sitio: ni la versión, ni el nombre de la base, ni el error).
+    Nunca se guarda en ningún caché (un «ok» viejo escondería una caída).
+    """
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+    except Exception:  # cualquier falla de la base es «falla»: el monitor solo necesita saber que no está bien
+        return JsonResponse({"estado": "falla"}, status=503)
+    return JsonResponse({"estado": "ok"})
+
+
 @cache_control(public=True, max_age=60 * 60 * 24 * 7)  # la dirección lleva ?v=<código del archivo>: un logo nuevo es otra dirección
 def logo(request):
     """El logo del sitio. Es lo ÚNICO de media/ que se publica, y solo por aquí: el resto de media/ sigue sin ninguna ruta."""
@@ -82,6 +102,7 @@ def robots(request):
         "Disallow: /cursos/*/comprar/",
         "Disallow: /pedidos/",
         "Disallow: /recuperar/",
+        "Disallow: /salud/",
         "",
         f"Sitemap: {url_absoluta(request, reverse('paginas:sitemap'))}",
     ]

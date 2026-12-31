@@ -13,6 +13,7 @@ urlpatterns = [
     path("preguntas/", views.preguntas, name="preguntas"),
     path("contacto/", views.contacto, name="contacto"),
     path("logo/", views.logo, name="logo"),
+    path("salud/", views.salud, name="salud"),
     path("robots.txt", views.robots, name="robots"),
     path("sitemap.xml", cache_control(public=True, max_age=60 * 60)(sitemap), {"sitemaps": MAPAS}, name="sitemap"),
 ]
