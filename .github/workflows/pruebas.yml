@@ -1,0 +1,50 @@
+# La rutina de verificación (./verificar.sh) en cada cambio, con PostgreSQL de verdad (etapa 58; docs/LANZAMIENTO.md).
+# Revisa lo mismo que revisas tú a mano: Django, migraciones, secretos (en los archivos y en TODO el historial) y las pruebas.
+# No publica nada ni toca ningún servidor: solo dice si el cambio pasa o no. El repositorio es público: GitHub Actions es gratis.
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: cursosia
+          POSTGRES_PASSWORD: clave-de-prueba-solo-para-ci
+          POSTGRES_DB: cursosia
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cursosia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      # Valores de MENTIRA, solo para esta máquina de pruebas (no hay ningún secreto en este archivo).
+      SECRET_KEY: clave-de-prueba-solo-para-ci-0123456789-abcdefghijklmnopqrstuvwxyz
+      DEBUG: "False"
+      DB_NAME: cursosia
+      DB_USER: cursosia
+      DB_PASSWORD: clave-de-prueba-solo-para-ci
+      DB_HOST: localhost
+      DB_PORT: "5432"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # el historial completo: comprobar_secretos.py --historial lo revisa entero
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: ./verificar.sh

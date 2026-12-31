@@ -54,6 +54,9 @@ CURSOSIA_DUENO=dueno CURSOSIA_DUENO_CLAVE=… python recorrido_alumno.py http://
 
 **No hace:** mirar los correos por sí solo, ni lo que se ve en un navegador (diseño, celular), ni probar con Cloudflare real, ni medir carga.
 
+## G. Revisión automática en GitHub (etapa 58)
+`.github/workflows/pruebas.yml` corre `./verificar.sh` (Django, migraciones, secretos en los archivos **y en todo el historial**, y las pruebas) en cada cambio a `main` y en cada propuesta, con PostgreSQL 17 y Python 3.13, en la nube de GitHub (gratis en un repositorio público). **No publica nada ni toca tu servidor:** solo dice si el cambio pasa. Se ve en la pestaña **Actions** del repositorio; si falla, GitHub te manda un correo. Sus valores de entorno son de mentira (hay una prueba que lo vigila). `publicar.sh` sigue siendo lo que publica, y sigue corriendo `./verificar.sh` en tu laptop antes.
+
 ## Lo que sigue pendiente aunque hagas todo esto
 - Hay **un solo servidor en tu casa**: sin luz o sin internet, el sitio no está. Para cobrar conviene saberlo y, más adelante, evaluar un servidor en la nube.
 - **El correo no se confirma al registrarse**: se pueden crear cuentas con correos ajenos.
