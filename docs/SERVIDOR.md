@@ -48,13 +48,14 @@ En una **máquina virtual Debian 13 recién creada** (sin nada instalado), con e
 1. **`base.sh` habría roto nginx en tu servidor.** El cambio pendiente de las etapas 44 agregaba `server_tokens off;` a `00-comunes.conf`, pero **Debian 13 ya lo trae en `nginx.conf`**: nginx daba «directive is duplicate» y, mientras estuviera así, **todo `sitio actualizar` fallaba** (comprueba nginx antes de recargar). Ahora solo se agrega si falta. *Si hubieras aplicado ese cambio sin esta prueba, las actualizaciones se habrían detenido.*
 2. **Una copia hecha en el mismo minuto pisaba a la anterior** (los nombres llevaban solo `HHMM`). Con `sitio volver --con-base`, la copia «de antes de actualizar» se sobrescribía con la que `volver` hace antes de actuar, y la base «restaurada» era la actual. Ahora los nombres llevan segundos y **nunca se pisa una copia** (si el nombre existe, se agrega `-2`, `-3`…).
 3. **`verificar.sh` exigía `php-fpm` aunque no hubiera ningún sitio Laravel.** `base.sh` borra el pool por defecto de PHP y, sin pool, `php-fpm` no arranca tras un reinicio: lo mostró tu servidor real al volver a encenderse el 30-dic (26 bien, 1 fallo). El servidor estaba bien; la revisión era la equivocada. Ahora solo se exige con un sitio Laravel.
-4. (De la etapa 53) `sitio volver` dos veces seguidas intentaba deshacer migraciones que el código viejo no conoce; ahora solo deshace las que el código al que vuelve no tiene.
+4. **`base.sh` no dejaba la regla que rechaza dominios desconocidos en un Debian recién instalado** (confundía el sitio `default` del paquete de nginx con una instalación antigua). Se notaba solo ejecutándolo dos veces; lo encontró la prueba de restaurar (etapa 54, `docs/COPIAS.md`).
+5. (De la etapa 53) `sitio volver` dos veces seguidas intentaba deshacer migraciones que el código viejo no conoce; ahora solo deshace las que el código al que vuelve no tiene.
 
 ## Aplicarlo en tu servidor real (te toca a ti: usa `sudo`)
 El servidor de casa **todavía corre las herramientas anteriores**: lo de esta etapa y los cambios de nginx de las etapas 44 siguen sin aplicarse. **Corre los comandos desde la carpeta `servidor-casa`** (el primer intento del 30-dic falló porque se corrió desde `lms`: `scp` no encontró `sitios/base.sh`, y los demás comandos usaron las herramientas viejas, sin cambiar nada):
 ```
 cd ~/Documentos/PROYECTOS/servidor-casa
-scp sitios/base.sh sitios/sitio.sh sitios/verificar.sh sitios/respaldo.sh servidor-casa:sitios/
+scp sitios/* servidor-casa:sitios/            # toda la carpeta: base.sh instala también el horario y las herramientas de copias
 ssh -t servidor-casa 'cd ~/sitios && sudo ./base.sh'
 ssh -t servidor-casa 'sudo sitio dominio cursosia lms.yase.my --cloudflare'     # activa realip, USAR_HTTPS y la IP real; vuelve a desplegar
 ssh -t servidor-casa 'cd ~/sitios && sudo ./verificar.sh'                        # debe dar 0 con fallo
@@ -64,4 +65,4 @@ Después, desde tu laptop: `python comprobar_sitio.py http://192.168.0.117 --hos
 ## Lo que esto NO hace
 - No se probó con Cloudflare ni con el hardware real (disco, red). No se midió cuánto tarda el sitio en volver tras un reinicio de gunicorn ni se garantiza que no haya un corte de unos segundos al actualizar.
 - Solo hay **un servidor**: si se apaga, el sitio no está (pasó el 30-dic: estaba apagado).
-- Un servidor limpio se instala con `base.sh` y `sitio alta`, pero **los datos** (base y archivos subidos) se restauran desde una copia (`servidor-casa` ya tiene el simulacro de restauración; la documentación y la prueba completa de restaurar son la etapa 54, todavía no hecha).
+- Un servidor limpio se instala con `base.sh` y `sitio alta`, pero **los datos** (base y archivos subidos) se restauran desde una copia (`docs/COPIAS.md`, etapa 54).
