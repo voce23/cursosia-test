@@ -47,11 +47,13 @@ En una **máquina virtual Debian 13 recién creada** (sin nada instalado), con e
 ### Defectos que esa prueba encontró (y se corrigieron)
 1. **`base.sh` habría roto nginx en tu servidor.** El cambio pendiente de las etapas 44 agregaba `server_tokens off;` a `00-comunes.conf`, pero **Debian 13 ya lo trae en `nginx.conf`**: nginx daba «directive is duplicate» y, mientras estuviera así, **todo `sitio actualizar` fallaba** (comprueba nginx antes de recargar). Ahora solo se agrega si falta. *Si hubieras aplicado ese cambio sin esta prueba, las actualizaciones se habrían detenido.*
 2. **Una copia hecha en el mismo minuto pisaba a la anterior** (los nombres llevaban solo `HHMM`). Con `sitio volver --con-base`, la copia «de antes de actualizar» se sobrescribía con la que `volver` hace antes de actuar, y la base «restaurada» era la actual. Ahora los nombres llevan segundos y **nunca se pisa una copia** (si el nombre existe, se agrega `-2`, `-3`…).
-3. (De la etapa 53) `sitio volver` dos veces seguidas intentaba deshacer migraciones que el código viejo no conoce; ahora solo deshace las que el código al que vuelve no tiene.
+3. **`verificar.sh` exigía `php-fpm` aunque no hubiera ningún sitio Laravel.** `base.sh` borra el pool por defecto de PHP y, sin pool, `php-fpm` no arranca tras un reinicio: lo mostró tu servidor real al volver a encenderse el 30-dic (26 bien, 1 fallo). El servidor estaba bien; la revisión era la equivocada. Ahora solo se exige con un sitio Laravel.
+4. (De la etapa 53) `sitio volver` dos veces seguidas intentaba deshacer migraciones que el código viejo no conoce; ahora solo deshace las que el código al que vuelve no tiene.
 
 ## Aplicarlo en tu servidor real (te toca a ti: usa `sudo`)
-El servidor de casa **todavía corre las herramientas anteriores**: lo de esta etapa y los cambios de nginx de las etapas 44 siguen sin aplicarse. Desde `servidor-casa` en tu laptop:
+El servidor de casa **todavía corre las herramientas anteriores**: lo de esta etapa y los cambios de nginx de las etapas 44 siguen sin aplicarse. **Corre los comandos desde la carpeta `servidor-casa`** (el primer intento del 30-dic falló porque se corrió desde `lms`: `scp` no encontró `sitios/base.sh`, y los demás comandos usaron las herramientas viejas, sin cambiar nada):
 ```
+cd ~/Documentos/PROYECTOS/servidor-casa
 scp sitios/base.sh sitios/sitio.sh sitios/verificar.sh sitios/respaldo.sh servidor-casa:sitios/
 ssh -t servidor-casa 'cd ~/sitios && sudo ./base.sh'
 ssh -t servidor-casa 'sudo sitio dominio cursosia lms.yase.my --cloudflare'     # activa realip, USAR_HTTPS y la IP real; vuelve a desplegar
