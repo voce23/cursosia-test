@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block ancho %} contenido--angosto{% endblock %}
 
 {% comment %}Django la muestra cuando un formulario llega sin su token de seguridad (CSRF): la página estuvo abierta mucho tiempo o el navegador bloquea las cookies.
 No se muestra el motivo técnico («reason»): no le sirve a quien navega.{% endcomment %}

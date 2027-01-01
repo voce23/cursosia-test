@@ -144,7 +144,7 @@ def test_una_pagina_que_no_existe_da_404(client):
 
 
 def test_el_titulo_de_la_pestaña_lleva_el_de_la_pagina_y_el_nombre_del_sitio(client, terminos):
-    assert "<title>Términos y condiciones · Cursosia</title>" in client.get("/p/terminos/").content.decode()
+    assert "<title>Términos y condiciones · yase</title>" in client.get("/p/terminos/").content.decode()
 
 
 def test_la_direccion_corta_de_una_pagina_es_unica(terminos):

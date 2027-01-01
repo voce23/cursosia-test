@@ -4,7 +4,7 @@ from django.utils import timezone
 
 
 class Usuario(AbstractUser):
-    """Usuario de Cursosia. Hoy es igual al de Django; así se puede ampliar sin rehacer la base."""
+    """Usuario del sitio. Hoy es igual al de Django; así se puede ampliar sin rehacer la base."""
 
     acepto_terminos_el = models.DateTimeField(
         "aceptó los términos el", null=True, blank=True, editable=False,

@@ -18,7 +18,7 @@ def test_sin_iniciar_sesion_el_panel_manda_al_acceso(client):
 
 def test_el_dueno_ve_el_panel_con_los_titulos_en_espanol(admin_client):
     html = admin_client.get("/admin/").content.decode()
-    assert "Cursosia · panel del dueño" in html
+    assert "yase · panel del dueño" in html
     assert "Qué quieres administrar" in html
     assert "Páginas del sitio" in html
     assert "Ajustes del sitio" in html

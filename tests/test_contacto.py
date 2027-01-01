@@ -12,7 +12,7 @@ def test_la_pagina_de_contacto_carga_con_su_formulario(client):
     respuesta = client.get("/contacto/")
     html = respuesta.content.decode()
     assert respuesta.status_code == 200
-    assert "<title>Contacto · Cursosia</title>" in html
+    assert "<title>Contacto · yase</title>" in html
     for campo in ("nombre", "correo", "mensaje"):
         assert f'name="{campo}"' in html
     assert 'name="csrfmiddlewaretoken"' in html

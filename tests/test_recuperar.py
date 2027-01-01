@@ -75,7 +75,7 @@ def test_pedir_el_enlace_manda_un_correo_a_esa_persona_y_lleva_a_revisa_tu_corre
 
 def test_el_asunto_y_el_texto_estan_en_espanol_con_el_nombre_del_sitio(client, ana, mailoutbox):
     pedir_enlace(client)
-    assert mailoutbox[0].subject == "Recupera tu contraseña de Cursosia"
+    assert mailoutbox[0].subject == "Recupera tu contraseña de yase"
     assert "Hola ana" in mailoutbox[0].body and "Si no fuiste tú, ignora este correo" in mailoutbox[0].body
 
 
@@ -113,7 +113,7 @@ def test_un_nombre_de_sitio_con_saltos_de_linea_no_rompe_el_asunto(client, ana, 
 
 def test_el_correo_sale_con_el_nombre_del_sitio_y_la_direccion_configurada(client, ana, mailoutbox, settings):
     pedir_enlace(client)
-    assert mailoutbox[0].from_email == f"Cursosia <{settings.DEFAULT_FROM_EMAIL}>"
+    assert mailoutbox[0].from_email == f"yase <{settings.DEFAULT_FROM_EMAIL}>"
 
 
 # --- lo que NO revela ---

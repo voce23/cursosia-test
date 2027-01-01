@@ -3,22 +3,24 @@
 {% block titulo %}Cursos · {{ nombre_sitio }}{% endblock %}
 
 {% block contenido %}
-  <h1>Cursos</h1>
+  <header class="encabezado-pagina">
+    <h1>Cursos</h1>
+    <p class="lema">{{ ajustes.texto_catalogo|default:lema }}</p>
+  </header>
+
+  <nav class="filtros" aria-label="Filtrar cursos por precio">
+    <a href="{% url 'cursos:catalogo' %}"{% if not filtro %} aria-current="page"{% endif %}>Todos</a>
+    <a href="{% url 'cursos:catalogo' %}?precio=gratis"{% if filtro == 'gratis' %} aria-current="page"{% endif %}>Gratis</a>
+    <a href="{% url 'cursos:catalogo' %}?precio=pago"{% if filtro == 'pago' %} aria-current="page"{% endif %}>De pago</a>
+  </nav>
 
   {% if cursos %}
-    <div class="tarjetas">
-      {% for curso in cursos %}
-        <article class="tarjeta">
-          <h2><a href="{{ curso.get_absolute_url }}">{{ curso.titulo }}</a></h2>
-          <p>{{ curso.resumen }}</p>
-          <p class="datos">
-            <span class="etiqueta{% if curso.es_gratis %} gratis{% endif %}">{% if curso.es_gratis %}Gratis{% else %}Precio: {{ curso.precio }} {{ ajustes.moneda }}{% endif %}</span>
-            <span>{{ curso.total_modulos }} módulo{{ curso.total_modulos|pluralize }}</span>
-          </p>
-        </article>
-      {% endfor %}
+    <div class="cuadricula-cursos">
+      {% for curso in cursos %}{% include "cursos/_tarjeta_curso.html" %}{% endfor %}
     </div>
+  {% elif filtro %}
+    <p class="vacio">No hay cursos {% if filtro == 'gratis' %}gratis{% else %}de pago{% endif %} por ahora. <a href="{% url 'cursos:catalogo' %}">Ver todos los cursos</a>.</p>
   {% else %}
-    <p>Todavía no hay cursos publicados. Vuelve pronto.</p>
+    <p class="vacio">Todavía no hay cursos publicados. Vuelve pronto.</p>
   {% endif %}
 {% endblock %}

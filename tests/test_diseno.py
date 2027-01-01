@@ -82,8 +82,17 @@ def test_en_el_inicio_solo_el_inicio_esta_marcado(html_de):
     assert actuales(html_de("/")) == ["Inicio"]
 
 
-def test_en_el_catalogo_solo_cursos_esta_marcado(html_de):
-    assert actuales(html_de("/cursos/")) == ["Cursos"]
+def test_en_el_catalogo_solo_cursos_esta_marcado_en_el_menu(html_de):
+    menu = html_de("/cursos/").split('<nav class="menu" aria-label="Principal">')[1].split("</nav>")[0]
+    assert actuales(menu) == ["Cursos"]
+
+
+def test_en_el_catalogo_el_filtro_marca_cual_esta_activo(html_de):
+    filtros = lambda ruta: actuales(html_de(ruta).split('<nav class="filtros"')[1].split("</nav>")[0])
+    assert filtros("/cursos/") == ["Todos"]
+    assert filtros("/cursos/?precio=gratis") == ["Gratis"]
+    assert filtros("/cursos/?precio=pago") == ["De pago"]
+    assert filtros("/cursos/?precio=cualquier-cosa") == ["Todos"]  # un valor raro se ignora: se muestran todos
 
 
 def test_dentro_de_un_curso_y_de_una_leccion_sigue_marcado_cursos(client, alumno, curso_publicado, inscrito_en_sesion):
@@ -166,3 +175,71 @@ def test_el_css_da_foco_visible_a_todo_y_al_enlace_de_salto(css):
 def test_el_css_parte_las_palabras_largas_en_vez_de_ensanchar_la_pagina(css):
     assert "overflow-wrap: anywhere" in regla(css, ".contenido")
     assert "min-height: 44px" in regla(css, ".boton")  # y los botones son fáciles de tocar
+
+
+def test_el_css_hace_que_todas_las_paginas_ocupen_al_menos_el_80_por_ciento_de_la_pantalla(css):
+    assert "--ancho-pagina: max(72rem, 80vw)" in regla(css, ":root")  # nunca menos de 72 rem, y en pantallas grandes el 80 % del ancho
+    assert "var(--ancho-pagina)" in regla(css, ".contenido")  # el contenido de TODAS las páginas usa esa medida…
+    assert "var(--ancho-pagina)" in regla(css, ".cabecera") and "var(--ancho-pagina)" in regla(css, ".pie")  # …y la cabecera y el pie, la misma
+
+
+def test_ninguna_pagina_rediseniada_sigue_marcada_como_angosta(html_de):
+    """`contenido--angosto` es una salida temporal de las páginas sin su diseño ancho (etapas 60 y 61). El catálogo ya está rediseñado: no la lleva."""
+    assert "contenido--angosto" not in html_de("/cursos/")
+
+
+# ---------- la letra del sitio y lo que la página pide (etapa 59) ----------
+
+def test_la_letra_es_un_archivo_propio_con_su_licencia_y_pesa_poco(settings):
+    from pathlib import Path
+
+    fuentes = Path(settings.BASE_DIR) / "static" / "fonts"
+    archivo = fuentes / "plus-jakarta-sans-latin-wght-normal.woff2"
+    assert archivo.read_bytes()[:4] == b"wOF2"  # un woff2 de verdad, no una página de error guardada con esa extensión
+    assert archivo.stat().st_size < 60 * 1024  # una sola fuente variable: unos 28 KB
+    licencia = (fuentes / "OFL-PlusJakartaSans.txt").read_text(encoding="utf-8")
+    assert "SIL Open Font License" in licencia  # la licencia viaja con la fuente
+
+
+def test_el_css_declara_la_letra_y_la_usa_en_todo_el_sitio(css):
+    declaracion = regla(css, "@font-face")
+    assert 'font-family: "Plus Jakarta Sans"' in declaracion and "font-display: swap" in declaracion
+    assert "font-weight: 200 800" in declaracion  # fuente variable: todos los pesos con un solo archivo
+    assert "Plus Jakarta Sans" in regla(css, ":root") and "var(--letra)" in regla(css, "body")
+
+
+def test_la_pagina_precarga_la_letra_del_propio_sitio(html_de):
+    html = html_de("/")
+    assert '<link rel="preload" href="/static/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>' in html
+    assert html.index('rel="preload"') < html.index('rel="stylesheet"')  # se empieza a bajar antes de que llegue el CSS
+
+
+DESCARGAS = re.compile(
+    r'<(?:script|img|iframe|source|video|audio)\b[^>]*?\bsrc="(?:https?:)?//'  # lo que el navegador BAJA: scripts, imágenes, marcos, medios…
+    r'|<link\b[^>]*?\brel="(?:stylesheet|preload|modulepreload|icon|prefetch)"[^>]*?\bhref="(?:https?:)?//'  # …y las hojas de estilo, las precargas y los íconos
+)
+
+
+@pytest.mark.parametrize("ruta", PUBLICAS)
+def test_ninguna_pagina_publica_pide_recursos_a_otro_sitio(html_de, ruta):
+    """La política de privacidad dice «sin scripts de terceros» y la CSP solo deja pasar al propio sitio: ni letra, ni CSS, ni imágenes de afuera.
+
+    Las direcciones (`<link rel="canonical">`, `og:url`) sí llevan el dominio completo: no se bajan, solo dicen cuál es la página.
+    """
+    assert not DESCARGAS.findall(html_de(ruta))
+
+
+def test_la_prueba_de_recursos_externos_si_detecta_uno():
+    """Una prueba que nunca falla no vigila nada: se comprueba que el patrón reconoce lo que debe reconocer y deja pasar lo demás."""
+    assert DESCARGAS.search('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">')
+    assert DESCARGAS.search('<script src="//cdn.ejemplo.com/a.js"></script>')
+    assert DESCARGAS.search('<img class="x" src="https://otro.sitio/foto.png" alt="">')
+    assert DESCARGAS.search('<link rel="preload" href="https://fonts.gstatic.com/a.woff2" as="font">')
+    assert not DESCARGAS.search('<link rel="canonical" href="https://lms.yase.my/cursos/">')
+    assert not DESCARGAS.search('<link rel="stylesheet" href="/static/css/estilos.css">')
+    assert not DESCARGAS.search('<img src="/cursos/python/portada/?v=abc" alt="">')
+
+
+def test_el_css_no_pide_nada_a_otro_sitio(css):
+    assert "@import" not in css
+    assert not re.search(r"url\(\s*['\"]?(https?:)?//", css)

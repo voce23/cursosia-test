@@ -16,7 +16,7 @@ from paginas.correos import base_de
 from .importar import MAXIMO_DE_LINEAS, analizar, importar
 from .models import Curso, Inscripcion, Leccion, LeccionCompletada, Modulo, Pedido
 from .pagos import PagoError, aprobar, rechazar
-from .widgets import ArchivoPrivado
+from .widgets import ArchivoPrivado, PortadaActual
 
 
 class ModuloInline(admin.TabularInline):
@@ -65,6 +65,7 @@ class CursoAdmin(SoloLoSuyo, admin.ModelAdmin):
     search_fields = ("titulo", "resumen")
     prepopulated_fields = {"slug": ("titulo",)}  # el panel escribe la dirección corta mientras escribes el título
     inlines = [ModuloInline]
+    formfield_overrides = {models.ImageField: {"widget": PortadaActual}}  # la portada se ve por su vista pública, sin enlace a /media/
 
     def _curso_de(self, curso):
         return curso

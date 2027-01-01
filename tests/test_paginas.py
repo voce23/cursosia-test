@@ -12,7 +12,7 @@ def test_la_pagina_de_inicio_carga(client):
     respuesta = client.get("/")
     assert respuesta.status_code == 200
     assert "paginas/inicio.html" in nombres_de_plantillas(respuesta)
-    assert "Cursosia" in respuesta.content.decode()
+    assert "yase" in respuesta.content.decode()
 
 
 def test_la_pagina_acerca_sembrada_por_la_migracion_carga(client):

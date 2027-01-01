@@ -37,3 +37,13 @@ def test_si_el_archivo_cambia_la_huella_cambia(settings, tmp_path):
     despues = staticfiles_storage.url("css/prueba.css")
     assert antes != despues  # otro contenido, otro nombre: el navegador pide el nuevo
     assert re.match(r"^/static/css/prueba\.[0-9a-f]{12}\.css$", despues)
+
+
+def test_la_fuente_sale_con_huella_y_el_css_publicado_apunta_a_esa_misma_huella(settings, tmp_path):
+    """Si el CSS pidiera la fuente por su nombre sin huella, el navegador podría tener una copia vieja o dar 404."""
+    publicar(settings, tmp_path)
+    css = (tmp_path / staticfiles_storage.url("css/estilos.css").removeprefix("/static/")).read_text(encoding="utf-8")
+    fuente = staticfiles_storage.url("fonts/plus-jakarta-sans-latin-wght-normal.woff2")
+    assert re.match(r"^/static/fonts/plus-jakarta-sans-latin-wght-normal\.[0-9a-f]{12}\.woff2$", fuente), fuente
+    assert (tmp_path / fuente.removeprefix("/static/")).exists()
+    assert fuente.rsplit("/", 1)[1] in css  # el @font-face del CSS publicado ya trae el nombre con huella

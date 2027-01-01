@@ -1,3 +1,5 @@
+from pathlib import PurePosixPath
+
 from django.conf import settings
 from django.core.validators import FileExtensionValidator, MinValueValidator
 from django.db import models
@@ -6,6 +8,7 @@ from django.urls import reverse
 
 from .archivos import ruta_guia, validar_epub, validar_pdf, validar_tamano
 from .comprobantes import ruta_comprobante, validar_comprobante
+from .portadas import VARIANTES_SIN_IMAGEN, iniciales_de, ruta_portada, validar_portada
 from .videos import id_de_youtube
 
 
@@ -19,6 +22,11 @@ class Curso(models.Model):
     instructor = models.ForeignKey(
         settings.AUTH_USER_MODEL, verbose_name="instructor", null=True, blank=True, on_delete=models.SET_NULL, related_name="cursos_que_dicta",
         help_text="Quien arma y edita este curso. Un instructor solo ve sus cursos; el dueño los ve todos.",
+    )
+    imagen = models.ImageField(
+        "portada", upload_to=ruta_portada, max_length=100, blank=True, validators=[validar_portada],
+        help_text="PNG, JPG o WebP, hasta 2 MB y 3000 × 3000 píxeles. Se muestra en formato 16:9 (si no lo es, se recorta el centro): mejor una imagen horizontal de 1280 × 720. "
+        "Sin portada, el catálogo muestra un bloque de color con las iniciales del curso.",
     )
     precio = models.DecimalField("precio", max_digits=8, decimal_places=2, default=0, validators=[MinValueValidator(0)], help_text="0 significa que el curso es gratis.")
     publicado = models.BooleanField("publicado", default=False, help_text="Un curso sin publicar es un borrador: el público no lo ve.")
@@ -39,6 +47,21 @@ class Curso(models.Model):
     @property
     def es_gratis(self):
         return self.precio == 0
+
+    @property
+    def portada_url(self):
+        """La dirección pública de la portada (la vista /cursos/<dirección corta>/portada/), con el código del archivo: una imagen nueva cambia la dirección."""
+        return f"{reverse('cursos:portada', args=[self.slug])}?v={PurePosixPath(self.imagen.name).stem}" if self.imagen else ""
+
+    @property
+    def iniciales(self):
+        """Lo que se escribe sobre la portada cuando el curso no tiene imagen."""
+        return iniciales_de(self.titulo)
+
+    @property
+    def variante_de_portada(self):
+        """Cuál de los colores de la portada sin imagen le toca (siempre el mismo para el mismo curso)."""
+        return (self.pk or 0) % VARIANTES_SIN_IMAGEN
 
 
 class Inscripcion(models.Model):

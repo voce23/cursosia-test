@@ -37,3 +37,25 @@ El plan decía `<details>`. Con `<details>` el menú queda oculto cuando está c
 - Un video de YouTube real dentro de la lección (en esta prueba el recuadro del video salió negro porque Chrome no tenía red).
 - Modo oscuro: no existe.
 - No hay animaciones, así que no hizo falta ninguna regla para «reducir movimiento».
+
+
+# Rediseño «tipo Udemy» (etapa 59, primera parte)
+
+El creador pidió un sitio de aspecto profesional, **tipo Udemy**, en **todas las páginas**. Se copian los *patrones* (cuadrícula de tarjetas con portada, filtros, cabecera y pie sobrios), no la marca ni datos que el sitio no tiene: **no hay calificaciones, estrellas ni «N estudiantes» inventados**.
+
+## Qué cambió en esta etapa
+- **Letra propia:** *Plus Jakarta Sans* (variable, 200–800, licencia OFL 1.1) en `static/fonts/` (28 KB, subconjunto `latin`: cubre ñ, tildes, ¿ ¡ « »). La sirve el propio sitio con `font-display: swap` y se precarga. **No** se usa Google Fonts: la política de privacidad dice «sin scripts de terceros» y la CSP es `font-src 'self'`. No trae `←`, `→` ni `✓`: esos signos salen con la letra del sistema.
+- **Sistema de diseño en `:root`** (`static/css/estilos.css`): colores derivados de los tres que el dueño elige en el panel (`--marca-suave`, `--marca-oscura` con `color-mix`), radios, sombras con tinte del texto (no negro puro) y transiciones de 200 ms solo en `transform` y color. Quien prefiere menos movimiento no ve nada animado.
+- **Ancho:** el contenido de **todas** las páginas mide `max(72rem, 80vw)`: al menos el 80 % de la pantalla (1536 px en una de 1920; 1152 px en una de 1366) y la cabecera y el pie usan la misma medida. `contenido--angosto` (40 rem) es una salida **temporal** de las páginas que aún no tienen su diseño ancho (etapas 60 y 61); cada una la pierde al rediseñarla, y una prueba vigila que el catálogo no la tenga.
+- **Cabecera** fija con sombra sutil; «Entrar» (contorno) y «Crear cuenta» (relleno). **Pie** oscuro en dos columnas. Ícono de pestaña por defecto (antes el navegador pedía `/favicon.ico` y recibía 404).
+- **Catálogo:** encabezado con el texto editable de la página de cursos, filtros «Todos / Gratis / De pago» como enlaces (`?precio=gratis|pago`, sin JavaScript; un valor raro se ignora) y cuadrícula de 5 → 4 → 2 → 1 columnas. Tarjeta: portada 16:9, título, resumen (2 líneas), instructor (solo si tiene nombre completo: nunca el nombre de usuario), «N lecciones · X h Y min» y precio abajo; toda la tarjeta es un clic (un solo enlace extendido con `::after`), con elevación al pasar el mouse.
+- **Todo editable desde el panel:** la portada de cada curso (*Cursos → Portada*), el texto de la página de cursos (*Ajustes del sitio → Página de cursos*, vacío = el lema), el nombre del sitio y los colores. Lo que se cuenta (lecciones, minutos) sale de los módulos y lecciones del panel. La tarjeta sin portada se arma sola con las iniciales del título y un degradado de la marca (6 variantes).
+
+## Cómo se revisó (31-dic-2026, Chrome real con Playwright, base temporal con 7 cursos)
+- 1920, 1366, 768, 360 y 320 px: **sin desborde horizontal** en ninguno; 5, 4, 2, 1 y 1 columnas; la letra carga (`document.fonts.check`); el contenido mide 80 % (1920) y 88 % (1366).
+- Consola del navegador: **0 violaciones de CSP**; el único error era el `favicon.ico` (arreglado).
+- Pruebas: `tests/test_diseno.py` (letra declarada, precargada y propia; ninguna página pide recursos a otro sitio, con una prueba que comprueba que el detector sí detecta; ancho del 80 %; filtros), `tests/test_portada.py`, `tests/test_huella_estaticos.py` (el `.woff2` sale con huella y el CSS publicado apunta a ella).
+
+## Lo que no se probó
+- Contraste del texto sobre portadas **subidas por el dueño** (una foto clara): el título va debajo de la imagen, no encima, así que no depende de ella; solo las iniciales de la portada sin imagen van sobre un degradado.
+- Safari y Firefox: `color-mix`, `:has()` y `line-clamp` son de 2023 en adelante; en un navegador más viejo se pierde el degradado de las portadas vacías y el recuadro de foco de la tarjeta, pero nada se rompe.

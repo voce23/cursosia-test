@@ -210,7 +210,7 @@ def test_los_avisos_se_pueden_pausar_desde_los_ajustes(pedido, alumna, dueno, su
 
 
 def test_el_remitente_lleva_el_nombre_del_sitio_y_la_direccion_del_entorno(con_comprobante, settings, mailoutbox):
-    assert mailoutbox[0].from_email == f"Cursosia <{settings.DEFAULT_FROM_EMAIL}>"
+    assert mailoutbox[0].from_email == f"yase <{settings.DEFAULT_FROM_EMAIL}>"
 
 
 def test_un_nombre_de_sitio_con_saltos_de_linea_no_rompe_el_remitente(pedido, alumna, subida_png, django_capture_on_commit_callbacks, mailoutbox):

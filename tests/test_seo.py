@@ -162,7 +162,7 @@ def test_la_direccion_canonica_usa_la_del_sitio_cuando_esta_configurada(client, 
 
 def test_toda_pagina_publica_dice_su_sitio_idioma_y_tipo_de_tarjeta(client):
     html = client.get("/").content.decode()
-    assert etiqueta(html, 'property="og:site_name"') == "Cursosia"
+    assert etiqueta(html, 'property="og:site_name"') == "yase"
     assert etiqueta(html, 'property="og:locale"') == "es_LA"
     assert etiqueta(html, 'property="og:type"') == "website"
     assert etiqueta(html, 'name="twitter:card"') == "summary"
@@ -186,7 +186,7 @@ def test_la_pagina_de_un_curso_usa_su_resumen_y_su_titulo(client, curso_publicad
     html = client.get(curso_publicado.get_absolute_url()).content.decode()
     assert descripcion(html) == "Aprende Python paso a paso."
     assert etiqueta(html, 'property="og:title"') == "Python desde cero"
-    assert "Python desde cero · Cursosia" in html  # el <title> sigue igual
+    assert "Python desde cero · yase" in html  # el <title> sigue igual
 
 
 def test_la_pagina_de_un_curso_trae_sus_datos_estructurados(client, curso_publicado):

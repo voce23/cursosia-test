@@ -27,7 +27,7 @@ def aplicar(admin_client, accion, *usuarios):
 
 
 def test_el_encabezado_del_dueño_dice_panel_del_dueño(admin_client):
-    assert "Cursosia · panel del dueño" in admin_client.get("/admin/").content.decode()
+    assert "yase · panel del dueño" in admin_client.get("/admin/").content.decode()
 
 
 def test_el_encabezado_de_un_instructor_dice_panel_del_instructor(client):
@@ -41,7 +41,7 @@ def test_el_encabezado_de_un_instructor_dice_panel_del_instructor(client):
 
 def test_la_página_de_entrada_del_panel_no_dice_dueño_ni_instructor(client):
     html = client.get("/admin/login/").content.decode()
-    assert "Cursosia · panel" in html
+    assert "yase · panel" in html
     assert "panel del dueño" not in html and "panel del instructor" not in html
 
 

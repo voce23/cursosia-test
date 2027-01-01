@@ -1,17 +1,19 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
-from django.db.models import Count
-from django.http import FileResponse, Http404, HttpResponseBadRequest
+from django.db.models import Count, Q, Sum
+from django.db.models.functions import Coalesce
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_POST
 
-from paginas.seo import ajustes_de, datos_de_curso, sin_indexar
+from paginas.seo import ajustes_de, datos_de_curso, sin_indexar, url_absoluta
 
 from .acceso import es_de_la_casa, exigir_acceso, inscripcion_de
 from .models import Curso, Inscripcion, Leccion, LeccionCompletada, Pedido
+from .portadas import portada_para_servir
 from .progreso import resumen
 
 
@@ -20,10 +22,48 @@ def publicados():
     return Curso.objects.filter(publicado=True)
 
 
+FILTROS_DE_PRECIO = {"gratis": Q(precio=0), "pago": Q(precio__gt=0)}
+
+
+def con_totales(cursos):
+    """Los cursos con sus lecciones y minutos contados, y su instructor, todo en UNA consulta (la tarjeta del curso los muestra).
+
+    Al unir módulos con lecciones queda una fila por lección: contar y sumar sobre esa unión no repite nada (`distinct` sobraba).
+    """
+    return cursos.annotate(
+        total_lecciones=Count("modulos__lecciones"),
+        total_minutos=Coalesce(Sum("modulos__lecciones__minutos"), 0),
+    ).select_related("instructor")
+
+
 def catalogo(request):
+    # «?precio=gratis» o «?precio=pago»; cualquier otro valor se ignora y se muestran todos
+    filtro = request.GET.get("precio", "")
+    if filtro not in FILTROS_DE_PRECIO:
+        filtro = ""
+    cursos = publicados()
+    if filtro:
+        cursos = cursos.filter(FILTROS_DE_PRECIO[filtro])
     # con annotate, Django ya no usa el orden del modelo: se pide el orden de forma explícita
-    cursos = publicados().annotate(total_modulos=Count("modulos")).order_by("titulo")
-    return render(request, "cursos/catalogo.html", {"cursos": cursos, "titulo_og": "Cursos"})
+    cursos = con_totales(cursos).order_by("titulo")
+    return render(request, "cursos/catalogo.html", {"cursos": cursos, "filtro": filtro, "titulo_og": "Cursos"})
+
+
+@cache_control(public=True, max_age=60 * 60 * 24)  # la dirección lleva ?v=<código del archivo>: una portada nueva es otra dirección
+def portada(request, slug):
+    """La portada de un curso PUBLICADO, achicada (WebP de 16:9). Es lo único de los cursos en media/ que se publica, y solo por aquí.
+
+    Un borrador, un curso sin portada o un archivo que ya no está en el disco dan 404. Un día de caché (y no una semana como el logo): si el curso
+    vuelve a borrador, su imagen no debe seguir saliendo de un caché intermedio por mucho tiempo.
+    """
+    curso = get_object_or_404(publicados(), slug=slug)
+    if not curso.imagen:
+        raise Http404
+    try:
+        datos = portada_para_servir(curso.imagen.name)
+    except FileNotFoundError:
+        raise Http404
+    return HttpResponse(datos, content_type="image/webp")
 
 
 def detalle(request, slug):
@@ -38,6 +78,8 @@ def detalle(request, slug):
         "hechas": hechas,
         "titulo_og": curso.titulo,
         "descripcion": curso.resumen,
+        # al compartir el curso en redes sale su portada (si la tiene); sin ella, el logo del sitio, como en las demás páginas
+        **({"imagen_para_compartir": url_absoluta(request, curso.portada_url), "imagen_de_curso": True} if curso.imagen else {}),
         "datos_estructurados": datos_de_curso(request, curso, ajustes_de(request).nombre_sitio),  # para el buscador: qué es este curso
     }
     if inscripcion:  # el dueño y el instructor miran sin inscripción: no tienen progreso que mostrar

@@ -39,5 +39,5 @@ def test_el_menu_y_el_pie_estan_en_las_dos_paginas(client):
 
 
 def test_cada_pagina_pone_su_propio_titulo(client):
-    assert "<title>Cursosia</title>" in client.get("/").content.decode()
-    assert "<title>Acerca de · Cursosia</title>" in client.get("/p/acerca/").content.decode()
+    assert "<title>yase</title>" in client.get("/").content.decode()
+    assert "<title>Acerca de · yase</title>" in client.get("/p/acerca/").content.decode()

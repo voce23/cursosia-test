@@ -15,10 +15,11 @@
   <meta property="og:title" content="{{ titulo_og|default:nombre_sitio }}">
   <meta property="og:description" content="{{ descripcion|default:descripcion_por_defecto }}">
   {% if imagen_para_compartir %}<meta property="og:image" content="{{ imagen_para_compartir }}">{% endif %}
-  <meta name="twitter:card" content="summary">
+  <meta name="twitter:card" content="{% if imagen_de_curso %}summary_large_image{% else %}summary{% endif %}">
+  <link rel="preload" href="{% static 'fonts/plus-jakarta-sans-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
   <style>:root { --color-marca: {{ color_marca }}; --color-fondo: {{ color_fondo }}; --color-sobre-marca: {{ color_sobre_marca }}; }</style>
-  {% if ajustes.logo %}<link rel="icon" href="{{ ajustes.logo_url }}">{% endif %}
+  {% if ajustes.logo %}<link rel="icon" href="{{ ajustes.logo_url }}">{% else %}<link rel="icon" href="{% static 'img/logo.svg' %}" type="image/svg+xml">{% endif %}
   {% if datos_estructurados %}<script type="application/ld+json">{{ datos_estructurados }}</script>{% endif %}
 </head>
 <body>
@@ -43,13 +44,13 @@
         <a href="{% url 'cuentas:mi_cuenta' %}">{{ user.username }}</a>
         <form method="post" action="{% url 'cuentas:salir' %}" class="salir">{% csrf_token %}<button type="submit">Salir</button></form>
       {% else %}
-        <a href="{% url 'cuentas:entrar' %}">Entrar</a>
-        <a href="{% url 'cuentas:registro' %}">Crear cuenta</a>
+        <a class="entrar" href="{% url 'cuentas:entrar' %}">Entrar</a>
+        <a class="crear" href="{% url 'cuentas:registro' %}">Crear cuenta</a>
       {% endif %}
     </nav>
   </header>
 
-  <main class="contenido" id="contenido" tabindex="-1">
+  <main class="contenido{% block ancho %}{% endblock %}" id="contenido" tabindex="-1">
     {% if messages %}
       <ul class="avisos">
         {% for aviso in messages %}<li class="aviso {{ aviso.tags }}">{{ aviso }}</li>{% endfor %}

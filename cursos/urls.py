@@ -7,6 +7,7 @@ app_name = "cursos"
 urlpatterns = [
     path("cursos/", views.catalogo, name="catalogo"),
     path("cursos/<slug:slug>/", views.detalle, name="detalle"),
+    path("cursos/<slug:slug>/portada/", views.portada, name="portada"),
     path("cursos/<slug:slug>/inscribirse/", views.inscribirse, name="inscribirse"),
     path("cursos/<slug:slug>/comprar/", views_pagos.comprar, name="comprar"),
     path("cursos/<slug:slug>/leccion/<int:pk>/", views.leccion, name="leccion"),

@@ -147,10 +147,10 @@ def test_un_fondo_oscuro_da_aviso_porque_el_texto_es_oscuro():
 # --- el sitio con logo y colores ---
 
 
-def test_sin_logo_se_usa_el_de_siempre_y_no_hay_icono_de_pestaña(client):
+def test_sin_logo_se_usa_el_de_siempre_tambien_como_icono_de_la_pestaña(client):
     html = client.get("/").content.decode()
     assert "/static/img/logo.svg" in html
-    assert 'rel="icon"' not in html
+    assert '<link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">' in html  # sin esto el navegador pide /favicon.ico y recibe un 404
 
 
 def test_con_logo_la_cabecera_y_la_pestaña_lo_usan(client):
@@ -167,7 +167,7 @@ def cabecera(client):
 
 def test_con_logo_el_nombre_sale_junto_a_el_por_defecto(client):
     poner_logo()
-    assert "<span>Cursosia</span>" in cabecera(client)
+    assert "<span>yase</span>" in cabecera(client)
 
 
 def test_el_dueño_puede_ocultar_el_nombre_junto_al_logo(client):
@@ -179,7 +179,7 @@ def test_el_dueño_puede_ocultar_el_nombre_junto_al_logo(client):
 
 def test_sin_logo_el_nombre_sale_aunque_la_casilla_este_desmarcada(client):
     AjustesSitio.objects.update(nombre_junto_al_logo=False)
-    assert "<span>Cursosia</span>" in cabecera(client)
+    assert "<span>yase</span>" in cabecera(client)
 
 
 def test_los_colores_elegidos_llegan_al_css(client):

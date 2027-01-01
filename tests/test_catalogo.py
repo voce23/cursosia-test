@@ -37,17 +37,28 @@ def test_el_catalogo_dice_si_es_gratis_o_cuanto_cuesta(client):
     publicar("Gratis para todos", "gratis")
     publicar("De pago", "de-pago", precio="49.90")
     html = client.get("/cursos/").content.decode()
-    assert html.count(">Gratis<") == 1
-    assert "Precio: 49,90" in html
+    assert html.count('class="etiqueta gratis">Gratis<') == 1  # el enlace «Gratis» del filtro tiene la misma palabra: se cuenta solo la etiqueta de la tarjeta
+    assert "<strong>49,90 Bs</strong>" in html
 
 
-def test_el_catalogo_cuenta_los_modulos_con_su_plural(client, curso_publicado):
+def test_el_catalogo_cuenta_las_lecciones_sin_repetir_ninguna_y_con_su_plural(client, curso_publicado):
     publicar("Sin modulos", "sin-modulos")
     html = client.get("/cursos/").content.decode()
-    assert "2 módulos" in html
-    assert "0 módulos" in html
-    Modulo.objects.filter(curso=curso_publicado).exclude(orden=1).delete()
-    assert "1 módulo<" in client.get("/cursos/").content.decode()
+    assert "<span>4 lecciones</span>" in html  # 2 módulos × 2 lecciones: al unir las tablas una lección no se cuenta dos veces
+    assert "<span>Próximamente</span>" in html  # el curso sin lecciones no dice «0 lecciones»
+    Leccion.objects.filter(modulo__curso=curso_publicado).exclude(pk=Leccion.objects.filter(modulo__curso=curso_publicado).first().pk).delete()
+    assert "<span>1 lección</span>" in client.get("/cursos/").content.decode()
+
+
+def test_el_catalogo_suma_los_minutos_de_las_lecciones_una_sola_vez(client, curso_publicado):
+    for leccion, minutos in zip(Leccion.objects.filter(modulo__curso=curso_publicado).order_by("pk"), (10, 20, 30, 5)):
+        Leccion.objects.filter(pk=leccion.pk).update(minutos=minutos)
+    assert "<span>1 h 5 min</span>" in client.get("/cursos/").content.decode()  # 10 + 20 + 30 + 5 = 65 minutos, no el doble por los módulos
+
+
+def test_un_curso_sin_minutos_no_dice_cero_minutos(client, curso_publicado):
+    html = client.get("/cursos/").content.decode()
+    assert "0 min" not in html and "<span>4 lecciones</span>" in html
 
 
 def test_cada_curso_del_catalogo_enlaza_a_su_pagina(client):
@@ -137,3 +148,32 @@ def test_con_el_curso_de_prueba_solo_se_ve_el_publicado(client):
     assert "Curso de pago (borrador)" not in html
     assert client.get("/cursos/curso-de-pago-borrador/").status_code == 404
     assert client.get("/cursos/curso-de-prueba/").status_code == 200
+
+
+def test_el_filtro_gratis_muestra_solo_los_gratis_y_el_de_pago_solo_los_de_pago(client):
+    publicar("Curso libre", "libre")
+    publicar("Curso caro", "caro", precio="49.90")
+    gratis = client.get("/cursos/?precio=gratis").content.decode()
+    pago = client.get("/cursos/?precio=pago").content.decode()
+    todos = client.get("/cursos/").content.decode()
+    assert "Curso libre" in gratis and "Curso caro" not in gratis
+    assert "Curso caro" in pago and "Curso libre" not in pago  # «De pago» no deja pasar al curso que cuesta 0
+    assert "Curso libre" in todos and "Curso caro" in todos
+    assert "No hay cursos" not in gratis + pago + todos
+
+
+def test_un_filtro_sin_cursos_lo_dice_y_ofrece_ver_todos(client):
+    publicar("Curso libre", "libre")
+    html = client.get("/cursos/?precio=pago").content.decode()
+    assert "No hay cursos de pago por ahora" in html and 'href="/cursos/"' in html
+
+
+def test_la_tarjeta_nombra_al_instructor_solo_si_tiene_nombre_y_nunca_muestra_su_usuario(client, django_user_model):
+    sin_nombre = django_user_model.objects.create_user(username="usuario-privado-77", password="x")
+    con_nombre = django_user_model.objects.create_user(username="otro-usuario-88", password="x", first_name="Ana", last_name="Pérez")
+    publicar("Curso A", "curso-a", instructor=sin_nombre)
+    publicar("Curso B", "curso-b", instructor=con_nombre)
+    html = client.get("/cursos/").content.decode()
+    assert "Por Ana Pérez" in html
+    assert "usuario-privado-77" not in html and "otro-usuario-88" not in html  # el nombre de usuario es privado
+    assert html.count("Por ") == 1  # el curso cuyo instructor no tiene nombre completo no dice «Por »

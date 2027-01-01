@@ -23,12 +23,16 @@ INSTRUCCIONES_DE_PAGO_POR_DEFECTO = (
 class AjustesSitio(models.Model):
     """Los textos principales del sitio. Hay una sola fila: la tabla guarda los ajustes de todo el sitio."""
 
-    nombre_sitio = models.CharField("nombre del sitio", max_length=60, default="Cursosia")
+    nombre_sitio = models.CharField("nombre del sitio", max_length=60, default="yase")
     lema = models.CharField("lema", max_length=120, default="Cursos en línea, a tu ritmo")
     texto_inicio = models.TextField(
         "texto de la página de inicio",
         blank=True,
         default="Muy pronto vas a ver aquí el catálogo de cursos.",
+    )
+    texto_catalogo = models.TextField(
+        "texto de la página de cursos", blank=True,
+        help_text="Lo que sale bajo el título «Cursos», en el catálogo. Texto normal, sin formato. Si lo dejas vacío se usa el lema del sitio.",
     )
 
     descripcion_sitio = models.CharField(

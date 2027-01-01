@@ -9,7 +9,7 @@ def test_la_tabla_empieza_vacia_y_cargar_crea_la_fila_con_los_valores_por_defect
     assert AjustesSitio.objects.count() == 0
     ajustes = AjustesSitio.cargar()
     assert AjustesSitio.objects.count() == 1
-    assert ajustes.nombre_sitio == "Cursosia"
+    assert ajustes.nombre_sitio == "yase"
     assert ajustes.lema == "Cursos en línea, a tu ritmo"
     assert "catálogo de cursos" in ajustes.texto_inicio
 
@@ -69,7 +69,7 @@ def test_el_nombre_y_el_lema_cambian_en_todas_las_paginas_y_en_el_pie(client):
     for direccion in ("/", "/p/acerca/"):
         html = client.get(direccion).content.decode()
         assert "Academia Andina · Aprende a tu ritmo" in html
-    assert "Cursosia" not in client.get("/p/acerca/").content.decode()
+    assert "yase" not in client.get("/p/acerca/").content.decode()
 
 
 def test_las_paginas_funcionan_con_la_tabla_vacia(client):
