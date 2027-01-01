@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% comment %}El marco de las páginas de cuenta (entrar, crear cuenta, recuperar la contraseña): a la izquierda el nombre y el lema del sitio (solo en pantallas anchas) y a la derecha la tarjeta con el formulario.{% endcomment %}
+
+{% block contenido %}
+  <div class="auth-layout">
+    <div class="auth-panel" aria-hidden="true">
+      <p class="auth-nombre">{{ nombre_sitio }}</p>
+      <p class="auth-lema">{{ lema }}</p>
+    </div>
+    <div class="auth-tarjeta">
+      {% block auth_contenido %}{% endblock %}
+    </div>
+  </div>
+{% endblock %}

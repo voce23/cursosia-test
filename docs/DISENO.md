@@ -89,3 +89,31 @@ El creador pidió un sitio de aspecto profesional, **tipo Udemy**, en **todas la
 - **YouTube en la lección:** la lección de prueba no tenía video; el marco de YouTube no cambió de código, pero su tamaño dentro de la columna de 80 % no se vio en pantalla.
 - **Sin revisión de lectores de pantalla** (el índice usa `aria-current`, un texto «(completada)» solo para lectores y `<details>` nativos; no se probó con NVDA ni VoiceOver).
 - **Cursos con cientos de lecciones:** el índice de la lección lista todas; con muchas, el panel lateral tiene scroll propio (`max-height`), pero no se midió su peso.
+
+
+# Rediseño «tipo Udemy» (etapa 61): cuenta, pedido, contacto, textos y errores — cierra el bloque 59–61
+
+## Qué cambió
+- **Entrar, crear cuenta y recuperar la contraseña (6 páginas):** un marco común (`cuentas/auth_base.html`): a la izquierda un panel de marca con el **nombre y el lema del sitio** (los del panel; solo en pantallas de 56 rem o más, decorativo: `aria-hidden`) y a la derecha la tarjeta con el formulario. En el celular, solo la tarjeta. Ningún texto ni el límite de intentos cambió.
+- **Mi cuenta:** «Mis cursos» como tarjetas con su portada y su barra de avance; «Mis pedidos» como filas con su estado.
+- **Pedido:** dos columnas desde 64 rem: a la izquierda el estado y el comprobante; a la derecha cómo pagar (instrucciones, QR y datos de transferencia). El **orden del HTML no cambia** (estado, cómo pagar, comprobante): solo el CSS lo acomoda.
+- **Contacto:** el formulario en una tarjeta y, al lado, los datos que el dueño cargó (correo, WhatsApp, redes): **cada dato sale solo si está cargado**; sin ninguno, no se dibuja la columna.
+- **Textos (legales y los que crea el dueño) y preguntas frecuentes:** columna de lectura de 46 rem (unos 70 caracteres por línea) centrada y, en los textos, **«Más información»** con las páginas que el dueño muestra en el pie, la actual marcada. Las preguntas son plegables con flecha dibujada en CSS.
+- **Errores (404, 403, 403 del formulario):** bloque centrado con el código grande y los mismos botones. La **500** sigue **autónoma** (sin base, sin estáticos, sin etiquetas de plantilla; una prueba lo vigila): solo se le puso el mismo aire.
+- **Pie siempre abajo:** en una página corta ya no queda a media pantalla (`body` en columna, `main { flex: 1 }`).
+- **Se quitó** la salida temporal `contenido--angosto` y las reglas que nadie usaba; una prueba revisa todas las plantillas y el CSS.
+- Pieza compartida nueva: `cursos/_portada.html` (imagen o iniciales), usada por el catálogo, el inicio, la tarjeta de compra y Mi cuenta; con `perezosa` la imagen se baja al acercarse (las de las listas sí, la de la tarjeta de compra —lo primero que se ve— no).
+- Corregido de paso: la lista de ayuda de la contraseña iba dentro de un `<p>` (HTML inválido, se veía más pesada): ahora va en un `<div>`.
+
+## Una decisión que conviene saber
+El pedido pidió que **todo el contenido ocupe al menos el 80 %**. El contenedor de TODAS las páginas mide `max(72rem, 80vw)`, pero **el texto corrido no se estira a 1500 px**: una línea de 200 letras no se lee. Por eso los textos legales y las preguntas usan una columna de 46 rem centrada dentro de ese contenedor, y los formularios de cuenta una tarjeta de 30 rem dentro de su marco de ancho completo. Se puede ensanchar cambiando `46rem` en `.texto-layout` y `.texto-documento`.
+
+## Cómo se revisó (1-ene-2027, Chrome real, base temporal; el sitio servido con `DEBUG=False` para ver la 404 de verdad)
+- 13 páginas × 5 anchos (1920, 1366, 768, 360 y 320 px) = **65 combinaciones sin desborde horizontal**.
+- Capturas de: entrar, crear cuenta, Mi cuenta (con un curso y un pedido), pedido (con QR y datos), contacto, preguntas, términos y 404.
+- `tests/test_diseno_cuenta_y_textos.py` (41 pruebas), 16 mutaciones detectadas (3 de ellas tras escribir pruebas que faltaban).
+
+## Lo que no se probó
+- **La 500 y la 403 del formulario (CSRF) en pantalla:** la 500 no se puede provocar sin romper algo; su plantilla se probó por texto, no visualmente. La 403 sí usa el marco general y se ve igual que la 404.
+- **Recuperar contraseña de punta a punta en el navegador** (el enlace del correo): lo cubren las pruebas automáticas de la etapa 47; aquí solo se vio la página de «enlace inválido».
+- **Lectores de pantalla:** sin NVDA ni VoiceOver.

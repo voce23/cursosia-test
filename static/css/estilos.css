@@ -31,7 +31,6 @@
   /* las páginas anchas (catálogo, inicio, curso, lección) ocupan al menos el 80 % del ancho de la pantalla, y nunca menos de 72 rem (1152 px):
      en una pantalla de 1920 px miden 1536 px y en una de 1366 px miden 1152 px. La cabecera y el pie usan la misma medida para quedar alineados. */
   --ancho-pagina: max(72rem, 80vw);
-  --ancho-lectura: 40rem;
   --margen: 1rem;
 }
 
@@ -41,6 +40,7 @@ img { max-width: 100%; }
 
 /* Quien navega con el teclado ve dónde está, y puede saltar el menú */
 :focus-visible { outline: 3px solid var(--color-marca); outline-offset: 2px; }
+main { flex: 1; }
 main:focus { outline: none; }
 .saltar {
   position: absolute; left: 0.5rem; top: -4rem; z-index: 30;
@@ -50,6 +50,8 @@ main:focus { outline: none; }
 .saltar:focus { top: 0.5rem; }
 
 body {
+  /* el pie siempre queda abajo: en una página corta (una de texto, un error) no flota a mitad de pantalla */
+  display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh;
   margin: 0;
   font-family: var(--letra);
   line-height: 1.6;
@@ -115,8 +117,6 @@ a { color: var(--color-marca); }
   padding: 0 var(--margen);
   overflow-wrap: anywhere;  /* una palabra o dirección muy larga se parte en vez de ensanchar la página */
 }
-/* Solo mientras una página no tiene su diseño ancho (etapas 60 y 61): con líneas de 1500 px no se lee. Se quita de cada plantilla al rediseñarla. */
-.contenido--angosto { max-width: var(--ancho-lectura); }
 
 h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); line-height: 1.15; margin: 0 0 0.25rem; }
 .lema { font-size: clamp(1.05rem, 3.5vw, 1.25rem); color: var(--color-suave); }
@@ -342,11 +342,60 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
 .indice-modulo .minutos { align-self: center; font-size: 0.8rem; }
 .solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* ---------- el resto de las páginas (se rediseñan en la etapa 61) ---------- */
-.tarjetas { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); margin-top: 1.5rem; }
-.tarjeta { padding: 1rem 1.25rem; background: #fff; border: 1px solid var(--color-borde); border-radius: var(--radio); }
-.tarjeta h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
-.tarjeta h2 a { display: inline-block; padding: 0.4rem 0; }
+/* ---------- cuenta: entrar, crear cuenta y recuperar la contraseña ---------- */
+.auth-layout { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0.5rem 0 1rem; overflow: hidden; background: #fff; border-radius: var(--radio); box-shadow: var(--sombra-2); }
+.auth-panel { display: none; }  /* el panel de marca solo en pantallas anchas: en el celular lo primero es el formulario */
+.auth-tarjeta { width: 100%; max-width: 30rem; margin-inline: auto; padding: clamp(1.5rem, 5vw, 3rem) clamp(1.25rem, 4vw, 2rem); }
+.auth-tarjeta h1 { margin: 0 0 0.75rem; font-size: clamp(1.6rem, 5vw, 2rem); }
+.auth-tarjeta .formulario { margin-top: 1rem; }
+.auth-tarjeta p { margin-block: 0.75rem; }
+
+/* ---------- mi cuenta ---------- */
+.seccion-titulo { margin: 2.5rem 0 1rem; font-size: clamp(1.3rem, 3.5vw, 1.7rem); }
+.mi-curso progress { width: 100%; height: 0.5rem; accent-color: var(--color-marca); }
+.mi-curso-avance { margin: 0.25rem 0 0; color: var(--color-suave); font-size: 0.85rem; font-weight: 600; }
+.mis-pedidos { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.mis-pedidos li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; padding: 0.75rem 1rem; background: #fff; border-radius: var(--radio-chico); box-shadow: var(--sombra-1); }
+
+/* ---------- el pedido: el estado y el comprobante a un lado, cómo pagar al otro ---------- */
+.pedido-layout { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); margin-top: 1rem; }
+.pedido-layout > section { margin: 0; border: 0; box-shadow: var(--sombra-1); }
+
+/* ---------- contacto ---------- */
+.contacto-layout { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr); margin-top: 1.5rem; }
+.formulario-tarjeta { margin-top: 0; padding: clamp(1.25rem, 4vw, 2rem); background: #fff; border-radius: var(--radio); box-shadow: var(--sombra-1); }
+.contacto-layout > .formulario-tarjeta:only-child { max-width: 40rem; }
+.contacto-datos { align-self: start; padding: 1.5rem; background: #fff; border-radius: var(--radio); box-shadow: var(--sombra-1); }
+.contacto-datos h2 { margin: 0 0 1rem; font-size: 1.15rem; }
+.contacto-datos ul { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.contacto-datos li span { display: block; color: var(--color-suave); font-size: 0.85rem; font-weight: 600; }
+
+/* ---------- textos (los legales y los que crea el dueño) y preguntas frecuentes: una columna de lectura cómoda ---------- */
+.texto-layout { display: grid; gap: 2rem 3rem; grid-template-columns: minmax(0, 1fr); justify-content: center; margin-top: 1rem; }
+.texto-documento { min-width: 0; max-width: 46rem; }
+.texto-documento h1 { margin-bottom: 1rem; }
+.texto-documento p { font-size: 1.05rem; }
+.texto-otras { align-self: start; padding: 1.25rem; background: #fff; border-radius: var(--radio); box-shadow: var(--sombra-1); }
+.texto-otras h2 { margin: 0 0 0.5rem; font-size: 1rem; }
+.texto-otras ul { margin: 0; padding: 0; list-style: none; }
+.texto-otras a { display: flex; align-items: center; min-height: 44px; padding: 0 0.6rem; border-radius: 0.4rem; color: var(--color-texto); font-weight: 600; text-decoration: none; transition: background-color 0.2s; }
+.texto-otras a:hover { background: var(--marca-suave); }
+.texto-otras .actual a { background: var(--marca-suave); color: var(--color-marca); }
+.pregunta { margin: 0.75rem 0; background: #fff; border-radius: var(--radio); box-shadow: var(--sombra-1); }
+.pregunta > :not(summary) { margin-inline: 1.1rem; }
+.pregunta summary { display: flex; align-items: center; gap: 0.6rem; min-height: 52px; padding: 0.6rem 1.1rem; cursor: pointer; font-weight: 700; }
+.pregunta summary::before { content: ""; flex: none; width: 0.5rem; height: 0.5rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 0.2s; }
+.pregunta[open] summary::before { transform: rotate(45deg); }
+.pregunta[open] { padding-bottom: 0.5rem; }
+
+/* ---------- las páginas de error ---------- */
+.pagina-error { padding: clamp(2rem, 8vw, 5rem) 0; text-align: center; }
+.error-codigo { margin: 0; font-size: clamp(4rem, 16vw, 8rem); font-weight: 800; line-height: 1; letter-spacing: -0.05em; color: color-mix(in srgb, var(--color-marca) 30%, #fff); }
+.pagina-error h1 { margin-top: 0.25rem; }
+.pagina-error .lema, .pagina-error p { max-width: 36rem; margin-inline: auto; }
+.pagina-error p:last-child { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; margin-top: 1.5rem; }
+
+/* ---------- el resto de las páginas ---------- */
 .datos { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: center; color: var(--color-suave); font-size: 0.9rem; }
 .minutos { color: var(--color-suave); font-size: 0.9rem; white-space: nowrap; }
 .video { position: relative; width: 100%; aspect-ratio: 16 / 9; margin: 1rem 0; background: #000; border-radius: var(--radio); overflow: hidden; }
@@ -359,10 +408,6 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
 .progreso { margin: 1rem 0; }
 .progreso progress { width: 100%; height: 0.75rem; accent-color: var(--color-marca); }
 .progreso p { margin: 0.25rem 0 0.75rem; color: var(--color-suave); font-weight: 600; }
-.mi-curso { margin-bottom: 1rem; }
-.mi-curso h3 { margin: 0 0 0.5rem; }
-.mi-curso progress { width: 100%; height: 0.75rem; accent-color: var(--color-marca); }
-.mi-curso p { margin: 0.25rem 0 0; color: var(--color-suave); font-weight: 600; }
 .hecha { color: #14532d; font-weight: 700; }
 .completar { margin-top: 1.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .completar .acceso { margin: 0; }
@@ -378,11 +423,8 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
 .testimonio { margin: 1rem 0; padding: 1rem 1.25rem; background: #fff; border-left: 4px solid var(--color-marca); border-radius: var(--radio-chico); }
 .testimonio p { margin: 0 0 0.5rem; }
 .testimonio footer { color: var(--color-suave); font-size: 0.9rem; font-weight: 600; }
-.pregunta { margin: 0.75rem 0; padding: 0.75rem 1rem; background: #fff; border: 1px solid var(--color-borde); border-radius: var(--radio-chico); }
-.pregunta summary { cursor: pointer; font-weight: 700; padding: 0.5rem 0; }
 
 .marca .logo-propio { width: auto; max-width: min(180px, 45vw); height: 36px; object-fit: contain; }
-.mi-curso h3 a { display: inline-block; padding: 0.4rem 0; }
 
 /* Tablet y celular: el menú se pliega detrás de un botón (casilla oculta + etiqueta, sin JavaScript) */
 @media (max-width: 56rem) {
@@ -424,6 +466,26 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
   .lista-marcas { columns: 2; column-gap: 2rem; }
 }
 
+/* Pantallas anchas: cuenta con su panel de marca, pedido y contacto en dos columnas, textos con la lista de páginas al lado */
+@media (min-width: 56rem) {
+  .auth-layout { grid-template-columns: 1fr 1fr; min-height: 32rem; }
+  .auth-panel {
+    display: flex; flex-direction: column; justify-content: center; padding: 3rem; color: #fff;
+    background: radial-gradient(120% 140% at 15% 0%, color-mix(in srgb, var(--color-marca) 70%, var(--oscuro)) 0%, transparent 65%), var(--oscuro);
+  }
+  .auth-nombre { margin: 0; font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+  .auth-lema { margin: 0.75rem 0 0; font-size: 1.2rem; font-weight: 600; color: #e5e7ff; }
+  .auth-tarjeta { align-self: center; }
+  .contacto-layout { grid-template-columns: minmax(0, 1fr) 22rem; align-items: start; }
+}
+@media (min-width: 64rem) {
+  .pedido-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; align-items: start; }  /* la 2.ª fila absorbe lo que sobra: sin hueco entre «Cómo va» y el comprobante */
+  .pedido-resumen, .pedido-subida { grid-column: 1; }
+  .pedido-pago { grid-column: 2; grid-row: 1 / span 2; }
+  .texto-layout { grid-template-columns: minmax(0, 46rem) 16rem; }
+  .texto-layout.texto-solo { grid-template-columns: minmax(0, 46rem); }
+}
+
 /* el pie en dos columnas: el nombre del sitio a la izquierda y los enlaces a la derecha */
 @media (min-width: 48rem) {
   .pie { grid-template-columns: 1fr 1fr; }
@@ -445,8 +507,6 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
 .estado-aprobado { background: #e3f4e6; color: #17581f; }
 .estado-rechazado { background: #fbe5e3; color: #8a1c14; }
 .estado-en_revision { background: #fff2cc; color: #664d03; }
-.mis-pedidos { padding-left: 1.25rem; }
-.mis-pedidos li { margin-bottom: 0.5rem; }
 
 /* --- la casilla de aceptar los términos (etapa 48) --- */
 .campo-casilla { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.2rem 0.6rem; }

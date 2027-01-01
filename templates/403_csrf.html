@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% block ancho %} contenido--angosto{% endblock %}
 
 {% comment %}Django la muestra cuando un formulario llega sin su token de seguridad (CSRF): la página estuvo abierta mucho tiempo o el navegador bloquea las cookies.
 No se muestra el motivo técnico («reason»): no le sirve a quien navega.{% endcomment %}
@@ -9,8 +8,11 @@ No se muestra el motivo técnico («reason»): no le sirve a quien navega.{% end
 {% block titulo %}No pudimos enviar el formulario · {{ nombre_sitio }}{% endblock %}
 
 {% block contenido %}
-  <h1>No pudimos enviar el formulario</h1>
-  <p class="lema">La página estuvo abierta mucho tiempo, o tu navegador está bloqueando las cookies.</p>
-  <p>Vuelve atrás, recarga la página e inténtalo de nuevo. Si sigue pasando, revisa que tu navegador acepte cookies de este sitio.</p>
-  <p><a class="boton" href="{% url 'paginas:inicio' %}">Ir al inicio</a></p>
+  <div class="pagina-error">
+    <p class="error-codigo" aria-hidden="true">403</p>
+    <h1>No pudimos enviar el formulario</h1>
+    <p class="lema">La página estuvo abierta mucho tiempo, o tu navegador está bloqueando las cookies.</p>
+    <p>Vuelve atrás, recarga la página e inténtalo de nuevo. Si sigue pasando, revisa que tu navegador acepte cookies de este sitio.</p>
+    <p><a class="boton" href="{% url 'paginas:inicio' %}">Ir al inicio</a></p>
+  </div>
 {% endblock %}

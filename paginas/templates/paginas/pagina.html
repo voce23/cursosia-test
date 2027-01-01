@@ -1,10 +1,23 @@
 {% extends "base.html" %}
-{% block ancho %} contenido--angosto{% endblock %}
 
 {% block titulo %}{{ pagina.titulo }} · {{ nombre_sitio }}{% endblock %}
 
 {% block contenido %}
-  {% if not pagina.publicada %}<p class="aviso">Borrador: el público todavía no ve esta página.</p>{% endif %}
-  <h1>{{ pagina.titulo }}</h1>
-  {{ pagina.contenido|linebreaks }}
+  <div class="texto-layout{% if not paginas_del_pie %} texto-solo{% endif %}">
+    <article class="texto-documento">
+      {% if not pagina.publicada %}<p class="aviso">Borrador: el público todavía no ve esta página.</p>{% endif %}
+      <h1>{{ pagina.titulo }}</h1>
+      {{ pagina.contenido|linebreaks }}
+    </article>
+    {% if paginas_del_pie %}
+      <aside class="texto-otras">
+        <h2>Más información</h2>
+        <ul>
+          {% for p in paginas_del_pie %}
+            <li{% if p.slug == pagina.slug %} class="actual"{% endif %}><a href="{{ p.get_absolute_url }}"{% if p.slug == pagina.slug %} aria-current="true"{% endif %}>{{ p.titulo }}</a></li>
+          {% endfor %}
+        </ul>
+      </aside>
+    {% endif %}
+  </div>
 {% endblock %}

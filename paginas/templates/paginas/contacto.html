@@ -1,21 +1,37 @@
 {% extends "base.html" %}
-{% block ancho %} contenido--angosto{% endblock %}
 
 {% block titulo %}Contacto · {{ nombre_sitio }}{% endblock %}
 
 {% block contenido %}
-  <h1>Contacto</h1>
-  <p>¿Tienes una pregunta? Escríbenos y te respondemos.</p>
+  <header class="encabezado-pagina">
+    <h1>Contacto</h1>
+    <p class="lema">¿Tienes una pregunta? Escríbenos y te respondemos.</p>
+  </header>
 
-  <form method="post" class="formulario" novalidate>
-    {% csrf_token %}
-    {% for campo in formulario %}
-      <div class="campo{% if campo.errors %} con-error{% endif %}">
-        {{ campo.label_tag }}
-        {{ campo }}
-        {% for error in campo.errors %}<p class="error">{{ error }}</p>{% endfor %}
-      </div>
-    {% endfor %}
-    <button type="submit" class="boton">Enviar mensaje</button>
-  </form>
+  <div class="contacto-layout">
+    <form method="post" class="formulario formulario-tarjeta" novalidate>
+      {% csrf_token %}
+      {% for campo in formulario %}
+        <div class="campo{% if campo.errors %} con-error{% endif %}">
+          {{ campo.label_tag }}
+          {{ campo }}
+          {% for error in campo.errors %}<p class="error">{{ error }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="boton">Enviar mensaje</button>
+    </form>
+
+    {% if ajustes.correo_contacto or ajustes.whatsapp or ajustes.facebook or ajustes.instagram or ajustes.youtube %}
+      <aside class="contacto-datos">
+        <h2>También puedes escribirnos</h2>
+        <ul>
+          {% if ajustes.correo_contacto %}<li><span>Correo</span><a href="mailto:{{ ajustes.correo_contacto }}">{{ ajustes.correo_contacto }}</a></li>{% endif %}
+          {% if ajustes.whatsapp %}<li><span>WhatsApp</span><a href="https://wa.me/{{ ajustes.whatsapp }}" rel="noopener noreferrer">{{ ajustes.whatsapp }}</a></li>{% endif %}
+          {% if ajustes.facebook %}<li><span>Facebook</span><a href="{{ ajustes.facebook }}" rel="noopener noreferrer">Abrir</a></li>{% endif %}
+          {% if ajustes.instagram %}<li><span>Instagram</span><a href="{{ ajustes.instagram }}" rel="noopener noreferrer">Abrir</a></li>{% endif %}
+          {% if ajustes.youtube %}<li><span>YouTube</span><a href="{{ ajustes.youtube }}" rel="noopener noreferrer">Abrir</a></li>{% endif %}
+        </ul>
+      </aside>
+    {% endif %}
+  </div>
 {% endblock %}

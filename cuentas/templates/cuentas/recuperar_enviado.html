@@ -1,9 +1,8 @@
-{% extends "base.html" %}
-{% block ancho %} contenido--angosto{% endblock %}
+{% extends "cuentas/auth_base.html" %}
 
 {% block titulo %}Revisa tu correo · {{ nombre_sitio }}{% endblock %}
 
-{% block contenido %}
+{% block auth_contenido %}
   <h1>Revisa tu correo</h1>
   <p>Si hay una cuenta con ese correo, te mandamos un enlace para elegir una contraseña nueva. El enlace sirve una sola vez y vence en poco tiempo.</p>
   <p>¿No te llega? Mira en la carpeta de correo no deseado, o <a href="{% url 'cuentas:recuperar' %}">pídelo otra vez</a>.</p>

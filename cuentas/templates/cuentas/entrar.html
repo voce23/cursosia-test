@@ -1,9 +1,8 @@
-{% extends "base.html" %}
-{% block ancho %} contenido--angosto{% endblock %}
+{% extends "cuentas/auth_base.html" %}
 
 {% block titulo %}Entrar · {{ nombre_sitio }}{% endblock %}
 
-{% block contenido %}
+{% block auth_contenido %}
   <h1>Entrar</h1>
 
   <form method="post" class="formulario" novalidate>

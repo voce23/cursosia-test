@@ -1,9 +1,8 @@
-{% extends "base.html" %}
-{% block ancho %} contenido--angosto{% endblock %}
+{% extends "cuentas/auth_base.html" %}
 
 {% block titulo %}Crear cuenta · {{ nombre_sitio }}{% endblock %}
 
-{% block contenido %}
+{% block auth_contenido %}
   <h1>Crear cuenta</h1>
   <p>Con tu cuenta podrás inscribirte en los cursos y seguir tu progreso.</p>
 
@@ -13,7 +12,7 @@
       <div class="campo{% if campo.errors %} con-error{% endif %}{% if campo.name == 'acepto' %} campo-casilla{% endif %}">
         {% if campo.name == 'acepto' %}{{ campo }} {{ campo.label_tag }}{% else %}{{ campo.label_tag }}
         {{ campo }}{% endif %}
-        {% if campo.help_text %}<p class="ayuda">{{ campo.help_text|safe }}</p>{% endif %}
+        {% if campo.help_text %}<div class="ayuda">{{ campo.help_text|safe }}</div>{% endif %}
         {% for error in campo.errors %}<p class="error">{{ error }}</p>{% endfor %}
       </div>
     {% endfor %}

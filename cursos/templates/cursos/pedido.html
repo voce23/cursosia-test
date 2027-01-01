@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% block ancho %} contenido--angosto{% endblock %}
 
 {% block titulo %}Pedido {{ pedido.referencia }} · {{ nombre_sitio }}{% endblock %}
 
@@ -10,6 +9,7 @@
   <h1>Tu pedido {{ pedido.referencia }}</h1>
   <p class="lema">{{ curso.titulo }}</p>
 
+  <div class="pedido-layout">
   <section class="pedido-resumen" aria-labelledby="estado-del-pedido">
     <h2 id="estado-del-pedido">Cómo va</h2>
     <p class="datos"><span class="etiqueta estado-{{ pedido.estado }}">{{ pedido.get_estado_display }}</span></p>
@@ -63,4 +63,5 @@
       </form>
     </section>
   {% endif %}
+  </div>
 {% endblock %}

@@ -1,0 +1,7 @@
+{% comment %}La portada de un curso: su imagen, o un bloque con las iniciales si no tiene. Espera `curso`; con `perezosa` la imagen se baja al acercarse (las de abajo en la página).{% endcomment %}<div class="portada">
+  {% if curso.imagen %}
+    <img src="{{ curso.portada_url }}" alt="" width="960" height="540"{% if perezosa %} loading="lazy"{% endif %} decoding="async">
+  {% else %}
+    <div class="portada-vacia portada-{{ curso.variante_de_portada }}" aria-hidden="true"><span>{{ curso.iniciales }}</span></div>
+  {% endif %}
+</div>

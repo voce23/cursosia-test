@@ -1,16 +1,19 @@
 {% extends "base.html" %}
-{% block ancho %} contenido--angosto{% endblock %}
 
 {% block titulo %}Preguntas frecuentes · {{ nombre_sitio }}{% endblock %}
 
 {% block contenido %}
-  <h1>Preguntas frecuentes</h1>
-  {% for p in preguntas %}
-    <details class="pregunta">
-      <summary>{{ p.pregunta }}</summary>
-      {{ p.respuesta|linebreaks }}
-    </details>
-  {% empty %}
-    <p class="sin-video">Todavía no hay preguntas frecuentes.</p>
-  {% endfor %}
+  <div class="texto-layout texto-solo">
+    <div class="texto-documento">
+      <h1>Preguntas frecuentes</h1>
+      {% for p in preguntas %}
+        <details class="pregunta">
+          <summary>{{ p.pregunta }}</summary>
+          {{ p.respuesta|linebreaks }}
+        </details>
+      {% empty %}
+        <p class="sin-video">Todavía no hay preguntas frecuentes.</p>
+      {% endfor %}
+    </div>
+  </div>
 {% endblock %}

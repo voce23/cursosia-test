@@ -20,13 +20,7 @@
   <div class="curso-layout">
     {# La tarjeta va PRIMERO en el HTML: en el celular queda arriba, y en pantallas grandes el CSS la pasa a la columna de la derecha y la deja fija. #}
     <aside class="tarjeta-compra">
-      <div class="portada">
-        {% if curso.imagen %}
-          <img src="{{ curso.portada_url }}" alt="" width="960" height="540" decoding="async">
-        {% else %}
-          <div class="portada-vacia portada-{{ curso.variante_de_portada }}" aria-hidden="true"><span>{{ curso.iniciales }}</span></div>
-        {% endif %}
-      </div>
+      {% include "cursos/_portada.html" %}
       <div class="compra-cuerpo">
         <p class="compra-precio">{% if curso.es_gratis %}Gratis{% else %}{{ curso.precio }} {{ ajustes.moneda }}{% endif %}</p>
 

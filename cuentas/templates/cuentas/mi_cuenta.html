@@ -1,26 +1,34 @@
 {% extends "base.html" %}
-{% block ancho %} contenido--angosto{% endblock %}
 
 {% block titulo %}Mi cuenta · {{ nombre_sitio }}{% endblock %}
 
 {% block contenido %}
-  <h1>Mi cuenta</h1>
-  <p>Usuario: <strong>{{ user.username }}</strong></p>
-  <p>Correo: <strong>{{ user.email }}</strong></p>
+  <header class="encabezado-pagina">
+    <h1>Mi cuenta</h1>
+    <p>Usuario: <strong>{{ user.username }}</strong></p>
+    <p>Correo: <strong>{{ user.email }}</strong></p>
+  </header>
 
-  <h2>Mis cursos</h2>
-  {% for una in mis_cursos %}
-    <article class="tarjeta mi-curso">
-      <h3><a href="{{ una.curso.get_absolute_url }}">{{ una.curso.titulo }}</a></h3>
-      <progress max="{{ una.total }}" value="{{ una.hechas }}">{{ una.porcentaje }} %</progress>
-      <p>{{ una.hechas }} de {{ una.total }} lecci{{ una.total|pluralize:"ón,ones" }} · {{ una.porcentaje }} %</p>
-    </article>
-  {% empty %}
-    <p>Todavía no estás inscrito en ningún curso. <a href="{% url 'cursos:catalogo' %}">Mira el catálogo</a>.</p>
-  {% endfor %}
+  <h2 class="seccion-titulo">Mis cursos</h2>
+  {% if mis_cursos %}
+    <div class="cuadricula-cursos">
+      {% for una in mis_cursos %}
+        <article class="tarjeta-curso mi-curso">
+          {% include "cursos/_portada.html" with curso=una.curso perezosa=True %}
+          <div class="tarjeta-cuerpo">
+            <h3><a href="{{ una.curso.get_absolute_url }}">{{ una.curso.titulo }}</a></h3>
+            <progress max="{{ una.total }}" value="{{ una.hechas }}">{{ una.porcentaje }} %</progress>
+            <p class="mi-curso-avance">{{ una.hechas }} de {{ una.total }} lecci{{ una.total|pluralize:"ón,ones" }} · {{ una.porcentaje }} %</p>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="vacio">Todavía no estás inscrito en ningún curso. <a href="{% url 'cursos:catalogo' %}">Mira el catálogo</a>.</p>
+  {% endif %}
 
   {% if mis_pedidos %}
-    <h2>Mis pedidos</h2>
+    <h2 class="seccion-titulo">Mis pedidos</h2>
     <ul class="mis-pedidos">
       {% for pedido in mis_pedidos %}
         <li><a href="{{ pedido.get_absolute_url }}">{{ pedido.referencia }} · {{ pedido.curso.titulo }}</a> <span class="etiqueta estado-{{ pedido.estado }}">{{ pedido.get_estado_display }}</span></li>
