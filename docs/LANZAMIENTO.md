@@ -44,6 +44,14 @@ Hoy todo el sitio está detrás de **Cloudflare Access** (solo entras tú). Para
 3. Cuando todo el dominio `yase.my` vaya por HTTPS, sube `HSTS_SEGUNDOS` (`docs/SEGURIDAD.md`).
 4. Abre **«Estado del sitio»** y confirma que no queda ninguna cosa obligatoria en «FALTA».
 
+**Hecho el 1-ene-2027 (los puntos 1 y 2 de arriba):** el sitio `lms.yase.my` está abierto al público y `/admin/` sigue protegido. En Cloudflare Zero Trust (Aplicaciones) hay **tres** aplicaciones autoalojadas:
+- **«Todos los subdominios (privado)»**, destino `*.yase.my`, política «Solo yo»: protege TODOS los demás subdominios de `yase.my` (otros sitios). **No se toca.**
+- **«yase panel (admin)»**, destinos `lms.yase.my/admin` y `lms.yase.my/admin/*` (los dos: un comodín no cubre la ruta a secas), política «Solo yo».
+- **«Cursosia (privado)»**, destino `lms.yase.my`, con **una sola política: «publico», acción Bypass, incluir «Todos»** (antes «Solo yo»). Gana la aplicación más específica: `/admin` lo maneja la del panel y el resto del dominio queda público.
+**Para cerrar todo otra vez** (si algo sale mal): en «Cursosia (privado)» agregar la política existente «Solo yo» y quitar «publico». Tarda unos 20 segundos en tener efecto.
+**Comprobado desde internet:** páginas públicas 200; `/admin`, `/admin/`, `/admin/login/` y `/admin/estado/` → 302 a Cloudflare Access; `/media/` 404; pedidos y lecciones → login; HTTP → HTTPS (301); `comprobar_sitio.py https://lms.yase.my` da 46 bien, 0 avisos y **3 «fallas» que son correctas con Cloudflare delante**: `/admin/` y `/admin/login/` ahora los intercepta Access (302 a `cloudflareaccess.com`, no al login de Django) y un Host no permitido lo corta Cloudflare con 403 (no 400). Contra el servidor directo (lo que hace `publicar.sh`) sigue en 0 fallas.
+**Sin confirmar:** que el panel «Intentos» muestre la IP real del visitante tras un intento por el dominio público (se hizo uno con el usuario `prueba-claude-publico` desde 190.129.103.153: debe aparecer esa IP y no una de Cloudflare).
+
 ## F. Ensayo antes de invitar gente
 **Primero con personas de confianza** (3 a 5), no con el público:
 1. Haz tú mismo el camino completo **en un navegador**: crear cuenta, inscribirte en el curso gratis, ver una lección, comprar el de pago, subir un comprobante real, aprobarlo desde el panel y entrar al curso. **En el celular también.**
