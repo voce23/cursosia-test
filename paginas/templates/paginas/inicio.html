@@ -1,21 +1,37 @@
 {% extends "base.html" %}
-{% block ancho %} contenido--angosto{% endblock %}
+
+{% block banda %}
+  <section class="hero">
+    <div class="hero-interior">
+      <h1>{{ nombre_sitio }}</h1>
+      <p class="hero-lema">{{ lema }}</p>
+      <p class="hero-texto">{{ texto_inicio }}</p>
+      <p><a class="boton grande invertido" href="{% url 'cursos:catalogo' %}">Ver los cursos</a></p>
+    </div>
+  </section>
+{% endblock %}
 
 {% block contenido %}
-  <h1>{{ nombre_sitio }}</h1>
-  <p class="lema">{{ lema }}</p>
-  <p>{{ texto_inicio }}</p>
-  <p><a class="boton" href="{% url 'cursos:catalogo' %}">Ver los cursos</a></p>
+  {% if cursos_recientes %}
+    <section class="cursos-inicio">
+      {% if ajustes.titulo_cursos_inicio %}<h2>{{ ajustes.titulo_cursos_inicio }}</h2>{% endif %}
+      <div class="cuadricula-cursos">
+        {% for curso in cursos_recientes %}{% if forloop.counter == 5 %}{% include "cursos/_tarjeta_curso.html" with extra="solo-muy-ancha" %}{% else %}{% include "cursos/_tarjeta_curso.html" %}{% endif %}{% endfor %}
+      </div>
+    </section>
+  {% endif %}
 
   {% if testimonios %}
     <section class="testimonios">
       <h2>Lo que dicen nuestros alumnos</h2>
-      {% for t in testimonios %}
-        <blockquote class="testimonio">
-          <p>{{ t.texto }}</p>
-          <footer>{{ t.nombre }}{% if t.detalle %} · {{ t.detalle }}{% endif %}</footer>
-        </blockquote>
-      {% endfor %}
+      <div class="testimonios-lista">
+        {% for t in testimonios %}
+          <blockquote class="testimonio">
+            <p>{{ t.texto }}</p>
+            <footer>{{ t.nombre }}{% if t.detalle %} · {{ t.detalle }}{% endif %}</footer>
+          </blockquote>
+        {% endfor %}
+      </div>
     </section>
   {% endif %}
 {% endblock %}

@@ -31,7 +31,7 @@ class AjustesSitioAdmin(admin.ModelAdmin):
 
     fieldsets = (
         ("Textos principales", {"fields": ("nombre_sitio", "lema")}),
-        ("Página de inicio", {"fields": ("texto_inicio",)}),
+        ("Página de inicio", {"fields": ("texto_inicio", "mostrar_cursos_en_inicio", "titulo_cursos_inicio")}),
         ("Página de cursos", {"fields": ("texto_catalogo",)}),
         ("Buscadores y redes sociales", {"fields": ("descripcion_sitio",)}),
         ("Cursos de pago", {"fields": ("aviso_curso_de_pago",)}),

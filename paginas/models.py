@@ -30,6 +30,14 @@ class AjustesSitio(models.Model):
         blank=True,
         default="Muy pronto vas a ver aquí el catálogo de cursos.",
     )
+    mostrar_cursos_en_inicio = models.BooleanField(
+        "mostrar los cursos más recientes en el inicio", default=True,
+        help_text="Desmárcalo si prefieres un inicio solo con tu texto.",
+    )
+    titulo_cursos_inicio = models.CharField(
+        "título de los cursos del inicio", max_length=60, blank=True, default="Cursos recientes",
+        help_text="El título sobre los cursos que salen en el inicio (los 5 últimos publicados; en pantallas más chicas se ven 4). Vacío = sin título.",
+    )
     texto_catalogo = models.TextField(
         "texto de la página de cursos", blank=True,
         help_text="Lo que sale bajo el título «Cursos», en el catálogo. Texto normal, sin formato. Si lo dejas vacío se usa el lema del sitio.",

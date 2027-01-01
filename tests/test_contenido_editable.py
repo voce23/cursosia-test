@@ -260,7 +260,7 @@ def test_las_consultas_del_inicio_no_crecen_con_la_cantidad_de_elementos(client,
         ItemMenu.objects.create(etiqueta=f"E{numero}", destino="pagina", pagina=pagina, orden=10 + numero)
         modelos.Testimonio.objects.create(nombre=f"T{numero}", texto="x")
     AjustesSitio.cargar()
-    with django_assert_num_queries(4):  # los ajustes, el menú, el pie y los testimonios
+    with django_assert_num_queries(5):  # los ajustes, el menú, el pie, los testimonios y los cursos recientes
         assert client.get("/").status_code == 200
 
 

@@ -50,13 +50,17 @@
     </nav>
   </header>
 
-  <main class="contenido{% block ancho %}{% endblock %}" id="contenido" tabindex="-1">
-    {% if messages %}
-      <ul class="avisos">
-        {% for aviso in messages %}<li class="aviso {{ aviso.tags }}">{{ aviso }}</li>{% endfor %}
-      </ul>
-    {% endif %}
-    {% block contenido %}{% endblock %}
+  <main id="contenido" tabindex="-1">
+    {# una banda a todo el ancho (el hero del inicio, la franja oscura de un curso), antes del contenido #}
+    {% block banda %}{% endblock %}
+    <div class="contenido{% block ancho %}{% endblock %}">
+      {% if messages %}
+        <ul class="avisos">
+          {% for aviso in messages %}<li class="aviso {{ aviso.tags }}">{{ aviso }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+      {% block contenido %}{% endblock %}
+    </div>
   </main>
 
   <footer class="pie">

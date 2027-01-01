@@ -1,70 +1,128 @@
 {% extends "base.html" %}
-{% block ancho %} contenido--angosto{% endblock %}
+{% load cursos_extras %}
 
 {% block titulo %}{{ curso.titulo }} · {{ nombre_sitio }}{% endblock %}
 
+{% block banda %}
+  <section class="banda-curso">
+    <nav class="migas" aria-label="Ruta de navegación"><a href="{% url 'cursos:catalogo' %}">Cursos</a><span aria-hidden="true">/</span><span>{{ curso.titulo }}</span></nav>
+    <h1>{{ curso.titulo }}</h1>
+    <p class="banda-resumen">{{ curso.resumen }}</p>
+    <p class="banda-datos">
+      {% if total_lecciones %}<span>{{ total_lecciones }} lecci{{ total_lecciones|pluralize:"ón,ones" }}</span>{% endif %}
+      {% with tiempo=total_minutos|duracion %}{% if tiempo %}<span>{{ tiempo }}</span>{% endif %}{% endwith %}
+      {% if curso.instructor.get_full_name %}<span>Por {{ curso.instructor.get_full_name }}</span>{% endif %}
+    </p>
+  </section>
+{% endblock %}
+
 {% block contenido %}
-  <p><a href="{% url 'cursos:catalogo' %}">← Todos los cursos</a></p>
-  <h1>{{ curso.titulo }}</h1>
-  <p class="lema">{{ curso.resumen }}</p>
-  <p class="datos">
-    <span class="etiqueta{% if curso.es_gratis %} gratis{% endif %}">{% if curso.es_gratis %}Gratis{% else %}Precio: {{ curso.precio }} {{ ajustes.moneda }}{% endif %}</span>
-  </p>
-
-  {% if curso.descripcion %}
-    {{ curso.descripcion|linebreaks }}
-  {% endif %}
-
-  {% if tiene_acceso %}
-    <p class="acceso">{% if inscrita %}Estás inscrito en este curso.{% else %}Estás viendo este curso como {% if user.is_superuser %}dueño{% else %}instructor{% endif %}: no necesitas inscribirte.{% endif %}</p>
-    {% if progreso %}
-      <div class="progreso">
-        <progress max="{{ progreso.total }}" value="{{ progreso.hechas }}">{{ progreso.porcentaje }} %</progress>
-        <p>{{ progreso.hechas }} de {{ progreso.total }} lecci{{ progreso.total|pluralize:"ón,ones" }} · {{ progreso.porcentaje }} %</p>
-        {% if progreso.siguiente %}
-          <a class="boton" href="{{ progreso.siguiente.get_absolute_url }}">{% if progreso.terminado %}¡Curso terminado! Repasar desde el principio{% elif progreso.hechas %}Continuar con «{{ progreso.siguiente.titulo }}»{% else %}Empezar el curso{% endif %}</a>
+  <div class="curso-layout">
+    {# La tarjeta va PRIMERO en el HTML: en el celular queda arriba, y en pantallas grandes el CSS la pasa a la columna de la derecha y la deja fija. #}
+    <aside class="tarjeta-compra">
+      <div class="portada">
+        {% if curso.imagen %}
+          <img src="{{ curso.portada_url }}" alt="" width="960" height="540" decoding="async">
+        {% else %}
+          <div class="portada-vacia portada-{{ curso.variante_de_portada }}" aria-hidden="true"><span>{{ curso.iniciales }}</span></div>
         {% endif %}
       </div>
-    {% endif %}
-  {% elif curso.es_gratis %}
-    {% if user.is_authenticated %}
-      <form method="post" action="{% url 'cursos:inscribirse' curso.slug %}">
-        {% csrf_token %}
-        <button class="boton" type="submit">Inscribirme gratis</button>
-      </form>
-    {% else %}
-      <p class="sin-video">Para ver las lecciones, <a href="{% url 'cuentas:entrar' %}?next={{ request.path|urlencode }}">inicia sesión</a> o <a href="{% url 'cuentas:registro' %}">crea tu cuenta</a>, y después inscríbete gratis.</p>
-    {% endif %}
-  {% else %}
-    <section class="sin-video aviso-pago">
-      {{ ajustes.aviso_curso_de_pago|linebreaks }}
-      {% if user.is_authenticated %}
-        {% if pedido_abierto %}
-          <p><a class="boton" href="{{ pedido_abierto.get_absolute_url }}">Ver mi pedido ({{ pedido_abierto.get_estado_display }})</a></p>
-        {% else %}
-          <form method="post" action="{% url 'cursos:comprar' curso.slug %}">
-            {% csrf_token %}
-            <button class="boton" type="submit">Comprar este curso · {{ curso.precio }} {{ ajustes.moneda }}</button>
-          </form>
-        {% endif %}
-      {% else %}
-        <p><a class="boton" href="{% url 'cuentas:entrar' %}?next={{ request.path|urlencode }}">Inicia sesión para comprar</a> <a href="{% url 'cuentas:registro' %}">¿No tienes cuenta? Créala</a></p>
-      {% endif %}
-      <p>{% for p in paginas_del_pie %}{% if p.slug == "reembolsos" %}<a href="{{ p.get_absolute_url }}">{{ p.titulo }}</a> · {% endif %}{% endfor %}<a href="{% url 'paginas:contacto' %}">¿Dudas? Escríbenos</a></p>
-    </section>
-  {% endif %}
+      <div class="compra-cuerpo">
+        <p class="compra-precio">{% if curso.es_gratis %}Gratis{% else %}{{ curso.precio }} {{ ajustes.moneda }}{% endif %}</p>
 
-  <h2>Contenido del curso</h2>
-  {% for modulo in curso.modulos.all %}
-    <section class="modulo">
-      <h3>{{ forloop.counter }}. {{ modulo.titulo }}</h3>
-      <ul>
-        {% for leccion in modulo.lecciones.all %}
-          <li>{% if tiene_acceso %}<a href="{{ leccion.get_absolute_url }}">{{ leccion.titulo }}</a>{% if leccion.pk in hechas %} <span class="hecha" title="Completada">✓</span>{% endif %}{% else %}{{ leccion.titulo }}{% endif %}{% if leccion.minutos %} <span class="minutos">· {{ leccion.minutos }} min</span>{% endif %}</li>
+        {% if tiene_acceso %}
+          <p class="acceso">{% if inscrita %}Estás inscrito en este curso.{% else %}Estás viendo este curso como {% if user.is_superuser %}dueño{% else %}instructor{% endif %}: no necesitas inscribirte.{% endif %}</p>
+          {% if progreso %}
+            <div class="progreso">
+              <progress max="{{ progreso.total }}" value="{{ progreso.hechas }}">{{ progreso.porcentaje }} %</progress>
+              <p>{{ progreso.hechas }} de {{ progreso.total }} lecci{{ progreso.total|pluralize:"ón,ones" }} · {{ progreso.porcentaje }} %</p>
+              {% if progreso.siguiente %}
+                <a class="boton" href="{{ progreso.siguiente.get_absolute_url }}">{% if progreso.terminado %}¡Curso terminado! Repasar desde el principio{% elif progreso.hechas %}Continuar con «{{ progreso.siguiente.titulo }}»{% else %}Empezar el curso{% endif %}</a>
+              {% endif %}
+            </div>
+          {% endif %}
+        {% elif curso.es_gratis %}
+          {% if user.is_authenticated %}
+            <form method="post" action="{% url 'cursos:inscribirse' curso.slug %}">
+              {% csrf_token %}
+              <button class="boton" type="submit">Inscribirme gratis</button>
+            </form>
+          {% else %}
+            <p class="sin-video">Para ver las lecciones, <a href="{% url 'cuentas:entrar' %}?next={{ request.path|urlencode }}">inicia sesión</a> o <a href="{% url 'cuentas:registro' %}">crea tu cuenta</a>, y después inscríbete gratis.</p>
+          {% endif %}
+        {% else %}
+          <section class="sin-video aviso-pago">
+            {{ ajustes.aviso_curso_de_pago|linebreaks }}
+            {% if user.is_authenticated %}
+              {% if pedido_abierto %}
+                <p><a class="boton" href="{{ pedido_abierto.get_absolute_url }}">Ver mi pedido ({{ pedido_abierto.get_estado_display }})</a></p>
+              {% else %}
+                <form method="post" action="{% url 'cursos:comprar' curso.slug %}">
+                  {% csrf_token %}
+                  <button class="boton" type="submit">Comprar este curso · {{ curso.precio }} {{ ajustes.moneda }}</button>
+                </form>
+              {% endif %}
+            {% else %}
+              <p><a class="boton" href="{% url 'cuentas:entrar' %}?next={{ request.path|urlencode }}">Inicia sesión para comprar</a> <a href="{% url 'cuentas:registro' %}">¿No tienes cuenta? Créala</a></p>
+            {% endif %}
+            <p>{% for p in paginas_del_pie %}{% if p.slug == "reembolsos" %}<a href="{{ p.get_absolute_url }}">{{ p.titulo }}</a> · {% endif %}{% endfor %}<a href="{% url 'paginas:contacto' %}">¿Dudas? Escríbenos</a></p>
+          </section>
+        {% endif %}
+
+        <h2 class="incluye-titulo">Este curso incluye</h2>
+        <ul class="incluye">
+          {% if total_lecciones %}<li>{{ total_lecciones }} lecci{{ total_lecciones|pluralize:"ón,ones" }} en {{ modulos|length }} módulo{{ modulos|length|pluralize }}</li>{% endif %}
+          {% with tiempo=total_minutos|duracion %}{% if tiempo %}<li>{{ tiempo }} de contenido</li>{% endif %}{% endwith %}
+          {% if con_guia_pdf or con_guia_epub %}<li>Guías para descargar ({% if con_guia_pdf %}PDF{% endif %}{% if con_guia_pdf and con_guia_epub %} y {% endif %}{% if con_guia_epub %}EPUB{% endif %})</li>{% endif %}
+          <li>Se ve en la computadora y en el celular</li>
+        </ul>
+      </div>
+    </aside>
+
+    <div class="curso-principal">
+      {% if curso.puntos_que_aprenderas %}
+        <section class="aprenderas">
+          <h2>Lo que aprenderás</h2>
+          <ul class="lista-marcas">
+            {% for punto in curso.puntos_que_aprenderas %}<li>{{ punto }}</li>{% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+
+      <section class="temario">
+        <h2>Contenido del curso</h2>
+        {% for modulo in modulos %}
+          <details class="modulo"{% if forloop.first %} open{% endif %}>
+            <summary>
+              <span class="modulo-titulo">{{ forloop.counter }}. {{ modulo.titulo }}</span>
+              <span class="modulo-meta">{{ modulo.total_lecciones }} lecci{{ modulo.total_lecciones|pluralize:"ón,ones" }}{% with tiempo=modulo.total_minutos|duracion %}{% if tiempo %} · {{ tiempo }}{% endif %}{% endwith %}</span>
+            </summary>
+            <ul>
+              {% for leccion in modulo.lecciones.all %}
+                <li>{% if tiene_acceso %}<a href="{{ leccion.get_absolute_url }}">{{ leccion.titulo }}</a>{% if leccion.pk in hechas %} <span class="hecha" title="Completada">✓</span>{% endif %}{% else %}{{ leccion.titulo }}{% endif %}{% if leccion.minutos %} <span class="minutos">· {{ leccion.minutos }} min</span>{% endif %}</li>
+              {% endfor %}
+            </ul>
+          </details>
+        {% empty %}
+          <p>Este curso todavía no tiene módulos.</p>
         {% endfor %}
-      </ul>
-    </section>
-  {% empty %}
-    <p>Este curso todavía no tiene módulos.</p>
-  {% endfor %}
+      </section>
+
+      {% if curso.puntos_de_requisitos %}
+        <section class="requisitos">
+          <h2>Requisitos</h2>
+          <ul class="lista-puntos">
+            {% for punto in curso.puntos_de_requisitos %}<li>{{ punto }}</li>{% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+
+      {% if curso.descripcion %}
+        <section class="descripcion">
+          <h2>Descripción</h2>
+          {{ curso.descripcion|linebreaks }}
+        </section>
+      {% endif %}
+    </div>
+  </div>
 {% endblock %}

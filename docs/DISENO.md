@@ -59,3 +59,33 @@ El creador pidió un sitio de aspecto profesional, **tipo Udemy**, en **todas la
 ## Lo que no se probó
 - Contraste del texto sobre portadas **subidas por el dueño** (una foto clara): el título va debajo de la imagen, no encima, así que no depende de ella; solo las iniciales de la portada sin imagen van sobre un degradado.
 - Safari y Firefox: `color-mix`, `:has()` y `line-clamp` son de 2023 en adelante; en un navegador más viejo se pierde el degradado de las portadas vacías y el recuadro de foco de la tarjeta, pero nada se rompe.
+
+
+# Rediseño «tipo Udemy» (etapa 60): inicio, página del curso y lección
+
+## Qué cambió
+- **Inicio:** franja oscura con el nombre, el lema y el texto del sitio y el botón «Ver los cursos»; debajo, los **cursos más recientes** (con la misma tarjeta del catálogo) y los testimonios en cuadrícula. Trae 5 cursos y el quinto solo se ve donde caben 5 columnas (≥ 101 rem); en pantallas menores se ven 4 (4 → 2 → 1 columnas, siempre filas llenas).
+- **Página del curso:** franja oscura arriba (ruta «Cursos / título», resumen, lecciones, duración e instructor) y dos columnas: a la izquierda «Lo que aprenderás», **el temario con módulos plegables** (el primero abierto; cada módulo dice sus lecciones y su duración), «Requisitos» y «Descripción»; a la derecha la **tarjeta de compra fija al bajar** (portada, precio, el botón que corresponda y «Este curso incluye»). En el celular la tarjeta queda arriba. La tarjeta va primero en el HTML.
+- **Lección:** el video y el contenido a la izquierda y, a la derecha, el **índice del curso**: módulos en orden, cada lección numerada «N», la actual resaltada (`aria-current="page"`), las completadas con ✓ y el avance. Fijo al bajar desde 64 rem; en el celular queda debajo y se puede plegar.
+- **`base.html`:** `<main>` ahora guarda un bloque `banda` (a todo el ancho) antes del contenedor `.contenido`. El contenedor de cada página mide `max(72rem, 80vw)`.
+
+## Todo editable desde el panel (nada de texto fijo que el dueño no pueda cambiar)
+- *Cursos*: **Lo que aprenderás** y **Requisitos** (un punto por línea; si están vacíos, esa parte no se muestra), Descripción, Portada, módulos y lecciones (con sus minutos y guías).
+- *Ajustes del sitio → Página de inicio*: el texto del inicio, **mostrar los cursos recientes** (sí/no) y su **título** (vacío = sin título). El nombre y el lema salen de *Textos principales*.
+- «Este curso incluye» NO es texto libre: se arma con lo que el curso tiene de verdad (lecciones, módulos, minutos, si hay guías PDF o EPUB). No promete nada que no exista; la frase «Se ve en la computadora y en el celular» es lo único fijo, y es cierta.
+
+## Decisiones
+- Lo que el dueño escribe sale **escapado** (un `<script>` en «Lo que aprenderás» se ve como texto; hay prueba).
+- Las marcas de «Lo que aprenderás» y las flechas de los plegables se **dibujan con CSS** (bordes girados), no con caracteres: la letra del sitio no trae `✓` ni `›`.
+- Los totales del curso (lecciones, minutos, guías) se calculan **en memoria** con lo que la página ya traía: **sin consultas nuevas** (6 en el curso; en la lección, las mismas con 4 o con 14 lecciones: hay prueba).
+- Los títulos «Contenido del curso» salen **una sola vez** y la tarjeta va antes en el HTML: pruebas de etapas anteriores cortan la página por esos puntos.
+
+## Cómo se revisó (31-dic-2026, Chrome real, base temporal con un curso de 13 lecciones en 3 módulos y un alumno con 4 completadas)
+- 1920, 1366, 1024, 768, 360 y 320 px × inicio, curso y lección: **18 combinaciones sin desborde**; contenido a 83 % (1920) y 88 % (1366); tarjeta e índice `sticky` desde 1024 px y estáticos por debajo.
+- Capturas del curso sin sesión (tarjeta «inicia sesión o crea tu cuenta»), con sesión y progreso (botón «Continuar con «Lección 5»»), y de la lección con su índice.
+- `tests/test_pagina_curso.py` (28 pruebas) y las pruebas de etapas anteriores que tocan esas páginas (se actualizaron las que miraban el diseño viejo: «Precio: …», `<p class="lema">`, contar `min</span>`, 4 consultas del inicio → 5).
+
+## Lo que no se probó
+- **YouTube en la lección:** la lección de prueba no tenía video; el marco de YouTube no cambió de código, pero su tamaño dentro de la columna de 80 % no se vio en pantalla.
+- **Sin revisión de lectores de pantalla** (el índice usa `aria-current`, un texto «(completada)» solo para lectores y `<details>` nativos; no se probó con NVDA ni VoiceOver).
+- **Cursos con cientos de lecciones:** el índice de la lección lista todas; con muchas, el panel lateral tiene scroll propio (`max-height`), pero no se midió su peso.

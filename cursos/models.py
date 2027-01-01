@@ -19,6 +19,14 @@ class Curso(models.Model):
     slug = models.SlugField("dirección corta", max_length=140, unique=True, help_text="Va en la dirección web: solo letras, números y guiones.")
     resumen = models.CharField("resumen", max_length=200, help_text="Una frase para el catálogo.")
     descripcion = models.TextField("descripción", blank=True)
+    lo_que_aprenderas = models.TextField(
+        "lo que aprenderás", blank=True,
+        help_text="Un punto por línea; sale como una lista con marcas en la página del curso. Si lo dejas vacío, esa parte no se muestra.",
+    )
+    requisitos = models.TextField(
+        "requisitos", blank=True,
+        help_text="Un punto por línea (por ejemplo: «Una computadora con internet»). Si lo dejas vacío, esa parte no se muestra.",
+    )
     instructor = models.ForeignKey(
         settings.AUTH_USER_MODEL, verbose_name="instructor", null=True, blank=True, on_delete=models.SET_NULL, related_name="cursos_que_dicta",
         help_text="Quien arma y edita este curso. Un instructor solo ve sus cursos; el dueño los ve todos.",
@@ -47,6 +55,19 @@ class Curso(models.Model):
     @property
     def es_gratis(self):
         return self.precio == 0
+
+    @staticmethod
+    def _lineas(texto):
+        """Las líneas con algo escrito, sin espacios de más: cada una es un punto de la lista."""
+        return [linea.strip() for linea in (texto or "").splitlines() if linea.strip()]
+
+    @property
+    def puntos_que_aprenderas(self):
+        return self._lineas(self.lo_que_aprenderas)
+
+    @property
+    def puntos_de_requisitos(self):
+        return self._lineas(self.requisitos)
 
     @property
     def portada_url(self):

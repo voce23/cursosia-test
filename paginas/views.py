@@ -7,16 +7,20 @@ from django.views.decorators.cache import cache_control, never_cache
 from django.views.decorators.http import require_safe
 
 from cuentas.limites import dicho_para_una_persona, registrar, segundos_de_espera
+from cursos.views import con_totales, publicados
 
 from .apariencia import TIPOS_DE_LOGO, extension_de, logo_para_servir
 from .correos import avisar_contacto
 from .forms import ContactoForm
 from .models import AjustesSitio, Pagina, PreguntaFrecuente, Testimonio
-from .seo import resumir, sin_indexar, url_absoluta
+from .seo import ajustes_de, resumir, sin_indexar, url_absoluta
 
 
 def inicio(request):
-    return render(request, "paginas/inicio.html", {"testimonios": Testimonio.objects.filter(visible=True)})
+    contexto = {"testimonios": Testimonio.objects.filter(visible=True)}
+    if ajustes_de(request).mostrar_cursos_en_inicio:  # los 5 últimos cursos publicados, con la misma tarjeta del catálogo (el 5.º solo se ve en pantallas muy anchas)
+        contexto["cursos_recientes"] = con_totales(publicados()).order_by("-creado", "-id")[:5]
+    return render(request, "paginas/inicio.html", contexto)
 
 
 def pagina(request, slug):

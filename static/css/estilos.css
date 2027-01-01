@@ -232,18 +232,122 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
 .etiqueta { padding: 0.1rem 0.6rem; border-radius: 999px; background: var(--marca-suave); color: var(--color-marca); font-weight: 700; font-size: 0.9rem; }
 .etiqueta.gratis { background: #e7f8ee; color: #14532d; }
 
-/* ---------- el resto de las páginas (se rediseñan en las etapas 60 y 61) ---------- */
+/* ---------- el inicio: el hero y los cursos recientes ---------- */
+.hero {
+  padding: clamp(2.5rem, 8vw, 5rem) max(var(--margen), calc((100% - var(--ancho-pagina)) / 2));
+  background: radial-gradient(120% 140% at 85% 0%, color-mix(in srgb, var(--color-marca) 70%, var(--oscuro)) 0%, transparent 60%), var(--oscuro);
+  color: #fff;
+}
+.hero-interior { max-width: 46rem; overflow-wrap: anywhere; }
+.hero h1 { margin: 0 0 0.5rem; font-size: clamp(2.25rem, 7vw, 3.75rem); line-height: 1.05; letter-spacing: -0.03em; color: #fff; }
+.hero-lema { margin: 0 0 0.75rem; font-size: clamp(1.15rem, 3vw, 1.6rem); font-weight: 600; color: #e5e7ff; }
+.hero-texto { margin: 0 0 1.5rem; font-size: 1.05rem; color: #cfcde6; }
+.boton.grande { min-height: 52px; padding: 0.8rem 1.75rem; font-size: 1.05rem; }
+.boton.invertido { background: #fff; color: var(--oscuro); }
+.boton.invertido:hover { background: #e9ecff; }
+.cursos-inicio, .testimonios { margin-top: 2.5rem; }
+.cursos-inicio h2, .testimonios h2 { margin: 0 0 1.25rem; font-size: clamp(1.4rem, 4vw, 1.85rem); }
+.testimonios-lista { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); }
+.testimonios-lista .testimonio { margin: 0; box-shadow: var(--sombra-1); border-left-width: 4px; }
+
+/* el inicio: columnas exactas para que la fila quede llena (el catálogo, con muchos cursos, sí usa «las que caben») */
+.cursos-inicio .cuadricula-cursos { grid-template-columns: minmax(0, 1fr); }
+.cursos-inicio .solo-muy-ancha { display: none; }
+@media (min-width: 40rem) { .cursos-inicio .cuadricula-cursos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .cursos-inicio .cuadricula-cursos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 101rem) { .cursos-inicio .cuadricula-cursos { grid-template-columns: repeat(5, minmax(0, 1fr)); } .cursos-inicio .solo-muy-ancha { display: flex; } }
+
+/* ---------- la página de un curso: la franja oscura, la tarjeta de compra y el temario ---------- */
+.banda-curso {
+  padding: 2rem max(var(--margen), calc((100% - var(--ancho-pagina)) / 2)) 2.25rem;
+  background: var(--oscuro);
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.banda-curso h1 { max-width: 46rem; margin: 0.5rem 0 0.5rem; color: #fff; }
+.migas { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; font-size: 0.9rem; color: #cfcde6; }
+.migas a { display: inline-flex; align-items: center; min-height: 44px; color: #fff; }
+.banda-resumen { max-width: 46rem; margin: 0 0 0.75rem; font-size: clamp(1.05rem, 3vw, 1.2rem); color: #e5e7ff; }
+.banda-datos { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0; font-size: 0.95rem; color: #cfcde6; }  /* sin puntos entre datos: al saltar de línea quedaba uno suelto al inicio */
+
+.curso-layout { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr); margin-top: 1.5rem; }
+.curso-principal { min-width: 0; }
+.curso-principal h2 { margin: 2rem 0 0.75rem; font-size: clamp(1.3rem, 3.5vw, 1.6rem); }
+.curso-principal > section:first-child h2 { margin-top: 0; }
+
+.tarjeta-compra { overflow: hidden; background: #fff; border-radius: var(--radio); box-shadow: var(--sombra-2); }
+.compra-cuerpo { padding: 1.25rem; }
+.compra-precio { margin: 0 0 1rem; font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; }
+.compra-cuerpo .boton { width: 100%; justify-content: center; text-align: center; }
+.compra-cuerpo form { margin: 0; }
+.incluye-titulo { margin: 1.5rem 0 0.5rem; font-size: 1.05rem; }
+.incluye { margin: 0; padding-left: 1.25rem; color: var(--color-suave); font-size: 0.95rem; }
+.incluye li { margin: 0.2rem 0; }
+
+.aprenderas { padding: 1.25rem 1.5rem; background: #fff; border-radius: var(--radio); box-shadow: var(--sombra-1); }
+.aprenderas h2 { margin: 0 0 0.75rem; }
+.lista-marcas { margin: 0; padding: 0; list-style: none; }
+.lista-marcas li { position: relative; margin: 0 0 0.6rem; padding-left: 1.75rem; break-inside: avoid; }
+/* la marca se dibuja con bordes (no con un carácter): la letra del sitio no trae «✓» */
+.lista-marcas li::before { content: ""; position: absolute; left: 0.3rem; top: 0.35rem; width: 0.4rem; height: 0.8rem; border: solid var(--color-marca); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.lista-puntos { margin: 0; padding-left: 1.25rem; }
+.lista-puntos li { margin: 0.3rem 0; }
+
+.temario { margin-top: 2rem; }
+.curso-principal > section:first-child.temario { margin-top: 0; }
+.modulo { margin: 0; background: #fff; border: 1px solid var(--color-borde); border-top-width: 0; }
+.temario h2 + .modulo { border-top-width: 1px; border-radius: var(--radio) var(--radio) 0 0; }
+.modulo:last-of-type { border-radius: 0 0 var(--radio) var(--radio); }
+.temario h2 + .modulo:last-of-type { border-radius: var(--radio); }
+.modulo summary {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem;
+  min-height: 52px; padding: 0.6rem 1.1rem; background: color-mix(in srgb, var(--color-fondo) 60%, #fff); cursor: pointer; font-weight: 700;
+}
+.modulo[open] summary { border-bottom: 1px solid var(--color-borde); }
+.modulo summary::before { content: ""; flex: none; width: 0.5rem; height: 0.5rem; margin-right: 0.25rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 0.2s; }
+.modulo[open] summary::before { transform: rotate(45deg); }
+.modulo-titulo { flex: 1; min-width: 0; }
+.modulo summary:hover { background: var(--marca-suave); }
+.modulo-meta { color: var(--color-suave); font-size: 0.85rem; font-weight: 500; }
+.modulo ul { margin: 0; padding: 0.25rem 1.1rem; list-style: none; }
+.modulo li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; padding: 0.2rem 0; border-top: 1px solid var(--color-borde); }
+.modulo li:first-child { border-top: 0; }
+.modulo li a { display: inline-block; padding: 0.6rem 0; }
+
+/* ---------- la lección: el contenido y el índice del curso al lado ---------- */
+.leccion-layout { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr); margin-top: 0.5rem; }
+.leccion-principal { min-width: 0; }
+.indice-curso { align-self: start; background: #fff; border-radius: var(--radio); box-shadow: var(--sombra-1); }
+.indice-curso summary { display: flex; align-items: center; gap: 0.6rem; min-height: 52px; padding: 0.6rem 1.1rem; font-weight: 800; font-size: 1.05rem; cursor: pointer; }
+.indice-curso summary::before { content: ""; flex: none; width: 0.5rem; height: 0.5rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 0.2s; }
+.indice-curso details[open] > summary::before { transform: rotate(45deg); }
+.indice-avance { padding: 0 1.1rem 0.5rem; }
+.indice-avance progress { width: 100%; height: 0.5rem; accent-color: var(--color-marca); }
+.indice-avance p { margin: 0.25rem 0 0; color: var(--color-suave); font-size: 0.85rem; font-weight: 600; }
+.indice-modulos { margin: 0; padding: 0 0 0.5rem; list-style: none; }
+.indice-modulo-titulo { margin: 0; padding: 0.65rem 1.1rem; background: color-mix(in srgb, var(--color-fondo) 60%, #fff); border-top: 1px solid var(--color-borde); font-size: 0.9rem; font-weight: 700; }
+.indice-modulo ul { margin: 0; padding: 0; list-style: none; }
+.indice-modulo li a {
+  display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.6rem 1.1rem; min-height: 44px;
+  border-left: 3px solid transparent; color: var(--color-texto); text-decoration: none; font-size: 0.92rem; transition: background-color 0.2s;
+}
+.indice-modulo li a:hover { background: var(--marca-suave); }
+.indice-modulo li.actual a { background: var(--marca-suave); border-left-color: var(--color-marca); font-weight: 700; }
+.indice-marca {
+  flex: none; display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; margin-top: 0.05rem;
+  border: 1px solid var(--color-borde); border-radius: 50%; color: var(--color-suave); font-size: 0.75rem; font-weight: 700;
+}
+.indice-marca.hecha { background: var(--color-marca); border-color: var(--color-marca); color: var(--color-sobre-marca); }
+.indice-titulo { flex: 1; min-width: 0; }
+.indice-modulo .minutos { align-self: center; font-size: 0.8rem; }
+.solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- el resto de las páginas (se rediseñan en la etapa 61) ---------- */
 .tarjetas { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); margin-top: 1.5rem; }
 .tarjeta { padding: 1rem 1.25rem; background: #fff; border: 1px solid var(--color-borde); border-radius: var(--radio); }
 .tarjeta h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
 .tarjeta h2 a { display: inline-block; padding: 0.4rem 0; }
 .datos { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: center; color: var(--color-suave); font-size: 0.9rem; }
-.modulo { margin-top: 1rem; padding: 0.75rem 1.25rem; background: #fff; border: 1px solid var(--color-borde); border-radius: var(--radio); }
-.modulo h3 { margin: 0 0 0.25rem; }
-.modulo ul { margin: 0; padding: 0; list-style: none; }
-.modulo li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; padding: 0.2rem 0; border-top: 1px solid var(--color-borde); }
-.modulo li:first-child { border-top: 0; }
-.modulo li a { display: inline-block; padding: 0.6rem 0; }
 .minutos { color: var(--color-suave); font-size: 0.9rem; white-space: nowrap; }
 .video { position: relative; width: 100%; aspect-ratio: 16 / 9; margin: 1rem 0; background: #000; border-radius: var(--radio); overflow: hidden; }
 .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
@@ -307,6 +411,17 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
 @media (min-width: 40rem) {
   :root { --margen: 1.5rem; }
   .contenido { margin-top: 2.5rem; }
+}
+
+/* Pantallas grandes: la tarjeta de compra y el índice de la lección van a la derecha y se quedan fijos al bajar */
+@media (min-width: 64rem) {
+  .curso-layout, .leccion-layout { grid-template-columns: minmax(0, 1fr) 22rem; align-items: start; }
+  .tarjeta-compra { grid-column: 2; grid-row: 1; position: sticky; top: 5.5rem; }
+  .curso-principal { grid-column: 1; grid-row: 1; }
+  .indice-curso { position: sticky; top: 5.5rem; max-height: calc(100vh - 7rem); overflow: auto; }
+}
+@media (min-width: 48rem) {
+  .lista-marcas { columns: 2; column-gap: 2rem; }
 }
 
 /* el pie en dos columnas: el nombre del sitio a la izquierda y los enlaces a la derecha */

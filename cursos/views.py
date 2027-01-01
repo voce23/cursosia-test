@@ -67,12 +67,24 @@ def portada(request, slug):
 
 
 def detalle(request, slug):
-    # un borrador (o una dirección que no existe) da 404; los módulos y las lecciones se traen de una vez
-    curso = get_object_or_404(publicados().prefetch_related("modulos__lecciones"), slug=slug)
+    # un borrador (o una dirección que no existe) da 404; el instructor, los módulos y las lecciones se traen de una vez
+    curso = get_object_or_404(publicados().select_related("instructor").prefetch_related("modulos__lecciones"), slug=slug)
     inscripcion = inscripcion_de(request.user, curso)
     hechas = set(inscripcion.completadas.values_list("leccion_id", flat=True)) if inscripcion else set()
+    # los totales salen de lo que ya se trajo (sin consultas nuevas): cada módulo con sus lecciones y minutos, y el curso entero
+    modulos = list(curso.modulos.all())
+    for modulo in modulos:
+        lecciones = list(modulo.lecciones.all())
+        modulo.total_lecciones = len(lecciones)
+        modulo.total_minutos = sum(una.minutos for una in lecciones)
+    todas = [una for modulo in modulos for una in modulo.lecciones.all()]
     contexto = {
         "curso": curso,
+        "modulos": modulos,
+        "total_lecciones": len(todas),
+        "total_minutos": sum(una.minutos for una in todas),
+        "con_guia_pdf": any(una.guia_pdf for una in todas),
+        "con_guia_epub": any(una.guia_epub for una in todas),
         "inscrita": inscripcion is not None,
         "tiene_acceso": inscripcion is not None or es_de_la_casa(request.user, curso),  # solo con acceso las lecciones son enlaces
         "hechas": hechas,
@@ -126,11 +138,26 @@ def leccion(request, slug, pk):
         "inscrita": inscripcion is not None,  # el dueño y el instructor entran sin inscripción: su progreso no se guarda
         "noindex": True,  # el contenido del curso es privado: ningún buscador lo guarda
     }
+    completadas = set()
     if inscripcion:
-        hechas = set(inscripcion.completadas.values_list("leccion_id", flat=True))  # una consulta: todo el avance en este curso
-        contexto["completada"] = pk in hechas
-        contexto["hechas"] = sum(1 for una in lecciones if una.pk in hechas)
+        completadas = set(inscripcion.completadas.values_list("leccion_id", flat=True))  # una consulta: todo el avance en este curso
+        contexto["completada"] = pk in completadas
+        contexto["hechas"] = sum(1 for una in lecciones if una.pk in completadas)
+    contexto["indice"] = indice_del_curso(lecciones, pk, completadas)
     return render(request, "cursos/leccion.html", contexto)
+
+
+def indice_del_curso(lecciones, actual_pk, completadas):
+    """El índice que va al lado de la lección: los módulos en orden, cada uno con sus lecciones numeradas como «Lección N de M».
+
+    `lecciones` ya viene ordenada por módulo (una sola consulta, la misma de la página): se agrupa en memoria, sin consultas nuevas.
+    """
+    indice = []
+    for numero, una in enumerate(lecciones, 1):
+        if not indice or indice[-1]["modulo"].pk != una.modulo_id:
+            indice.append({"modulo": una.modulo, "lecciones": []})
+        indice[-1]["lecciones"].append({"leccion": una, "numero": numero, "actual": una.pk == actual_pk, "hecha": una.pk in completadas})
+    return indice
 
 
 @require_POST

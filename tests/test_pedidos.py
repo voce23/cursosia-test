@@ -357,7 +357,7 @@ def test_el_precio_sale_con_la_moneda_que_eligio_el_dueno_en_el_curso_y_en_el_ca
     ajustes = AjustesSitio.cargar()
     ajustes.moneda = "USD"
     ajustes.save()
-    assert "Precio: 49,00 USD" in pagina_del_curso(client, curso_de_pago)
+    assert '<p class="compra-precio">49,00 USD</p>' in pagina_del_curso(client, curso_de_pago)
     assert "<strong>49,00 USD</strong>" in client.get(reverse("cursos:catalogo")).content.decode()
 
 

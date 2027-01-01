@@ -57,7 +57,7 @@ def test_el_inicio_muestra_los_textos_guardados_en_la_base(client):
     html = client.get("/").content.decode()
     assert "<title>Academia Andina</title>" in html
     assert "<h1>Academia Andina</h1>" in html
-    assert '<p class="lema">Aprende a tu ritmo</p>' in html
+    assert '<p class="hero-lema">Aprende a tu ritmo</p>' in html
     assert "Pronto abrimos las inscripciones." in html
 
 

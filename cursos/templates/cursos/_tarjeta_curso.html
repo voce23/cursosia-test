@@ -2,7 +2,7 @@
 La tarjeta de un curso (catálogo, inicio…). Espera `curso` con `total_lecciones` y `total_minutos` (cursos.views.con_totales).
 Toda la tarjeta es un clic: el enlace del título se extiende sobre ella con ::after (un solo enlace, sin anidar enlaces).
 La portada es decorativa (el título ya está al lado): alt vacío.
-{% endcomment %}<article class="tarjeta-curso">
+{% endcomment %}<article class="tarjeta-curso{% if extra %} {{ extra }}{% endif %}">
   <div class="portada">
     {% if curso.imagen %}
       <img src="{{ curso.portada_url }}" alt="" width="960" height="540" loading="lazy" decoding="async">

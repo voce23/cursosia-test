@@ -100,8 +100,8 @@ def test_la_pagina_del_curso_muestra_los_minutos_solo_si_los_hay(client, curso_p
     leccion.minutos = 12
     leccion.save()
     html = client.get("/cursos/python-desde-cero/").content.decode()
-    assert html.count("min</span>") == 1
-    assert "· 12 min" in html
+    assert html.count('class="minutos"') == 1  # solo la lección que tiene minutos los muestra; las otras tres no dicen «0 min»
+    assert '<span class="minutos">· 12 min</span>' in html
 
 
 def test_un_borrador_da_404_en_su_pagina(client, curso):
